@@ -29,7 +29,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         fitArt();
         window.addEventListener('resize', fitArt);
     })();
-    const VERSION = '202612211300';
+    const VERSION = '202612212200';
     window.__VERSION__ = VERSION;
 
     function showNetBanner(text, isErr) {
@@ -1167,11 +1167,11 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         $('login-form').style.display = isReg ? 'none' : 'block';
         $('reg-form').style.display = isReg ? 'block' : 'none';
         const title = $('auth-title');
-        if (title) title.innerText = isReg ? '创建账号' : '欢迎回来';
+        if (title) title.innerText = isReg ? '注册' : '登录';
         const sub = $('auth-subtitle');
-        if (sub) sub.innerText = isReg ? '取一个名字，加入今晚的雪原对局。' : '登录你的账号，继续上一场对局。';
+        if (sub) sub.innerText = isReg ? '取一个昵称，加入雪原对局' : '输入账号与密码入席';
         const kicker = $('auth-kicker');
-        if (kicker) kicker.innerText = isReg ? 'NEW PLAYER' : 'WELCOME BACK';
+        if (kicker) kicker.innerText = '雪原手帖';
         const modal = $('auth-modal');
         if (modal) modal.dataset.mode = isReg ? 'reg' : 'login';
     }

@@ -200,7 +200,7 @@ html{color-scheme:light dark}body.night-mode{color-scheme:dark}body.modal-open{o
     <div class="top-bar">
         <div class="top-brand" aria-label="狼人杀 · 雪原之夜">
             <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-moon"/></svg></span>
-            <span class="brand-word"><b>狼人杀</b><small>WEREWOLF · 雪原之夜</small></span>
+            <span class="brand-word"><b>狼人杀</b><small>雪原手帖</small></span>
         </div>
         <div class="top-actions">
             <button class="login-btn" id="admin-btn" type="button" onclick="openAdminPanel()" style="display:none">管理</button>
@@ -211,20 +211,19 @@ html{color-scheme:light dark}body.night-mode{color-scheme:dark}body.modal-open{o
 
     <div class="intro-container">
         <div class="intro-copy">
-            <div class="intro-kicker">SOCIAL DEDUCTION · 雪原之夜</div>
+            <div class="intro-kicker">雪原对局</div>
             <div class="intro-title">狼人杀</div>
             <div class="intro-meta"><span>4–12 人</span><i></i><span>实时对局</span><i></i><span>赛季排位</span></div>
-            <div class="intro-text">夜色落下，狼人藏在好人之中。<br>听发言、辨真假，在黎明前找出他们。</div>
+            <div class="intro-text">夜色落下，狼人藏在好人之中<br>听发言、辨真假，在黎明前找出他们</div>
             <button class="btn intro-cta" onclick="openAuth()"><span>进入游戏</span><span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow"/></svg></span></button>
         </div>
         <div class="intro-showcase" aria-hidden="true">
-            <span class="showcase-kicker">NIGHTFALL · 01</span>
-            <div class="showcase-title">天黑了，<br>谁在说谎？</div>
+            <span class="showcase-kicker">第一夜</span>
+            <div class="showcase-title">天黑<br>请闭眼</div>
             <div class="showcase-moon"></div>
             <span class="show-star s1"></span><span class="show-star s2"></span><span class="show-star s3"></span><span class="show-star s4"></span><span class="show-star s5"></span>
-            <div class="vote-chip"><span class="vote-pulse"></span><span class="vote-chip-copy"><b>8 人局</b><small>正在发言 · 第 1 天</small></span><strong>01:24</strong></div>
-            <div class="role-card rc-wolf"><span class="rc-tag">WEREWOLF</span><span class="rc-glyph">狼</span><b>狼人</b><small>藏好身份，等到天黑</small></div>
-            <div class="role-card rc-seer"><span class="rc-tag">SEER</span><span class="rc-glyph">预</span><b>预言家</b><small>每一晚，看穿一个人</small></div>
+            <div class="role-card rc-wolf"><span class="rc-tag">狼队</span><span class="rc-glyph">狼</span><b>狼人</b><small>藏好身份，等到天黑</small></div>
+            <div class="role-card rc-seer"><span class="rc-tag">神职</span><span class="rc-glyph">预</span><b>预言家</b><small>每夜查验一人阵营</small></div>
         </div>
     </div>
 
@@ -236,9 +235,8 @@ html{color-scheme:light dark}body.night-mode{color-scheme:dark}body.modal-open{o
                         <div class="lobby-who">
                             <img class="lobby-avatar" id="lobby-avatar" alt="" src="/avatar-default">
                             <div class="lobby-id">
-                                <div class="lobby-hi">已登录 · 欢迎回来</div>
+                                <div class="lobby-hi">已登录</div>
                                 <div class="lobby-name"><b id="cur-user"></b></div>
-                                <div class="lobby-tagline">今夜，谁在说谎？</div>
                             </div>
                         </div>
                         <div class="lobby-progress" id="lobby-progress"></div>
@@ -426,7 +424,7 @@ html{color-scheme:light dark}body.night-mode{color-scheme:dark}body.modal-open{o
                 </div>
                 <button class="leave-btn" onclick="backToLobby()">返回大厅</button>
             </div>
-            <p class="view-desc">胜率与出场次数来自已完成的对局；点击任意玩家可查看名片。</p>
+            <p class="view-desc">胜率与出场次数来自已完成的对局，点击玩家可查看名片</p>
             <ul class="rank-list" id="rank-list"></ul>
         </div>
 
@@ -455,7 +453,7 @@ html{color-scheme:light dark}body.night-mode{color-scheme:dark}body.modal-open{o
                     <button class="leave-btn" onclick="backToLobby()">返回大厅</button>
                 </div>
             </div>
-            <p class="view-desc">挑一个喜欢的称号，让每一次发言都有自己的开场。</p>
+            <p class="view-desc">挑一个称号，显示在你的名片上</p>
             <div class="shop-grid" id="shop-list"></div>
             <div class="shop-tip">对局金币按等级结算：胜利 +等级 × 10，失败 -等级 × 1（余额不够就扣到 0）；经验仍是胜利 +40 / 失败 +15，每 100 经验一级</div>
         </div>
@@ -471,7 +469,7 @@ html{color-scheme:light dark}body.night-mode{color-scheme:dark}body.modal-open{o
                     <button class="leave-btn" onclick="backToLobby()">返回大厅</button>
                 </div>
             </div>
-            <p class="view-desc">输入账号名添加好友，或邀请在线好友进入你的房间。</p>
+            <p class="view-desc">输入账号名添加好友，也可以邀请在线好友进入房间</p>
             <div class="fri-search-row">
                 <input type="text" id="fri-search" maxlength="16" autocomplete="off"
                        placeholder="输入对方的账号名">
@@ -686,9 +684,9 @@ html{color-scheme:light dark}body.night-mode{color-scheme:dark}body.modal-open{o
         <div class="auth-card">
             <button class="close-btn" type="button" onclick="closeAuth()" aria-label="关闭登录">×</button>
             <div class="auth-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-moon"/></svg></div>
-            <div class="auth-kicker" id="auth-kicker">WELCOME BACK</div>
-            <h2 id="auth-title">欢迎回来</h2>
-            <p class="auth-sub" id="auth-subtitle">登录你的账号，继续上一场对局。</p>
+            <div class="auth-kicker" id="auth-kicker">雪原手帖</div>
+            <h2 id="auth-title">登录</h2>
+            <p class="auth-sub" id="auth-subtitle">输入账号与密码入席</p>
             <div id="msg-box" class="msg"></div>
             <div id="login-form">
                 <input type="text" id="l-user" name="username" autocomplete="username" enterkeyhint="next" placeholder="请输入账号">
