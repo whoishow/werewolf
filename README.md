@@ -22,29 +22,7 @@
 - 冷蓝山野白天与极光夜晚两套场景，深浅主题自适应；首页双栏主视觉、大厅卡片化与房间信息流重排，按键音效与背景音乐都在本地加载
 - 62 个 HTTP 状态码的独立页面，`/status/` 一页列全，与主界面同一套语言，浅色深色自适应
 
-## 截图
-
-### 首页
-
-![首页](assets/screenshots/landing.webp)
-
-### 大厅
-
-![大厅](assets/screenshots/lobby.webp)
-
-### 房间
-
-![房间](assets/screenshots/room.webp)
-
-### 身份牌
-
-![守卫身份牌](assets/screenshots/role-guard.webp)
-
-拿到身份后弹出这张图片，15 秒自动收起，点击「知道了」也可以关闭
-
-### 玩家名片
-
-![名片](assets/screenshots/card.webp)
+## 玩家名片自定义
 
 玩家名片自定义素材放在根目录 `img/`（访问路径 `/img/`）下，由站主直接放文件，玩家不能自己上传：
 
@@ -53,16 +31,6 @@
 - CSS 可以写 `#card-sheet[data-card-user="账号"]`、`.card-sheet` 等选择器；图片或 CSS 改完刷新页面即可生效
 - 有自定义图片时直接显示整张图片，没有图片时显示默认文字版名片；没有素材时不再生成或绘制名片图
 - 默认头像放在 `assets/avatars/default.svg`，替换同名文件即可全站生效
-
-### 管理
-
-![管理](assets/screenshots/admin.webp)
-
-### 状态页
-
-![状态页](assets/screenshots/status.webp)
-
-62 个状态码共用一套骨架，`/status/` 是总览
 
 ## 目录
 
@@ -74,7 +42,7 @@
 | `VERSION` | 版本号，纯数字（如 `202612182400`），检查更新时与远端同名文件比较 |
 | `package.json` | 依赖与 `npm start` |
 | `audio/` | 背景音乐与按键音效 |
-| `assets/` | 图标与截图 |
+| `assets/` | 图标与默认头像 |
 | `img/` | 玩家名片自定义素材：按账号的图片、默认图片、全局或账号 CSS |
 | `assets/avatars/` | 默认头像 `default.svg`，替换同名文件即可全站生效 |
 | `fix/fix.html` | 维护页，停服到期后所有访问跳转到这里 |
@@ -188,8 +156,6 @@ TRUST_PROXY=1 npm start
 
 管理员控制台或终端 `Ctrl+N` 会发布停服公告，倒计时期间暂停创建房间、加入和聊天，到期后除维护页与静态资源外，所有访问统一跳转 `fix/fix.html`；进程退出前会关闭数据库连接，避免留下未落盘的写入
 
-![结算](assets/screenshots/settle.webp)
-
 每局结束的结算卡：胜负、金币增减与余额、等级变化、经验进度，可直接下载日志或回大厅
 
 ## 本版改动
@@ -205,7 +171,7 @@ TRUST_PROXY=1 npm start
 | 移动端 | 房间页签改为圆角双页签，玩家列表单列；首页、大厅、弹层整体适配窄屏，触控区域加大 |
 | 弹层 | 登录/公告/结算等统一圆角卡片；公告更宽且正文可滚动；登录与注册切换同步标题、副标题；Esc 关闭弹层，图标按钮与入口全部支持键盘操作 |
 | 清理 | 删除误提交的 `key.txt`、`.agent/` 会话状态、独立脚本 `agent.py`、`key.example.txt` 与重复源码包 `wolf.zip`；忽略规则补上 `key.txt`、`.agent/`、`.agent_user/` 和压缩包，避免再次入库 |
-| 紧凑 | 刷新样式收回 `index.html` 的同一样式块并压成单行，删除独立的样式文件与启动期拼接逻辑，页面仍一次请求返回全部样式；README 截图改为 1280px WebP（1.27 MB → 170 KB）；删除与 `assets/avatars/default.svg` 重复的旧默认头像，`/avatar-default` 只从 `assets/avatars/` 读取 |
+| 紧凑 | 刷新样式收回 `index.html` 的同一样式块并压成单行，删除独立的样式文件与启动期拼接逻辑，页面仍一次请求返回全部样式；删除与 `assets/avatars/default.svg` 重复的旧默认头像，`/avatar-default` 只从 `assets/avatars/` 读取 |
 | 安全 | 管理员口令改为首次启动随机生成，仅控制台可见；`/api/card` 必须登录；登录失败不再区分「账号不存在」与「密码错误」；注册校验账号与密码格式；数据库错误只写日志 |
 | 对局 | 夜间行动与投票统一校验目标存在、存活且不是自己；洗牌改用加密随机数的 Fisher–Yates；修复夜间阶段锁在异常分支不复位的问题 |
 | 角色 | 8 人起按主流板子加人：狼王（放逐或被毒可开枪）、白痴（放逐翻牌免死、失去投票权），神职判定与屠边逻辑同步覆盖新角色 |
