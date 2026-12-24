@@ -29,7 +29,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         fitArt();
         window.addEventListener('resize', fitArt);
     })();
-    const VERSION = '202612241320';
+    const VERSION = '202612241345';
     window.__VERSION__ = VERSION;
 
     function showNetBanner(text, isErr) {
@@ -1068,6 +1068,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         $('pf-old').value = '';
         $('pf-new').value = '';
         $('pf-msg').style.display = 'none';
+        refreshProfileCards();
         $('profile-modal').style.display = 'flex';
     }
     function closeProfile() {
@@ -2222,6 +2223,30 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     }
 
     let shopData = null, shopKind = 'title';
+    let profileCards = [];
+    function setShopKind(kind) {
+        shopKind = kind === 'card' ? 'card' : 'title';
+        renderShop();
+    }
+    function openCardShop() {
+        closeProfile();
+        shopKind = 'card';
+        showShop();
+    }
+    function openCardPreview(card) {
+        if (!card || !card.image) return;
+        const modal = $('card-preview-modal');
+        if (!modal) return;
+        $('card-preview-img').src = card.image;
+        $('card-preview-img').alt = (card.name || '名片') + '预览';
+        $('card-preview-name').innerText = card.name || '名片';
+        $('card-preview-desc').innerText = card.desc || '';
+        modal.style.display = 'flex';
+    }
+    function closeCardPreview() {
+        const modal = $('card-preview-modal');
+        if (modal) modal.style.display = 'none';
+    }
     function hideMainViews(keepId) {
         ['lobby-view', 'rank-view', 'season-view', 'shop-view', 'friends-view', 'admin-view'].forEach(function (id) {
             const el = $(id);
@@ -2245,13 +2270,36 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     function renderShop() {
         const box = $('shop-list');
         if (!box || !shopData) return;
+        const isCard = shopKind === 'card';
+        const descEl = $('shop-desc');
+        if (descEl) descEl.innerText = isCard ? '名片就是图片，点开可以看预览；购买后可以穿戴，在账号设置里随时更换' : '挑一个称号，显示在你的名片上';
+        Array.prototype.forEach.call(document.querySelectorAll('.shop-tab'), function (tab) {
+            const on = tab.dataset.kind === shopKind;
+            tab.classList.toggle('on', on);
+            tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        box.classList.toggle('shop-grid-cards', isCard);
         const items = (shopData.items || []).filter(function (it) { return it.kind === shopKind; });
+        if (!items.length) {
+            box.innerHTML = '<div class="shop-empty">' + (isCard ? '还没有可购买的名片，把图片放进 img/cards/ 后刷新页面' : '还没有上架称号') + '</div>';
+            return;
+        }
         box.innerHTML = items.map(function (it) {
             const tag = it.equipped ? '<span class="shop-state on">使用中</span>'
                 : (it.owned ? '<span class="shop-state">已拥有</span>' : '<span class="shop-price">' + coinIcon() + '<b>' + it.price + '</b></span>');
             const btn = it.owned
                 ? (it.equipped ? '' : '<button class="shop-btn" type="button" data-act="equip" data-id="' + it.id + '">使用</button>')
                 : '<button class="shop-btn" type="button" data-act="buy" data-id="' + it.id + '">购买</button>';
+            if (it.kind === 'card') {
+                const thumb = it.image
+                    ? '<button class="shop-card-thumb" type="button" data-act="preview" data-id="' + escHtml(it.id) + '" aria-label="预览' + escHtml(it.name) + '"><img loading="lazy" src="' + escHtml(it.image) + '" alt="' + escHtml(it.name) + '"></button>'
+                    : '<div class="shop-card-thumb shop-card-noimg">暂无图片</div>';
+                const preview = it.image ? '<button class="shop-preview-link" type="button" data-act="preview" data-id="' + escHtml(it.id) + '">查看大图</button>' : '';
+                return '<div class="shop-item shop-card-item' + (it.equipped ? ' on' : '') + '">' + thumb + preview
+                    + '<div class="shop-item-name">' + escHtml(it.name) + '</div>'
+                    + '<div class="shop-item-desc">' + escHtml(it.desc) + '</div>'
+                    + '<div class="shop-item-foot">' + tag + btn + '</div></div>';
+            }
             return '<div class="shop-item' + (it.equipped ? ' on' : '') + '">'
                 + '<div class="shop-item-name">' + escHtml(it.name) + '</div>'
                 + '<div class="shop-item-desc">' + escHtml(it.desc) + '</div>'
@@ -2260,6 +2308,10 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
             b.onclick = function () {
                 if (b.dataset.act === 'buy') askBuyShopItem(b.dataset.id);
+                else if (b.dataset.act === 'preview') {
+                    const it = (shopData.items || []).find(function (x) { return x.id === b.dataset.id; });
+                    if (it) openCardPreview(it);
+                }
                 else doEquipShopItem(b.dataset.id);
             };
         });
@@ -2279,6 +2331,60 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const d = await postJson('/api/shop/equip', { itemId: id });
         admToast((d && d.msg) || '操作完成');
         if (d && d.ok) { await loadShop(); loadLobbyProgress(); }
+    }
+
+    async function refreshProfileCards() {
+        const d = await getJson('/api/shop');
+        if (!d || !d.ok) return;
+        profileCards = (d.items || []).filter(function (x) { return x.kind === 'card'; });
+        const owned = profileCards.filter(function (x) { return x.owned; });
+        const cur = profileCards.find(function (x) { return x.equipped; }) || null;
+        const curBox = $('pf-card-current');
+        const curName = $('pf-card-cur');
+        if (curName) curName.innerText = cur ? cur.name : '默认文字名片';
+        if (curBox) {
+            curBox.innerHTML = cur && cur.image
+                ? '<button type="button" class="pf-card-view" title="点击查看大图"><img src="' + escHtml(cur.image) + '" alt="' + escHtml(cur.name) + ' 名片预览"></button>'
+                : '<div class="pf-card-default">当前使用默认文字名片</div>';
+            const view = curBox.querySelector('.pf-card-view');
+            if (view) view.onclick = function () { openCardPreview(cur); };
+        }
+        const list = $('pf-card-list');
+        if (!list) return;
+        if (!owned.length) {
+            list.innerHTML = '<div class="pf-card-empty">还没有名片，去商城购买后可以在这里更换</div>';
+            return;
+        }
+        list.innerHTML = owned.map(function (it) {
+            const thumb = it.image
+                ? '<button type="button" class="pf-card-item-thumb" title="点击查看大图"><img src="' + escHtml(it.image) + '" alt="' + escHtml(it.name) + '"></button>'
+                : '<span class="pf-card-item-thumb"></span>';
+            const act = it.equipped ? '<span class="shop-state on">使用中</span>'
+                : '<button class="shop-btn" type="button" data-wear-card="' + escHtml(it.id) + '">穿戴</button>';
+            return '<div class="pf-card-item' + (it.equipped ? ' on' : '') + '">' + thumb
+                + '<div class="pf-card-item-meta"><span class="pf-card-item-name">' + escHtml(it.name) + '</span>'
+                + '<span class="pf-card-item-desc">' + escHtml(it.desc) + '</span></div>' + act + '</div>';
+        }).join('');
+        Array.prototype.forEach.call(list.querySelectorAll('.pf-card-item-thumb'), function (btn, idx) {
+            btn.onclick = function () { openCardPreview(owned[idx]); };
+        });
+        Array.prototype.forEach.call(list.querySelectorAll('[data-wear-card]'), function (btn) {
+            btn.onclick = function () { wearNamecard(btn.dataset.wearCard); };
+        });
+    }
+    async function wearNamecard(id) {
+        const d = await postJson('/api/shop/equip', { itemId: id });
+        if (!d || !d.ok) { admToast((d && d.msg) || '操作失败'); return; }
+        admToast(d.msg || '已穿戴');
+        await refreshProfileCards();
+        if (shopData) await loadShop();
+    }
+    async function resetNamecard() {
+        const d = await postJson('/api/shop/equip', { itemId: '', kind: 'card' });
+        if (!d || !d.ok) { admToast((d && d.msg) || '操作失败'); return; }
+        admToast(d.msg || '已恢复默认名片');
+        await refreshProfileCards();
+        if (shopData) await loadShop();
     }
 
     async function showSeason() {
@@ -2399,7 +2505,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     }, { passive: false });
     // 弹层打开时锁住底层滚动，手机上不会出现背景跟着滑动
     (function lockPageScroll() {
-        const ids = ['auth-modal', 'profile-modal', 'ui-dialog', 'notice-dialog', 'card-modal', 'pm-modal', 'report-modal', 'log-modal', 'settle-modal', 'role-reveal'];
+        const ids = ['auth-modal', 'profile-modal', 'ui-dialog', 'notice-dialog', 'card-modal', 'pm-modal', 'report-modal', 'log-modal', 'settle-modal', 'role-reveal', 'card-preview-modal'];
         const sync = function () {
             const open = ids.some(function (id) {
                 const el = $(id);
@@ -2420,7 +2526,8 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const names = {
             'auth-modal': '登录与注册', 'profile-modal': '账号设置', 'card-modal': '玩家名片',
             'pm-modal': '私聊', 'report-modal': '举报玩家', 'log-modal': '对局记录',
-            'ui-dialog': '操作确认', 'notice-dialog': '更新公告', 'settle-modal': '本局结算', 'role-reveal': '身份牌提示'
+            'ui-dialog': '操作确认', 'notice-dialog': '更新公告', 'settle-modal': '本局结算', 'role-reveal': '身份牌提示',
+            'card-preview-modal': '名片预览'
         };
         Object.keys(names).forEach(function (id) {
             const el = $(id);
@@ -2437,6 +2544,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             };
             if (opened('ui-dialog')) { uiDialogClose(false); e.preventDefault(); return; }
             if (opened('role-reveal')) { closeRoleReveal(); e.preventDefault(); return; }
+            if (opened('card-preview-modal')) { closeCardPreview(); e.preventDefault(); return; }
             if (opened('report-modal')) { closeReport(); e.preventDefault(); return; }
             if (opened('log-modal')) { closeGameLog(); e.preventDefault(); return; }
             if (opened('pm-modal')) { closePm(); e.preventDefault(); return; }

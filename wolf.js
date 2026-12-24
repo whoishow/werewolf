@@ -699,6 +699,10 @@ function rankOf(level) {
 }
 function shopItemOf(id) {
     for (let i = 0; i < SHOP_ITEMS.length; i++) if (SHOP_ITEMS[i].id === id) return SHOP_ITEMS[i];
+    if (id) {
+        const cards = cardCatalog();
+        for (let i = 0; i < cards.length; i++) if (cards[i].id === id) return cards[i];
+    }
     return null;
 }
 function titleNameOf(id) {
@@ -707,7 +711,7 @@ function titleNameOf(id) {
 }
 function cardClassOf(id) {
     const it = shopItemOf(id);
-    return it && it.kind === 'card' ? it.id : '';
+    return it && it.kind === 'card' ? it.name : '';
 }
 function achListOf(csv) {
     const have = {};
@@ -1471,8 +1475,7 @@ function cardImgInDir(dir, name) {
 function cardImgFile(user) {
     const name = String(user || '').trim();
     if (!name || name === '.' || name === '..' || path.basename(name) !== name) return '';
-    return cardImgInDir(CARD_DIR, name) || cardImgInDir(CARD_SUB_DIR, name)
-        || cardImgInDir(CARD_DIR, 'default') || cardImgInDir(CARD_SUB_DIR, 'default');
+    return cardImgInDir(CARD_DIR, name) || cardImgInDir(CARD_DIR, 'default');
 }
 function cardBgFile(user) { return cardImgFile(user); }
 function fileStamp(file) {
@@ -1498,6 +1501,42 @@ function cardCssUrls(user) {
         });
     }
     return urls;
+}
+
+function cardCatalog() {
+    let files = [];
+    try { files = fs.readdirSync(CARD_SUB_DIR); } catch (e) { return []; }
+    let meta = {};
+    try {
+        const raw = JSON.parse(fs.readFileSync(path.join(CARD_SUB_DIR, 'cards.json'), 'utf8'));
+        if (raw && typeof raw === 'object' && !Array.isArray(raw)) meta = raw;
+    } catch (e) { }
+    const items = [];
+    files.forEach(function (file) {
+        const dot = file.lastIndexOf('.');
+        if (dot <= 0) return;
+        const base = file.slice(0, dot);
+        const ext = file.slice(dot + 1).toLowerCase();
+        if (CARD_EXTS.indexOf(ext) < 0) return;
+        const info = (meta[file] && typeof meta[file] === 'object') ? meta[file]
+            : ((meta[base] && typeof meta[base] === 'object') ? meta[base] : {});
+        const customName = String(info.name || '').trim();
+        let name = customName || base;
+        if (!customName && /^[A-Fa-f0-9]{16,}$/.test(base)) name = '名片 ' + base.slice(0, 6);
+        name = name.slice(0, 40);
+        let price = Number(info.price);
+        if (!Number.isFinite(price) || price < 0) price = 300;
+        price = Math.min(1000000, Math.floor(price));
+        const desc = String(info.desc || '自定义图片名片').trim().slice(0, 80) || '自定义图片名片';
+        const order = Number(info.order);
+        items.push({
+            id: 'card_' + base, kind: 'card', name: name, price: price, desc: desc,
+            image: fileUrl(path.join(CARD_SUB_DIR, file)), file: file,
+            order: Number.isFinite(order) ? order : 0
+        });
+    });
+    items.sort(function (a, b) { return a.order - b.order || a.file.localeCompare(b.file); });
+    return items;
 }
 
 app.get('/card-bg/:user', (req, res) => {
@@ -1648,6 +1687,8 @@ app.get('/api/card', (req, res) => {
                     const totalWins = row.wins || 0;
                     const cur = currentSeason();
                     const curRow = seasons.find(s => s.season === cur) || { season: cur, games: 0, wins: 0 };
+                    const equippedItem = row.namecard ? shopItemOf(row.namecard) : null;
+                    const equippedCard = equippedItem && equippedItem.kind === 'card' ? equippedItem : null;
                     res.json({
                         ok: true,
                         card: {
@@ -1671,9 +1712,9 @@ app.get('/api/card', (req, res) => {
                             playSeconds: row.play_seconds || 0,
                             title: titleNameOf(row.title),
                             titleId: row.title || '',
-                            namecard: '',
-                            namecardId: '',
-                            bg: cardBgUrl(row.username),
+                            namecard: equippedCard ? equippedCard.name : '',
+                            namecardId: equippedCard ? equippedCard.id : '',
+                            bg: equippedCard ? equippedCard.image : cardBgUrl(row.username),
                             cardCss: cardCssUrls(row.username),
                             achievements: achListOf(row.achievements),
                             season: cur,
@@ -1766,12 +1807,14 @@ app.get('/api/shop', (req, res) => {
             const owned = {};
             (rows || []).forEach(r => { owned[r.item_id] = 1; });
             const lvl = levelOf(u.exp);
+            const shopItems = SHOP_ITEMS.concat(cardCatalog());
             res.json({
                 ok: true, gold: u.gold || 0, level: lvl, rank: rankOf(lvl),
                 title: titleNameOf(u.title), titleId: u.title || '',
                 namecard: cardClassOf(u.namecard), namecardId: u.namecard || '',
-                items: SHOP_ITEMS.map(it => ({
+                items: shopItems.map(it => ({
                     id: it.id, kind: it.kind, name: it.name, price: it.price, desc: it.desc,
+                    image: it.image || '',
                     owned: !!owned[it.id],
                     equipped: (it.kind === 'title' ? u.title : u.namecard) === it.id
                 }))
@@ -1787,7 +1830,7 @@ app.post('/api/shop/buy', (req, res) => {
     if (!item) return res.status(404).json({ ok: false, msg: '商品不存在' });
     db.get("SELECT gold FROM users WHERE username = ?", [me], (e, u) => {
         if (e || !u) return res.status(404).json({ ok: false, msg: '账号不存在' });
-        sdb.get("SELECT id FROM user_items WHERE username = ? AND item_id = ?", [me, item.id], (e0, have) => {
+        db.get("SELECT id FROM user_items WHERE username = ? AND item_id = ?", [me, item.id], (e0, have) => {
             if (have) return res.status(409).json({ ok: false, msg: '已经拥有这件物品' });
             if ((u.gold || 0) < item.price) return res.status(400).json({ ok: false, msg: '金币不足，还差 ' + (item.price - (u.gold || 0)) });
             db.run("UPDATE users SET gold = gold - ? WHERE username = ? AND gold >= ?", [item.price, me, item.price], function (e2) {
@@ -1811,12 +1854,19 @@ app.post('/api/shop/equip', (req, res) => {
     if (!me) return res.status(401).json({ ok: false, msg: '登录状态已失效，请重新登录' });
     const itemId = String((req.body || {}).itemId || '').trim();
     if (!itemId) {
-        db.run("UPDATE users SET title = '' , namecard = '' WHERE username = ?", [me], () => res.json({ ok: true, msg: '已恢复默认' }));
+        const resetKind = String((req.body || {}).kind || '').trim();
+        if (resetKind === 'card') {
+            db.run("UPDATE users SET namecard = '' WHERE username = ?", [me], () => res.json({ ok: true, msg: '已恢复默认名片' }));
+        } else if (resetKind === 'title') {
+            db.run("UPDATE users SET title = '' WHERE username = ?", [me], () => res.json({ ok: true, msg: '已恢复默认称号' }));
+        } else {
+            db.run("UPDATE users SET title = '' , namecard = '' WHERE username = ?", [me], () => res.json({ ok: true, msg: '已恢复默认' }));
+        }
         return;
     }
     const item = shopItemOf(itemId);
     if (!item) return res.status(404).json({ ok: false, msg: '商品不存在' });
-    sdb.get("SELECT id FROM user_items WHERE username = ? AND item_id = ?", [me, itemId], (e, row) => {
+    db.get("SELECT id FROM user_items WHERE username = ? AND item_id = ?", [me, itemId], (e, row) => {
         if (!row) return res.status(400).json({ ok: false, msg: '还没有购买这件物品' });
         const col = item.kind === 'title' ? 'title' : 'namecard';
         db.run("UPDATE users SET " + col + " = ? WHERE username = ?", [itemId, me], (e2) => {
