@@ -29,7 +29,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         fitArt();
         window.addEventListener('resize', fitArt);
     })();
-    const VERSION = '202612221200';
+    const VERSION = '202612241245';
     window.__VERSION__ = VERSION;
 
     function showNetBanner(text, isErr) {
@@ -2444,17 +2444,48 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         uiAlert(d.msg || '已处理');
     }
 
-    function openQQ() {
+    function qqLaunchInfo() {
         const qq = '3693257606';
+        const web = 'https://wpa.qq.com/msgrd?v=3&uin=' + qq + '&site=qq&menu=yes';
+        const ua = navigator.userAgent || '';
+        if (/Windows/i.test(ua)) {
+            return { platform: 'windows', url: 'tencent://message/?uin=' + qq + '&Site=qq&Menu=yes', web: web };
+        }
+        if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) {
+            return { platform: 'mobile', url: 'mqq://im/chat?chat_type=wpa&uin=' + qq + '&version=1&src_type=web', web: web };
+        }
+        return { platform: 'web', url: web, web: web };
+    }
+    let qqLaunchTimer = 0;
+    let qqBlurHandler = null;
+    function openQQ() {
+        const info = qqLaunchInfo();
+        if (info.platform === 'web') {
+            window.open(info.web, '_blank', 'noopener');
+            return;
+        }
         let fell = false;
-        const onBlur = function () { fell = true; clearTimeout(timer); };
-        window.addEventListener('blur', onBlur, { once: true });
-        const timer = setTimeout(function () {
+        if (qqLaunchTimer) clearTimeout(qqLaunchTimer);
+        if (qqBlurHandler) window.removeEventListener('blur', qqBlurHandler);
+        const onBlur = function () {
+            fell = true;
+            if (qqLaunchTimer) { clearTimeout(qqLaunchTimer); qqLaunchTimer = 0; }
             window.removeEventListener('blur', onBlur);
-            if (fell) return;
-            uiAlert('没有拉起 QQ，可能是 QQ 不是最新版本，或者浏览器拦了跳转');
-        }, 1800);
-        location.href = 'mqq://im/chat?chat_type=wpa&uin=' + qq + '&version=1&src_type=web';
+            if (qqBlurHandler === onBlur) qqBlurHandler = null;
+        };
+        qqBlurHandler = onBlur;
+        window.addEventListener('blur', onBlur);
+        try { location.href = info.url; } catch (e) { fell = false; }
+        qqLaunchTimer = setTimeout(function () {
+            qqLaunchTimer = 0;
+            window.removeEventListener('blur', onBlur);
+            if (qqBlurHandler === onBlur) qqBlurHandler = null;
+            if (fell || document.hidden) return;
+            const tip = info.platform === 'windows'
+                ? '没有拉起 QQ，请确认电脑已安装并登录 Windows 版 QQ，并允许浏览器打开外部应用；也可以打开网页版会话'
+                : '没有拉起 QQ，可能是 QQ 不是最新版本，或者浏览器拦了跳转；也可以打开网页版会话';
+            uiConfirm(tip, function () { window.open(info.web, '_blank', 'noopener'); }, null, '打开网页版');
+        }, 2400);
     }
 
     /* ---------- 滚动 ---------- */

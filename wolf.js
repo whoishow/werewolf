@@ -456,9 +456,9 @@ ${en ? '<div class="en">' + en + '</div>' : ''}
 <a class="btn primary" href="/">返回游戏</a>
 <button class="btn ghost" type="button" onclick="if(history.length>1){history.back()}else{location.href='/'}">返回上一页</button>
 </div>
-<div class="foot"><a href="mqq://im/chat?chat_type=wpa&uin=3693257606&version=1&src_type=web" id="fb-link">意见反馈</a></div>
+<div class="foot"><a href="https://wpa.qq.com/msgrd?v=3&uin=3693257606&site=qq&menu=yes" id="fb-link" target="_blank" rel="noopener">意见反馈</a></div>
 <script>
-(function(){var a=document.getElementById('fb-link');if(!a)return;var mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);if(!mobile)a.href='https://wpa.qq.com/msgrd?v=3&uin=3693257606&site=qq&menu=yes';})();
+(function(){var a=document.getElementById('fb-link');if(!a)return;var qq='3693257606',ua=navigator.userAgent||'',win=/Windows/i.test(ua),mob=/Android|iPhone|iPad|iPod|Mobile/i.test(ua);if(!win&&!mob)return;var web=a.href;a.removeAttribute('target');a.removeAttribute('rel');a.href=win?('tencent://message/?uin='+qq+'&Site=qq&Menu=yes'):('mqq://im/chat?chat_type=wpa&uin='+qq+'&version=1&src_type=web');a.title='直接拉起 QQ';var fell=false,t=0;a.addEventListener('click',function(){fell=false;clearTimeout(t);var ob=function(){fell=true;clearTimeout(t);window.removeEventListener('blur',ob);};window.addEventListener('blur',ob);t=setTimeout(function(){window.removeEventListener('blur',ob);if(!fell&&!document.hidden)window.location.href=web;},2400);});})();
 </script>
 </main>
 </body>
@@ -501,9 +501,9 @@ function renderStatusIndex() {
 <span class="idx-sub">${Object.keys(STATUS_INFO).length} 个状态码&nbsp;&nbsp;&nbsp;浅色与深色自适应</span>
 </div>
 ${sections}
-<div class="foot"><a href="mqq://im/chat?chat_type=wpa&uin=3693257606&version=1&src_type=web" id="fb-link">意见反馈</a></div>
+<div class="foot"><a href="https://wpa.qq.com/msgrd?v=3&uin=3693257606&site=qq&menu=yes" id="fb-link" target="_blank" rel="noopener">意见反馈</a></div>
 <script>
-(function(){var a=document.getElementById('fb-link');if(!a)return;var mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);if(!mobile)a.href='https://wpa.qq.com/msgrd?v=3&uin=3693257606&site=qq&menu=yes';})();
+(function(){var a=document.getElementById('fb-link');if(!a)return;var qq='3693257606',ua=navigator.userAgent||'',win=/Windows/i.test(ua),mob=/Android|iPhone|iPad|iPod|Mobile/i.test(ua);if(!win&&!mob)return;var web=a.href;a.removeAttribute('target');a.removeAttribute('rel');a.href=win?('tencent://message/?uin='+qq+'&Site=qq&Menu=yes'):('mqq://im/chat?chat_type=wpa&uin='+qq+'&version=1&src_type=web');a.title='直接拉起 QQ';var fell=false,t=0;a.addEventListener('click',function(){fell=false;clearTimeout(t);var ob=function(){fell=true;clearTimeout(t);window.removeEventListener('blur',ob);};window.addEventListener('blur',ob);t=setTimeout(function(){window.removeEventListener('blur',ob);if(!fell&&!document.hidden)window.location.href=web;},2400);});})();
 </script>
 </main>
 </body>
