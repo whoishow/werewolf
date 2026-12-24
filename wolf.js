@@ -238,7 +238,7 @@ app.disable('x-powered-by');
 if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
 
 app.get('/favicon.ico', (req, res) => res.status(204).end());
-app.use(express.json({ limit: '400kb' }));
+app.use(express.json({ limit: '3mb' }));
 app.use(express.urlencoded({ extended: true, limit: '32kb' }));
 
 const SECURITY_HEADERS = {
@@ -1503,9 +1503,30 @@ function cardCssUrls(user) {
     return urls;
 }
 
+const CARD_META_FILE = path.join(CARD_SUB_DIR, 'cards.json');
+function cardMetaRead() {
+    try {
+        const raw = JSON.parse(fs.readFileSync(CARD_META_FILE, 'utf8'));
+        return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    } catch (e) { return {}; }
+}
+function cardMetaWrite(meta) {
+    fs.writeFileSync(CARD_META_FILE, JSON.stringify(meta, null, 2) + '\n');
+}
+const CARD_UPLOAD_MAX = 1536 * 1024;
+function decodeCardImage(data) {
+    const m = /^data:image\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/.exec(String(data || ''));
+    if (!m) return null;
+    const buf = Buffer.from(m[2], 'base64');
+    if (!buf.length || buf.length > CARD_UPLOAD_MAX) return null;
+    const ext = avatarExt(buf);
+    if (!ext) return null;
+    return { buf: buf, ext: ext };
+}
 function cardCatalog() {
     let files = [];
     try { files = fs.readdirSync(CARD_SUB_DIR); } catch (e) { return []; }
+    const meta = cardMetaRead();
     const items = [];
     files.forEach(function (file) {
         const dot = file.lastIndexOf('.');
@@ -1522,6 +1543,15 @@ function cardCatalog() {
             name = parts[0].trim();
             price = Math.min(1000000, parseInt(parts[1], 10));
             desc = parts.slice(2).join('-').trim() || desc;
+        }
+        const info = meta[file] && typeof meta[file] === 'object' ? meta[file] : null;
+        if (info) {
+            const metaName = String(info.name == null ? '' : info.name).trim();
+            if (metaName) name = metaName;
+            const metaPrice = Number(info.price);
+            if (Number.isFinite(metaPrice) && metaPrice >= 0) price = Math.min(1000000, Math.floor(metaPrice));
+            const metaDesc = String(info.desc == null ? '' : info.desc).trim();
+            if (metaDesc) desc = metaDesc;
         }
         name = name.slice(0, 40);
         desc = desc.slice(0, 80);
@@ -2602,6 +2632,85 @@ app.post('/api/admin/notice', (req, res) => {
     try { fs.writeFileSync(NOTICE_FILE, text); } catch (e) { return res.status(500).json({ ok: false, msg: '保存失败：' + e.message }); }
     log('INFO', '管理员修改了公告文件 notice.txt');
     res.json({ ok: true, msg: '公告已保存' });
+});
+
+function cardAdminValidate(b) {
+    const name = String(b.name == null ? '' : b.name).trim().slice(0, 40);
+    if (!name) return { err: '请填写名片名称' };
+    const priceRaw = b.price;
+    const price = Number(priceRaw);
+    if (priceRaw === '' || priceRaw == null || !Number.isFinite(price) || price < 0 || price > 1000000 || Math.floor(price) !== price) {
+        return { err: '价格需要是 0 到 1000000 之间的整数金币' };
+    }
+    return { name: name, price: price, desc: String(b.desc == null ? '' : b.desc).trim().slice(0, 80) || '自定义图片名片' };
+}
+
+app.get('/api/admin/cards', (req, res) => {
+    if (!adminAuthed(req)) return res.status(401).json({ ok: false, msg: '登录状态已失效，请重新登录' });
+    res.json({
+        ok: true,
+        cards: cardCatalog().map(c => ({ id: c.id, file: c.file, name: c.name, price: c.price, desc: c.desc, image: c.image }))
+    });
+});
+
+app.post('/api/admin/cards/save', (req, res) => {
+    if (!adminAuthed(req)) return res.status(401).json({ ok: false, msg: '登录状态已失效，请重新登录' });
+    const b = req.body || {};
+    const file = String(b.file || '').trim();
+    if (!file || path.basename(file) !== file) return res.status(400).json({ ok: false, msg: '名片文件不正确' });
+    const item = cardCatalog().find(x => x.file === file);
+    if (!item) return res.status(404).json({ ok: false, msg: '找不到这张名片图片' });
+    const v = cardAdminValidate(b);
+    if (v.err) return res.status(400).json({ ok: false, msg: v.err });
+    const meta = cardMetaRead();
+    meta[file] = { name: v.name, price: v.price, desc: v.desc };
+    try { cardMetaWrite(meta); } catch (e) { return res.status(500).json({ ok: false, msg: '保存失败：' + e.message }); }
+    log('INFO', `管理员修改了商城名片「${v.name}」[${v.price} 金币]`);
+    res.json({ ok: true, msg: '名片已保存', card: cardCatalog().find(x => x.file === file) });
+});
+
+app.post('/api/admin/cards/upload', (req, res) => {
+    if (!adminAuthed(req)) return res.status(401).json({ ok: false, msg: '登录状态已失效，请重新登录' });
+    const b = req.body || {};
+    const v = cardAdminValidate(b);
+    if (v.err) return res.status(400).json({ ok: false, msg: v.err });
+    const decoded = decodeCardImage(String(b.data || ''));
+    if (!decoded) return res.status(400).json({ ok: false, msg: '请选择 PNG、JPG、WebP 或 GIF 图片，大小不要超过 1.5MB' });
+    let fileName = '';
+    do {
+        fileName = 'c' + Date.now().toString(36) + crypto.randomBytes(4).toString('hex') + '.' + decoded.ext;
+    } while (fs.existsSync(path.join(CARD_SUB_DIR, fileName)));
+    try { fs.writeFileSync(path.join(CARD_SUB_DIR, fileName), decoded.buf); }
+    catch (e) { return res.status(500).json({ ok: false, msg: '保存图片失败：' + e.message }); }
+    const meta = cardMetaRead();
+    meta[fileName] = { name: v.name, price: v.price, desc: v.desc };
+    try { cardMetaWrite(meta); }
+    catch (e) {
+        try { fs.unlinkSync(path.join(CARD_SUB_DIR, fileName)); } catch (e2) { }
+        return res.status(500).json({ ok: false, msg: '保存名片信息失败：' + e.message });
+    }
+    log('INFO', `管理员上架了商城名片「${v.name}」[${v.price} 金币]`);
+    res.json({ ok: true, msg: '名片已上架', card: cardCatalog().find(x => x.file === fileName) });
+});
+
+app.post('/api/admin/cards/delete', (req, res) => {
+    if (!adminAuthed(req)) return res.status(401).json({ ok: false, msg: '登录状态已失效，请重新登录' });
+    const file = String((req.body || {}).file || '').trim();
+    if (!file || path.basename(file) !== file) return res.status(400).json({ ok: false, msg: '名片文件不正确' });
+    const item = cardCatalog().find(x => x.file === file);
+    if (!item) return res.status(404).json({ ok: false, msg: '找不到这张名片图片' });
+    db.get("SELECT (SELECT COUNT(*) FROM user_items WHERE item_id = ?) + (SELECT COUNT(*) FROM users WHERE namecard = ?) AS n",
+        [item.id, item.id], (e, row) => {
+            if (e) return res.status(500).json({ ok: false, msg: '检查购买记录失败：' + e.message });
+            if (row && row.n > 0) return res.status(409).json({ ok: false, msg: '已经有人拥有或正在使用这张名片，不能删除，可以改名称或价格' });
+            try { fs.unlinkSync(path.join(CARD_SUB_DIR, file)); }
+            catch (e2) { if (e2.code !== 'ENOENT') return res.status(500).json({ ok: false, msg: '删除图片失败：' + e2.message }); }
+            const meta = cardMetaRead();
+            delete meta[file];
+            try { cardMetaWrite(meta); } catch (e3) { return res.status(500).json({ ok: false, msg: '保存失败：' + e3.message }); }
+            log('INFO', `管理员删除了商城名片「${item.name}」`);
+            res.json({ ok: true, msg: '名片已删除' });
+        });
 });
 
 app.post('/api/admin/shutdown', (req, res) => {

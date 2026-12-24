@@ -1900,3 +1900,32 @@ body.night-mode #room-view .room-cta #ready-btn:not(.is-ready),body.night-mode #
   #shop-view .shop-card-thumb{aspect-ratio:4 / 5;}
   #card-preview-modal{padding:12px;}
 }
+
+/* ===== 管理控制台 · 商城名片管理 ===== */
+#adm-card-panel .adm-card-tip { margin: -2px 0 10px; color: var(--text-dim); font-size: 11.5px; line-height: 1.65; }
+.adm-card-form { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; }
+.adm-card-new-fields { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; flex: 1; min-width: 0; }
+.adm-card-file-label { position: relative; overflow: hidden; cursor: pointer; }
+.adm-card-file-label input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.adm-card-file-name { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); font-size: 11px; }
+.adm-card-input { height: 32px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-size: 12px; }
+#adm-card-name { flex: 1 1 140px; min-width: 110px; }
+#adm-card-price { flex: 0 0 100px; }
+#adm-card-desc { flex: 1 1 170px; min-width: 120px; }
+.adm-card-new-preview { width: 76px; height: 101px; flex: 0 0 76px; object-fit: cover; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+.adm-cards { display: flex; flex-direction: column; gap: 7px; max-height: 440px; overflow-y: auto; }
+.adm-card-row { display: flex; align-items: center; gap: 9px; padding: 7px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.adm-card-thumb { width: 46px; height: 61px; flex: 0 0 46px; object-fit: cover; border: 1px solid var(--border); border-radius: 5px; background: var(--surface-2); }
+.adm-card-row-fields { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; align-items: center; }
+.adm-card-rname { flex: 1 1 110px; min-width: 95px; }
+.adm-card-rprice { flex: 0 0 82px; width: 82px; }
+.adm-card-rdesc { flex: 1 1 140px; min-width: 110px; }
+.adm-card-row-acts { display: flex; gap: 6px; flex: none; }
+.adm-card-row-acts .adm-btn { height: 30px; padding: 0 9px; font-size: 11px; }
+@media (max-width: 640px) {
+  .adm-card-form { flex-direction: column; }
+  .adm-card-new-preview { width: 100%; height: 150px; object-fit: contain; flex-basis: auto; }
+  .adm-card-row { flex-wrap: wrap; }
+  .adm-card-row-fields { flex-basis: calc(100% - 56px); }
+  .adm-card-row-acts { flex: 1 1 100%; justify-content: flex-end; }
+}

@@ -41,7 +41,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         fitArt();
         window.addEventListener('resize', fitArt);
     })();
-    const VERSION = '202612241830';
+    const VERSION = '202612241900';
     window.__VERSION__ = VERSION;
 
 /* ── 01 房主阶段提示与操作区 ── */
@@ -1370,6 +1370,155 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     let admDbToken = '';
     let admPollTimer = null;
     let admOverview = null;
+    let admCardPendingFile = null;
+    let admCards = [];
+
+    function admCardPickFile(file) {
+        if (!file) return;
+        if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type || '')) {
+            admToast('请选择 PNG、JPG、WebP 或 GIF 图片');
+            const bad = $('adm-card-file');
+            if (bad) bad.value = '';
+            return;
+        }
+        admCardPendingFile = file;
+        const nameEl = $('adm-card-file-name');
+        if (nameEl) nameEl.innerText = file.name;
+        const base = file.name.replace(/\.[^.]+$/, '');
+        const parts = base.split(/\s*[-－—]\s*/);
+        let nm = base, pr = 300, ds = '';
+        if (parts.length >= 2 && parts[0].trim() && /^\d+$/.test(parts[1])) {
+            nm = parts[0].trim();
+            pr = Math.min(1000000, parseInt(parts[1], 10));
+            ds = parts.slice(2).join('-').trim();
+        }
+        const ni = $('adm-card-name'); if (ni) ni.value = nm.slice(0, 40);
+        const pi = $('adm-card-price'); if (pi) pi.value = String(pr);
+        const di = $('adm-card-desc'); if (di) di.value = ds;
+        const reader = new FileReader();
+        reader.onload = function () {
+            const pv = $('adm-card-new-preview');
+            if (pv) { pv.src = String(reader.result || ''); pv.style.display = 'block'; }
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function admCardCompress(file, cb) {
+        const reader = new FileReader();
+        reader.onload = function () {
+            const img = new Image();
+            img.onload = function () {
+                try {
+                    const maxW = 1400, maxH = 1800;
+                    const scale = Math.min(1, maxW / img.width, maxH / img.height);
+                    const w = Math.max(1, Math.round(img.width * scale));
+                    const h = Math.max(1, Math.round(img.height * scale));
+                    const cv = ce('canvas');
+                    cv.width = w; cv.height = h;
+                    const g = cv.getContext('2d');
+                    g.fillStyle = '#fff';
+                    g.fillRect(0, 0, w, h);
+                    g.drawImage(img, 0, 0, w, h);
+                    cb(cv.toDataURL('image/jpeg', 0.86));
+                } catch (e) { cb(''); }
+            };
+            img.onerror = function () { cb(''); };
+            img.src = reader.result;
+        };
+        reader.onerror = function () { cb(''); };
+        reader.readAsDataURL(file);
+    }
+
+    function admCardFieldValues(name, priceRaw, desc) {
+        const n = String(name || '').trim();
+        const p = Number(priceRaw);
+        if (!n) return { err: '请填写名片名称' };
+        if (String(priceRaw).trim() === '' || !Number.isFinite(p) || p < 0 || p > 1000000 || Math.floor(p) !== p) {
+            return { err: '价格需要是 0 到 1000000 之间的整数金币' };
+        }
+        return { name: n.slice(0, 40), price: p, desc: String(desc || '').trim().slice(0, 80) || '自定义图片名片' };
+    }
+
+    async function admCardUpload() {
+        if (!admCardPendingFile) return admToast('请先点「选择图片」选一张名片图片');
+        const v = admCardFieldValues($('adm-card-name').value, $('adm-card-price').value, $('adm-card-desc').value);
+        if (v.err) return admToast(v.err);
+        const btn = $('adm-card-upload-btn');
+        if (btn) { btn.disabled = true; btn.innerText = '正在处理…'; }
+        try {
+            const data = await new Promise(function (resolve) { admCardCompress(admCardPendingFile, resolve); });
+            if (!data) return admToast('图片读取失败，换一张图片试试');
+            const d = await admApi('/api/admin/cards/upload', { data: data, name: v.name, price: v.price, desc: v.desc });
+            if (!d.ok) return admToast(d.msg || '上传失败');
+            admToast(d.msg || '名片已上架');
+            admCardPendingFile = null;
+            const f = $('adm-card-file'); if (f) f.value = '';
+            const ni = $('adm-card-name'); if (ni) ni.value = '';
+            const pi = $('adm-card-price'); if (pi) pi.value = '300';
+            const di = $('adm-card-desc'); if (di) di.value = '';
+            const ne = $('adm-card-file-name'); if (ne) ne.innerText = '还没有选择图片';
+            const pv = $('adm-card-new-preview'); if (pv) { pv.style.display = 'none'; pv.removeAttribute('src'); }
+            await loadAdminCards();
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerText = '上传并上架'; }
+        }
+    }
+
+    async function loadAdminCards() {
+        const d = await admApi('/api/admin/cards');
+        if (!d.ok) { admToast(d.msg || '读取名片失败'); return; }
+        admCards = d.cards || [];
+        const cnt = $('adm-card-count');
+        if (cnt) cnt.innerText = admCards.length ? (admCards.length + ' 张') : '还没有名片';
+        const box = $('adm-cards-list');
+        if (!box) return;
+        if (!admCards.length) {
+            box.innerHTML = '<div class="adm-empty">还没有上架名片，选一张图片、填好名称和价格就能添加</div>';
+            return;
+        }
+        box.innerHTML = admCards.map(function (c) {
+            return '<div class="adm-card-row" data-file="' + admEsc(c.file) + '">'
+                + '<img class="adm-card-thumb" src="' + admEsc(c.image) + '" alt="">'
+                + '<div class="adm-card-row-fields">'
+                + '<input class="adm-card-input adm-card-rname" type="text" maxlength="40" value="' + admEsc(c.name) + '" placeholder="名称">'
+                + '<input class="adm-card-input adm-card-rprice" type="number" min="0" max="1000000" step="1" value="' + Number(c.price) + '" placeholder="金币">'
+                + '<input class="adm-card-input adm-card-rdesc" type="text" maxlength="80" value="' + admEsc(c.desc) + '" placeholder="描述">'
+                + '</div>'
+                + '<div class="adm-card-row-acts"><button class="adm-btn" type="button" data-adm-card-save>保存</button><button class="adm-btn danger" type="button" data-adm-card-del>删除</button></div>'
+                + '</div>';
+        }).join('');
+        each(box.querySelectorAll('.adm-card-row'), function (row) {
+            const file = row.getAttribute('data-file');
+            const saveBtn = row.querySelector('[data-adm-card-save]');
+            const delBtn = row.querySelector('[data-adm-card-del]');
+            if (saveBtn) saveBtn.onclick = function () { admCardRowSave(row, file); };
+            if (delBtn) delBtn.onclick = function () { admCardRowDelete(row, file); };
+        });
+    }
+
+    async function admCardRowSave(row, file) {
+        const v = admCardFieldValues(
+            row.querySelector('.adm-card-rname') ? row.querySelector('.adm-card-rname').value : '',
+            row.querySelector('.adm-card-rprice') ? row.querySelector('.adm-card-rprice').value : '',
+            row.querySelector('.adm-card-rdesc') ? row.querySelector('.adm-card-rdesc').value : ''
+        );
+        if (v.err) return admToast(v.err);
+        const d = await admApi('/api/admin/cards/save', { file: file, name: v.name, price: v.price, desc: v.desc });
+        if (!d.ok) return admToast(d.msg || '保存失败');
+        admToast(d.msg || '名片已保存');
+        await loadAdminCards();
+    }
+
+    function admCardRowDelete(row, file) {
+        const c = admCards.find(function (x) { return x.file === file; });
+        const name = c ? c.name : '这张名片';
+        uiConfirm('确定删除「' + name + '」吗？\n删除后不能恢复；如果已经有玩家购买或正在穿戴，会提示不能删除', async function () {
+            const d = await admApi('/api/admin/cards/delete', { file: file });
+            if (!d.ok) return admToast(d.msg || '删除失败');
+            admToast(d.msg || '名片已删除');
+            await loadAdminCards();
+        }, null, '确认删除');
+    }
 
     function openAdminPanel() {
         if (!adminToken) return admToast('管理状态已失效，请退出后重新登录');
@@ -1377,6 +1526,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         $('admin-view').style.display = 'block';
         loadAdminOverview();
         admLoadNotice();
+        loadAdminCards();
         if (admPollTimer) clearInterval(admPollTimer);
         admPollTimer = setInterval(function () {
             const v = $('admin-view');

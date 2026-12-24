@@ -401,6 +401,22 @@
                 <div class="adm-h">举报信息 <span id="adm-report-count"></span></div>
                 <div class="adm-body" id="adm-reports"></div>
             </section>
+            <section class="adm-panel" id="adm-card-panel">
+                <div class="adm-h">商城名片 <span id="adm-card-count"></span></div>
+                <p class="adm-card-tip">在页面上选图片、填名称和金币价格就能上架，不需要改文件名或写代码；玩家购买后可在商城或账号设置里穿戴</p>
+                <div class="adm-card-form">
+                    <div class="adm-card-new-fields">
+                        <label class="adm-btn adm-card-file-label">选择图片<input type="file" id="adm-card-file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="admCardPickFile(this.files[0])"></label>
+                        <span class="adm-card-file-name" id="adm-card-file-name">还没有选择图片</span>
+                        <input class="adm-card-input" type="text" id="adm-card-name" maxlength="40" placeholder="名称，例如：月夜">
+                        <input class="adm-card-input" type="number" id="adm-card-price" min="0" max="1000000" step="1" value="300" placeholder="金币价格">
+                        <input class="adm-card-input" type="text" id="adm-card-desc" maxlength="80" placeholder="描述，可不填">
+                        <button class="adm-btn" type="button" id="adm-card-upload-btn" onclick="admCardUpload()">上传并上架</button>
+                    </div>
+                    <img class="adm-card-new-preview" id="adm-card-new-preview" alt="" style="display:none;">
+                </div>
+                <div class="adm-cards" id="adm-cards-list"></div>
+            </section>
             <section class="adm-panel" id="adm-log-panel" style="display:none;">
                 <div class="adm-h">运行日志 <button class="adm-mini" type="button" onclick="document.getElementById('adm-log-panel').style.display='none'">收起</button></div>
                 <div class="adm-log" id="adm-log-box"></div>
