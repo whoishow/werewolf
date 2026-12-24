@@ -29,7 +29,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         fitArt();
         window.addEventListener('resize', fitArt);
     })();
-    const VERSION = '202612212200';
+    const VERSION = '202612221200';
     window.__VERSION__ = VERSION;
 
     function showNetBanner(text, isErr) {
@@ -547,6 +547,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     }
     socket.on('assignRole', function (role) {
         setRoleBadge(role);
+        if (role) { roleRevealShown = false; showRoleReveal(role); }
         const box = $('chat-box');
         if (box) box.innerHTML = '';
     });
@@ -1169,9 +1170,9 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const title = $('auth-title');
         if (title) title.innerText = isReg ? '注册' : '登录';
         const sub = $('auth-subtitle');
-        if (sub) sub.innerText = isReg ? '取一个昵称，加入雪原对局' : '输入账号与密码入席';
+        if (sub) sub.innerText = isReg ? '取一个昵称，加入月下对局' : '输入账号与密码入席';
         const kicker = $('auth-kicker');
-        if (kicker) kicker.innerText = '雪原手帖';
+        if (kicker) kicker.innerText = '月下对局';
         const modal = $('auth-modal');
         if (modal) modal.dataset.mode = isReg ? 'reg' : 'login';
     }
@@ -1913,6 +1914,265 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const d = new Date(ts || 0);
         return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
     }
+
+    /* ---------- 图片名片与身份牌提示 ---------- */
+    function svgEsc(t) {
+        return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c];
+        });
+    }
+    function svgDataUrl(svg) {
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+    async function fetchImageDataUrl(url) {
+        if (!url) return '';
+        try {
+            const res = await fetch(url, { cache: 'force-cache' });
+            if (!res.ok) return '';
+            const blob = await res.blob();
+            return await new Promise(function (resolve) {
+                const fr = new FileReader();
+                fr.onload = function () { resolve(String(fr.result || '')); };
+                fr.onerror = function () { resolve(''); };
+                fr.readAsDataURL(blob);
+            });
+        } catch (e) { return ''; }
+    }
+    function wrapSvgText(text, maxChars, maxLines) {
+        const chars = Array.from(String(text == null ? '' : text).trim());
+        if (!chars.length) return [];
+        const lines = [];
+        let cut = false;
+        for (let i = 0; i < chars.length; i += maxChars) {
+            lines.push(chars.slice(i, i + maxChars).join(''));
+            if (lines.length === maxLines && i + maxChars < chars.length) { cut = true; break; }
+        }
+        if (cut && lines.length) {
+            const last = Array.from(lines[lines.length - 1]);
+            last[last.length - 1] = '…';
+            lines[lines.length - 1] = last.join('');
+        }
+        return lines;
+    }
+    function cardAccent(rank) {
+        const map = { '青铜': '#c58b5f', '白银': '#c9d4da', '黄金': '#e5b349', '铂金': '#7fd0c0', '钻石': '#9ab9ff', '王者': '#f37a5a' };
+        return map[rank] || '#e5b349';
+    }
+    function buildPlayerCardSvg(c, avatarData, bgData) {
+        const display = "STZhongsong, 'Songti SC', 'Noto Serif SC', 'Noto Serif CJK SC', SimSun, serif";
+        const ui = "'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', Arial, sans-serif";
+        const mono = "Consolas, 'SF Mono', Menlo, monospace";
+        const ink = '#0d1b24', paper = '#f4ecdc', muted = '#9db1b8', body = '#c9d8da';
+        const accent = cardAccent(c.rank);
+        const user = String(c.user || '');
+        const name = String(c.nickname || c.user || '玩家');
+        const nameLines = wrapSvgText(name, 6, 2);
+        const nameCount = Array.from(name).length;
+        const nameSize = nameCount <= 6 ? 64 : 56;
+        const nameLH = nameSize + 6;
+        const nameY = 208;
+        const nextY = nameY + Math.max(0, nameLines.length - 1) * nameLH + 18;
+        const title = String(c.title || '').trim();
+        const titleChars = Array.from(title).length;
+        const titleFont = titleChars > 8 ? 17 : 21;
+        const titleW = Math.min(336, Math.max(58, Math.round(titleChars * titleFont * 1.05 + 32)));
+        const sigLines = c.signature ? wrapSvgText(c.signature, 13, 2) : [];
+        const sigY = nextY + 64;
+        const total = Number(c.total) || 0;
+        const wins = Number(c.wins) || 0;
+        const rate = total > 0 ? Math.round(wins / total * 100) + '%' : '—';
+        const ss = (c.seasons || []).find(function (x) { return x.season === c.season; });
+        const seasonText = ss ? (c.season + ' 赛季 · ' + ss.games + ' 场 ' + ss.wins + ' 胜') : ((c.season || '—') + ' 赛季 · 暂无战绩');
+        const ach = (c.achievements || []).slice(0, 3).map(function (a) { return a.name; }).filter(Boolean).join(' / ') || '暂未解锁';
+        const hist = (c.history || []).slice(0, 4);
+        const stats = [
+            ['等级', 'Lv.' + (c.level || 1)],
+            ['段位', String(c.rank || '—')],
+            ['金币', String(c.gold || 0)],
+            ['胜率', rate],
+            ['场次', String(total)]
+        ];
+        const nParts = [];
+        let x = 48;
+        nameLines.forEach(function (line, i) {
+            nParts.push('<text x="284" y="' + (nameY + i * nameLH) + '" font-family="' + display + '" font-size="' + nameSize + '" font-weight="700" fill="' + paper + '" letter-spacing="2">' + svgEsc(line) + '</text>');
+        });
+        let titlePart = '';
+        if (title) {
+            titlePart = '<rect x="284" y="' + nextY + '" width="' + titleW + '" height="38" rx="5" fill="' + accent + '"/>'
+                + '<text x="300" y="' + (nextY + 26) + '" font-family="' + ui + '" font-size="' + titleFont + '" font-weight="700" fill="' + ink + '" letter-spacing="1">' + svgEsc(title) + '</text>';
+        } else {
+            titlePart = '<text x="284" y="' + (nextY + 26) + '" font-family="' + ui + '" font-size="18" fill="#7f949c" letter-spacing="1">未佩戴称号</text>';
+        }
+        let sigPart = '';
+        if (sigLines.length) {
+            sigLines.forEach(function (line, i) {
+                sigPart += '<text x="284" y="' + (sigY + i * 34) + '" font-family="' + display + '" font-size="24" fill="' + body + '" letter-spacing="1">' + svgEsc(line) + '</text>';
+            });
+        } else {
+            sigPart = '<text x="284" y="' + sigY + '" font-family="' + display + '" font-size="22" fill="#7f949c" letter-spacing="1">还没有写个性签名</text>';
+        }
+        let statParts = '';
+        stats.forEach(function (pair, i) {
+            const bx = 48 + i * 127;
+            const len = Array.from(pair[1]).length;
+            const fs = len <= 4 ? 32 : (len === 5 ? 27 : 23);
+            statParts += '<rect x="' + bx + '" y="452" width="116" height="118" rx="11" fill="#152a36" stroke="' + paper + '" stroke-opacity=".14"/>'
+                + '<text x="' + (bx + 14) + '" y="484" font-family="' + ui + '" font-size="15" fill="' + muted + '" letter-spacing="1">' + pair[0] + '</text>'
+                + '<text x="' + (bx + 14) + '" y="538" font-family="' + (i === 0 || i === 1 ? display : ui) + '" font-size="' + fs + '" font-weight="700" fill="' + paper + '">' + svgEsc(pair[1]) + '</text>';
+        });
+        let histParts = '';
+        if (hist.length) {
+            hist.forEach(function (h, i) {
+                const hx = 132 + i * 134;
+                const win = !!h.win;
+                histParts += '<rect x="' + hx + '" y="710" width="126" height="40" rx="7" fill="' + (win ? '#183f3c' : '#2d2427') + '" stroke="' + (win ? '#3f8075' : '#5e4446') + '"/>'
+                    + '<text x="' + (hx + 11) + '" y="737" font-family="' + ui + '" font-size="15" fill="' + paper + '">' + svgEsc(h.role || '未知') + '</text>'
+                    + '<text x="' + (hx + 115) + '" y="737" text-anchor="end" font-family="' + ui + '" font-size="15" font-weight="700" fill="' + (win ? '#7cd2ba' : '#e59482') + '">' + (win ? '胜' : '负') + '</text>';
+            });
+        } else {
+            histParts = '<text x="132" y="736" font-family="' + display + '" font-size="21" fill="#7f949c">暂无对局记录</text>';
+        }
+        const avatarPart = avatarData
+            ? '<image href="' + avatarData + '" x="52" y="128" width="196" height="196" preserveAspectRatio="xMidYMid slice" clip-path="url(#avClip)"/>'
+            : '<g clip-path="url(#avClip)"><rect x="52" y="128" width="196" height="196" fill="#e7dcc8"/><circle cx="150" cy="208" r="34" fill="#8e9b96"/><path d="M86 322 C90 262 210 262 214 322 Z" fill="#8e9b96"/></g>';
+        const bgPart = bgData ? '<image href="' + bgData + '" x="0" y="0" width="720" height="980" preserveAspectRatio="xMidYMid slice" opacity=".36"/>' : '';
+        const statusText = c.banned ? '已封禁' : (c.online ? '在线' : '离线');
+        const statusColor = c.banned ? '#e59482' : (c.online ? '#7cd2ba' : '#8fa3aa');
+        return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="980" viewBox="0 0 720 980">'
+            + '<defs><clipPath id="avClip"><rect x="52" y="128" width="196" height="196" rx="18"/></clipPath></defs>'
+            + '<rect width="720" height="980" fill="' + ink + '"/>' + bgPart
+            + '<rect x="26" y="26" width="668" height="928" rx="26" fill="none" stroke="' + paper + '" stroke-opacity=".32" stroke-width="2"/>'
+            + '<rect x="38" y="38" width="644" height="904" rx="20" fill="none" stroke="' + accent + '" stroke-opacity=".55" stroke-width="1"/>'
+            + '<text x="688" y="925" text-anchor="end" font-family="' + display + '" font-size="330" font-weight="700" fill="none" stroke="' + paper + '" stroke-opacity=".10" stroke-width="2">狼</text>'
+            + '<rect x="52" y="56" width="46" height="46" rx="8" fill="' + accent + '"/>'
+            + '<text x="75" y="89" text-anchor="middle" font-family="' + display + '" font-size="28" font-weight="700" fill="' + ink + '">狼</text>'
+            + '<text x="114" y="86" font-family="' + ui + '" font-size="21" font-weight="700" fill="' + paper + '" letter-spacing="4">狼人杀 · 玩家名片</text>'
+            + '<text x="668" y="79" text-anchor="end" font-family="' + mono + '" font-size="15" fill="' + muted + '" letter-spacing="2">' + svgEsc(c.season || '—') + ' 赛季</text>'
+            + '<text x="668" y="103" text-anchor="end" font-family="' + ui + '" font-size="15" fill="' + accent + '" letter-spacing="1">' + (c.isAdmin ? '管理员' : '玩家') + '</text>'
+            + '<rect x="60" y="136" width="196" height="196" rx="18" fill="' + accent + '" opacity=".5"/>'
+            + '<rect x="52" y="128" width="196" height="196" rx="18" fill="#e7dcc8"/>'
+            + avatarPart
+            + '<rect x="52" y="128" width="196" height="196" rx="18" fill="none" stroke="' + paper + '" stroke-opacity=".55" stroke-width="2"/>'
+            + '<text x="52" y="360" font-family="' + mono + '" font-size="15" fill="' + muted + '">ID · ' + svgEsc(user) + '</text>'
+            + '<circle cx="60" cy="382" r="5" fill="' + statusColor + '"/>'
+            + '<text x="74" y="388" font-family="' + ui + '" font-size="17" fill="' + statusColor + '" letter-spacing="1">' + statusText + '</text>'
+            + nParts.join('') + titlePart + sigPart
+            + statParts
+            + '<line x1="48" y1="601" x2="672" y2="601" stroke="' + paper + '" stroke-opacity=".16"/>'
+            + '<text x="48" y="640" font-family="' + ui + '" font-size="16" font-weight="700" fill="' + accent + '" letter-spacing="2">赛季</text>'
+            + '<text x="132" y="641" font-family="' + display + '" font-size="23" fill="#ece5d5" letter-spacing="1">' + svgEsc(seasonText) + '</text>'
+            + '<text x="48" y="686" font-family="' + ui + '" font-size="16" font-weight="700" fill="' + accent + '" letter-spacing="2">成就</text>'
+            + '<text x="132" y="686" font-family="' + display + '" font-size="21" fill="' + body + '" letter-spacing="1">' + svgEsc(ach) + '</text>'
+            + '<text x="48" y="737" font-family="' + ui + '" font-size="16" font-weight="700" fill="' + accent + '" letter-spacing="2">近况</text>'
+            + histParts
+            + '<line x1="48" y1="850" x2="672" y2="850" stroke="' + paper + '" stroke-opacity=".16"/>'
+            + '<text x="48" y="890" font-family="' + ui + '" font-size="16" font-weight="700" fill="' + accent + '" letter-spacing="3">狼人杀 · 玩家名片</text>'
+            + '<text x="672" y="890" text-anchor="end" font-family="' + mono + '" font-size="15" fill="' + muted + '">' + svgEsc(user) + '</text>'
+            + '</svg>';
+    }
+    const ROLE_STYLE = {
+        '狼人': { bg: '#3d191c', fg: '#f5ead9', accent: '#e7a45c' },
+        '狼王': { bg: '#2f1418', fg: '#f5ead9', accent: '#f2c15d' },
+        '预言家': { bg: '#0f2f3a', fg: '#f5ead9', accent: '#edd08a' },
+        '女巫': { bg: '#163328', fg: '#f5ead9', accent: '#a9dfbe' },
+        '猎人': { bg: '#362719', fg: '#f5ead9', accent: '#efb06b' },
+        '守卫': { bg: '#142c42', fg: '#f5ead9', accent: '#9dc9f2' },
+        '白痴': { bg: '#302540', fg: '#f5ead9', accent: '#d5b5ee' },
+        '平民': { bg: '#243239', fg: '#f5ead9', accent: '#cfc4ac' }
+    };
+    function roleEmblemSvg(role, fg, accent) {
+        const st = 'fill="none" stroke="' + accent + '" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"';
+        const soft = 'fill="none" stroke="' + fg + '" stroke-opacity=".72" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
+        if (role === '狼人' || role === '狼王') {
+            const crown = role === '狼王' ? '<path d="M222 198 L234 164 L250 188 L260 156 L270 188 L286 164 L298 198 Z" fill="' + accent + '" stroke="' + accent + '" stroke-width="3" stroke-linejoin="round"/>' : '';
+            return crown
+                + '<path d="M192 222 L224 198 L248 222 L270 204 L292 222 L316 198 L348 222 L336 270 L308 310 L260 334 L212 310 L184 270 Z" ' + st + '/>'
+                + '<path d="M228 258 L246 266 M292 258 L274 266" stroke="' + accent + '" stroke-width="9" stroke-linecap="round"/>'
+                + '<path d="M248 298 L260 308 L272 298" ' + soft + '/>';
+        }
+        if (role === '预言家') {
+            return '<circle cx="260" cy="270" r="72" ' + st + '/>'
+                + '<path d="M202 270 Q260 212 318 270 Q260 328 202 270 Z" ' + soft + '/>'
+                + '<circle cx="260" cy="270" r="18" fill="' + accent + '"/>'
+                + '<path d="M260 168 V190 M260 350 V372 M164 270 H186 M334 270 H356" stroke="' + accent + '" stroke-width="5" stroke-linecap="round" opacity=".75"/>';
+        }
+        if (role === '女巫') {
+            return '<path d="M238 192 H282 V226 L318 294 A70 70 0 1 1 202 294 L238 226 Z" ' + st + '/>'
+                + '<path d="M232 198 H288" stroke="' + accent + '" stroke-width="9" stroke-linecap="round"/>'
+                + '<path d="M216 298 Q260 270 304 298" ' + soft + '/>'
+                + '<circle cx="242" cy="326" r="8" fill="' + fg + '" fill-opacity=".75"/>'
+                + '<circle cx="280" cy="314" r="5" fill="' + fg + '" fill-opacity=".6"/>';
+        }
+        if (role === '猎人') {
+            return '<circle cx="260" cy="270" r="70" ' + st + '/>'
+                + '<circle cx="260" cy="270" r="36" ' + soft + '/>'
+                + '<circle cx="260" cy="270" r="8" fill="' + accent + '"/>'
+                + '<path d="M260 174 V222 M260 318 V366 M164 270 H212 M308 270 H356" stroke="' + accent + '" stroke-width="6" stroke-linecap="round"/>';
+        }
+        if (role === '守卫') {
+            return '<path d="M260 190 L330 216 V274 C330 322 302 350 260 372 C218 350 190 322 190 274 V216 Z" ' + st + '/>'
+                + '<circle cx="260" cy="270" r="15" fill="' + accent + '"/>'
+                + '<path d="M252 282 L247 318 H273 L268 282 Z" fill="' + accent + '"/>';
+        }
+        if (role === '白痴') {
+            return '<path d="M208 250 Q260 204 312 250 Q318 306 260 332 Q202 306 208 250 Z" ' + st + '/>'
+                + '<circle cx="235" cy="270" r="10" fill="' + fg + '" fill-opacity=".8"/>'
+                + '<circle cx="285" cy="270" r="10" fill="' + fg + '" fill-opacity=".8"/>'
+                + '<path d="M238 302 Q260 318 282 302" ' + soft + '/>'
+                + '<path d="M260 192 L276 210 L260 228 L244 210 Z" fill="' + accent + '"/>';
+        }
+        return '<path d="M198 264 L260 208 L322 264 M210 256 V334 H310 V256" ' + st + '/>'
+            + '<rect x="244" y="286" width="32" height="48" fill="' + accent + '"/>';
+    }
+    function buildRoleArtSvg(role) {
+        const info = ROLE_INFO[role] || { faction: 'villager', hint: '' };
+        const st = ROLE_STYLE[role] || ROLE_STYLE['平民'];
+        const display = "STZhongsong, 'Songti SC', 'Noto Serif SC', 'SimSun', serif";
+        const ui = "'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', Arial, sans-serif";
+        const faction = info.faction === 'wolf' ? '狼人阵营' : (info.faction === 'god' ? '神职' : '平民阵营');
+        const hint = wrapSvgText(info.hint, 16, 2);
+        const hintPart = hint.map(function (line, i) {
+            return '<text x="260" y="' + (574 + i * 30) + '" text-anchor="middle" font-family="' + display + '" font-size="22" fill="' + st.fg + '" fill-opacity=".86" letter-spacing="1">' + svgEsc(line) + '</text>';
+        }).join('');
+        return '<svg xmlns="http://www.w3.org/2000/svg" width="520" height="700" viewBox="0 0 520 700">'
+            + '<rect width="520" height="700" fill="' + st.bg + '"/>'
+            + '<rect x="18" y="18" width="484" height="664" rx="26" fill="none" stroke="' + st.fg + '" stroke-opacity=".32" stroke-width="2"/>'
+            + '<rect x="30" y="30" width="460" height="640" rx="18" fill="none" stroke="' + st.accent + '" stroke-opacity=".5" stroke-width="1"/>'
+            + '<text x="50" y="78" font-family="' + ui + '" font-size="18" font-weight="700" fill="' + st.accent + '" letter-spacing="6">身份牌</text>'
+            + '<text x="470" y="78" text-anchor="end" font-family="' + ui + '" font-size="15" fill="' + st.fg + '" fill-opacity=".56" letter-spacing="2">' + faction + '</text>'
+            + '<circle cx="260" cy="270" r="140" fill="' + st.fg + '" fill-opacity=".05"/>'
+            + '<circle cx="260" cy="270" r="132" fill="none" stroke="' + st.accent + '" stroke-opacity=".34" stroke-width="1.5"/>'
+            + '<circle cx="260" cy="270" r="112" fill="none" stroke="' + st.accent + '" stroke-opacity=".24" stroke-width="1" stroke-dasharray="4 8"/>'
+            + roleEmblemSvg(role, st.fg, st.accent)
+            + '<text x="260" y="502" text-anchor="middle" font-family="' + display + '" font-size="74" font-weight="700" fill="' + st.fg + '" letter-spacing="8">' + svgEsc(role) + '</text>'
+            + '<line x1="186" y1="532" x2="334" y2="532" stroke="' + st.accent + '" stroke-width="3" stroke-linecap="round"/>'
+            + hintPart
+            + '<text x="260" y="654" text-anchor="middle" font-family="' + ui + '" font-size="13" fill="' + st.fg + '" fill-opacity=".45" letter-spacing="2">只有你能看到这张身份牌</text>'
+            + '</svg>';
+    }
+    let roleRevealShown = false;
+    let roleRevealTimer = 0;
+    function showRoleReveal(role) {
+        if (!role || !ROLE_INFO[role]) return;
+        const box = $('role-reveal');
+        const art = $('role-reveal-art');
+        if (!box) return;
+        if (art) {
+            art.src = svgDataUrl(buildRoleArtSvg(role));
+            art.alt = '你的身份：' + role + '，' + ROLE_INFO[role].hint;
+        }
+        box.style.display = 'flex';
+        roleRevealShown = true;
+        if (roleRevealTimer) clearTimeout(roleRevealTimer);
+        roleRevealTimer = setTimeout(closeRoleReveal, 15000);
+    }
+    function closeRoleReveal() {
+        const box = $('role-reveal');
+        if (box) box.style.display = 'none';
+        if (roleRevealTimer) { clearTimeout(roleRevealTimer); roleRevealTimer = 0; }
+    }
+
     async function openCard(name) {
         if (!name) return;
         if (name === currentUser) return openProfile();
@@ -1966,13 +2226,29 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         } else {
             histEl.innerHTML = '<div class="card-hist-empty">近 10 场还没有记录</div>';
         }
-        $('card-avatar').src = c.avatar || avatarPlaceholder(c.nickname);
+        const avatarUrl = c.avatar || avatarPlaceholder(c.nickname);
+        $('card-avatar').src = avatarUrl;
         const sheet = $('card-sheet');
         if (sheet) {
             sheet.className = 'auth-card card-sheet';
-            if (c.bg) sheet.style.setProperty('--card-bg', 'url("' + c.bg + '")');
-            else sheet.style.removeProperty('--card-bg');
-            sheet.classList.toggle('has-bg', !!c.bg);
+            sheet.style.removeProperty('--card-bg');
+        }
+        const art = $('card-art');
+        if (art) { art.removeAttribute('src'); art.alt = '正在生成玩家名片'; }
+        const save = $('card-save');
+        if (save) save.removeAttribute('href');
+        const more = $('card-more');
+        if (more) more.open = false;
+        const imgData = await Promise.all([fetchImageDataUrl(avatarUrl), fetchImageDataUrl(c.bg || '')]);
+        const cardSvg = buildPlayerCardSvg(c, imgData[0], imgData[1]);
+        const cardUrl = svgDataUrl(cardSvg);
+        if (art) {
+            art.src = cardUrl;
+            art.alt = (c.nickname || '玩家') + '的玩家名片，Lv.' + (c.level || 1) + '，' + (c.rank || '') + '，' + (c.wins || 0) + ' 胜 / ' + (c.total || 0) + ' 场';
+        }
+        if (save) {
+            save.href = cardUrl;
+            save.download = 'card-' + (c.user || 'player') + '.svg';
         }
         const btn = $('card-fri-btn');
         btn.style.display = 'block';
@@ -2210,7 +2486,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     }, { passive: false });
     // 弹层打开时锁住底层滚动，手机上不会出现背景跟着滑动
     (function lockPageScroll() {
-        const ids = ['auth-modal', 'profile-modal', 'ui-dialog', 'notice-dialog', 'card-modal', 'pm-modal', 'report-modal', 'log-modal', 'settle-modal'];
+        const ids = ['auth-modal', 'profile-modal', 'ui-dialog', 'notice-dialog', 'card-modal', 'pm-modal', 'report-modal', 'log-modal', 'settle-modal', 'role-reveal'];
         const sync = function () {
             const open = ids.some(function (id) {
                 const el = $(id);
@@ -2231,7 +2507,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const names = {
             'auth-modal': '登录与注册', 'profile-modal': '账号设置', 'card-modal': '玩家名片',
             'pm-modal': '私聊', 'report-modal': '举报玩家', 'log-modal': '对局记录',
-            'ui-dialog': '操作确认', 'notice-dialog': '更新公告', 'settle-modal': '本局结算'
+            'ui-dialog': '操作确认', 'notice-dialog': '更新公告', 'settle-modal': '本局结算', 'role-reveal': '身份牌提示'
         };
         Object.keys(names).forEach(function (id) {
             const el = $(id);
@@ -2247,6 +2523,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
                 return !!(el && getComputedStyle(el).display !== 'none');
             };
             if (opened('ui-dialog')) { uiDialogClose(false); e.preventDefault(); return; }
+            if (opened('role-reveal')) { closeRoleReveal(); e.preventDefault(); return; }
             if (opened('report-modal')) { closeReport(); e.preventDefault(); return; }
             if (opened('log-modal')) { closeGameLog(); e.preventDefault(); return; }
             if (opened('pm-modal')) { closePm(); e.preventDefault(); return; }
@@ -2902,6 +3179,9 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     function applyRoomUpdate(room) {
         if (room && room.state === 'waiting') {
             setRoleBadge('');
+            roleRevealShown = false;
+            const revealBox = $('role-reveal');
+            if (revealBox && revealBox.style.display !== 'none') closeRoleReveal();
         }
         loadMarks();
 
@@ -2917,6 +3197,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             hasActed = !!me.hasActed;
             if (me.role && me.role !== '未分配') {
                 setRoleBadge(me.role);
+                if (room.state !== 'waiting' && room.state !== 'gameover' && !roleRevealShown) showRoleReveal(me.role);
             } else {
                 setRoleBadge('');
             }
@@ -3434,6 +3715,8 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const ap = $('action-panel');
         if (ap) { ap.style.display = 'none'; ap.innerHTML = ''; }
         setRoleBadge('');
+        closeRoleReveal();
+        roleRevealShown = false;
         currentPhase = 'waiting';
         currentNightStep = '';
         witchPendingKill = '';

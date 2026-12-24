@@ -293,7 +293,7 @@ const STATUS_INFO = {
     401: { title: '需要登录', desc: '这次请求没带上有效的登录凭证，或者登录已经过期，重新登录就好' },
     402: { title: '需要付费', desc: '这个入口需要先完成付费或授权，当前账号还没有这项权限' },
     403: { title: '无法进入', desc: '这个地址是服务端自己用的文件或受限入口，只允许服务器读取，浏览器直接打开会被拒绝' },
-    404: { title: '迷失雪原', desc: '这个地址在服务器上找不到对应页面，多半是链接输错、页面已被移除，或者收藏的旧地址失效了' },
+    404: { title: '迷失夜色', desc: '这个地址在服务器上找不到对应页面，多半是链接输错、页面已被移除，或者收藏的旧地址失效了' },
     405: { title: '方式不被允许', desc: '同一个地址被用错了访问方式，比如该提交表单的地方直接打开，或者该打开的地方发了提交' },
     406: { title: '无法匹配', desc: '服务器没法按你要求的格式返回内容，换回普通浏览器访问就行' },
     407: { title: '需要验证', desc: '访问之前还要通过一层代理身份验证，当前请求没有带上凭证' },
@@ -346,14 +346,14 @@ const STATUS_CSS = `
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{min-height:100%}
 body{min-height:100vh;background:var(--bg);color:var(--ink);font-family:"SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;display:flex;align-items:center;justify-content:center;padding:24px;overflow-x:hidden;position:relative;transition:background-color .3s ease,color .3s ease}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:repeating-linear-gradient(0deg,rgba(20,22,20,.022) 0 1px,transparent 1px 4px);opacity:.8}
-.bg{position:fixed;inset:0;pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.28) 46%,#000 100%);mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.28) 46%,#000 100%)}
-.bg svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:40vh;min-height:210px;color:var(--ink);-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 58%);mask-image:linear-gradient(180deg,transparent 0,#000 58%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:none;opacity:0}
+.bg{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.bg svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:40vh;min-height:210px;color:var(--ink)}
 .bg .m1{opacity:.06}
 .bg .m2{opacity:.095}
 .card{position:relative;z-index:1;width:min(100%,430px);padding:40px 34px 30px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);animation:rise .62s cubic-bezier(.22,.8,.26,1) both}
-.card::after{content:"";position:absolute;left:34px;right:34px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95) 30%,rgba(255,255,255,.95) 70%,transparent);pointer-events:none}
-@media (prefers-color-scheme:dark){.card::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent)}}
+.card::after{content:"";position:absolute;left:34px;right:34px;top:0;height:1px;background:var(--line);pointer-events:none}
+@media (prefers-color-scheme:dark){.card::after{background:var(--line)}}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px}
 .kicker{font-size:9.5px;letter-spacing:.32em;color:var(--dim);font-weight:500}
 .badge{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.1em;color:var(--sub);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-variant-numeric:tabular-nums}
@@ -364,7 +364,7 @@ h1{font-size:22px;font-weight:600;letter-spacing:.16em;line-height:1.4;margin-bo
 p{font-size:13.5px;line-height:1.95;color:var(--sub);letter-spacing:.03em;max-width:27em}
 .actions{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap}
 a.btn,button.btn{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 18px;border-radius:12px;font:500 13.5px/1 inherit;letter-spacing:.18em;text-decoration:none;cursor:pointer;transition:transform .22s cubic-bezier(.22,.8,.26,1),box-shadow .22s,background-color .22s,border-color .22s,opacity .22s}
-.primary{background:var(--btn);background-image:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0) 48%);color:var(--btn-text);border:1px solid var(--btn);box-shadow:0 1px 0 rgba(255,255,255,.16) inset,0 12px 24px -14px rgba(16,20,16,.55)}
+.primary{background:var(--btn);color:var(--btn-text);border:1px solid var(--btn);box-shadow:0 1px 0 rgba(255,255,255,.16) inset,0 12px 24px -14px rgba(16,20,16,.55)}
 .ghost{background:var(--ghost);color:var(--ink);border:1px solid var(--line)}
 .primary:hover,button.btn:hover{transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 16px 30px -14px rgba(16,20,16,.5)}
 .primary:active,button.btn:active{transform:translateY(0);opacity:.9}
@@ -669,11 +669,11 @@ function currentSeason() { return 'M' + seasonIndexAt(Date.now()); }
 function seasonStartMs(idx) { return RUN_CREATED + (Math.max(1, idx) - 1) * SEASON_MS; }
 
 const SHOP_ITEMS = [
-    { id: 'title_rookie', kind: 'title', name: '初入雪原', price: 100, desc: '初出茅庐的记号' },
+    { id: 'title_rookie', kind: 'title', name: '初入月下', price: 100, desc: '初出茅庐的记号' },
     { id: 'title_villager', kind: 'title', name: '沉默的村民', price: 150, desc: '话不多，但每次都投在点上' },
     { id: 'title_wolf', kind: 'title', name: '月下狼影', price: 300, desc: '夜里最安静的那把刀' },
     { id: 'title_seer', kind: 'title', name: '雾中先知', price: 400, desc: '看穿谎言的人' },
-    { id: 'title_king', kind: 'title', name: '雪原之王', price: 800, desc: '站在顶点的证明' },
+    { id: 'title_king', kind: 'title', name: '月下之王', price: 800, desc: '站在顶点的证明' },
 ];
 
 const ACHIEVEMENTS = [
@@ -2864,11 +2864,11 @@ function getRoles(count) {
     else if (count === 5) roles = ['狼人', '预言家', '女巫', '平民', '平民'];
     else if (count === 6) roles = ['狼人', '狼人', '预言家', '女巫', '平民', '平民'];
     else if (count === 7) roles = ['狼人', '狼人', '预言家', '女巫', '守卫', '平民', '平民'];
-    else if (count === 8) roles = ['狼人', '狼人', '预言家', '女巫', '猎人', '平民', '平民', '平民'];
-    else if (count === 9) roles = ['狼人', '狼人', '狼人', '预言家', '女巫', '猎人', '平民', '平民', '平民'];
-    else if (count === 10) roles = ['狼人', '狼人', '狼人', '预言家', '女巫', '猎人', '白痴', '平民', '平民', '平民'];
+    else if (count === 8) roles = ['狼人', '狼人', '预言家', '女巫', '猎人', '守卫', '平民', '平民'];
+    else if (count === 9) roles = ['狼人', '狼人', '狼人', '预言家', '女巫', '猎人', '守卫', '平民', '平民'];
+    else if (count === 10) roles = ['狼人', '狼人', '狼人', '预言家', '女巫', '猎人', '守卫', '白痴', '平民', '平民'];
     else if (count === 11) roles = ['狼人', '狼人', '狼王', '预言家', '女巫', '猎人', '守卫', '平民', '平民', '平民', '平民'];
-    else if (count === 12) roles = ['狼人', '狼人', '狼人', '狼王', '预言家', '女巫', '猎人', '白痴', '平民', '平民', '平民', '平民'];
+    else if (count === 12) roles = ['狼人', '狼人', '狼人', '狼王', '预言家', '女巫', '猎人', '守卫', '白痴', '平民', '平民', '平民'];
     else roles = ['狼人', '狼人', '预言家', '女巫', '平民', '平民'];
     return shuffleRoles(roles);
 }
@@ -5133,7 +5133,7 @@ function registerPages(app, options) {
     :root{--bg:#e5e5e2;--surface:#fbfbf9;--surface-2:#f4f4f1;--text:#121412;--sub:#5b5f5b;--dim:#8e928d;--line:rgba(18,20,18,.09);--line-2:rgba(18,20,18,.14);--accent:#161816;--accent-text:#fbfbf9;--ghost:rgba(18,20,18,.05);--shadow:0 1px 0 rgba(255,255,255,.9) inset,0 30px 60px -40px rgba(18,24,20,.5)}
     @media (prefers-color-scheme:dark){:root{--bg:#0f1215;--surface:#171b1f;--surface-2:#1e2328;--text:#eceef0;--sub:#a6adb4;--dim:#737b83;--line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.14);--accent:#eceef0;--accent-text:#0e1114;--ghost:rgba(255,255,255,.05);--shadow:0 1px 0 rgba(255,255,255,.06) inset,0 30px 60px -40px rgba(0,0,0,.9)}}
     *{box-sizing:border-box}
-    body{margin:0;background:radial-gradient(120% 70% at 50% 0%,rgba(255,255,255,.4) 0%,rgba(255,255,255,0) 60%),var(--bg);color:var(--text);font-family:"SF Pro Display",-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;line-height:1.8}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:"SF Pro Display",-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;line-height:1.8}
     .wrap{width:100%;max-width:840px;margin:0 auto;padding:36px 20px 64px}
     .top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px;flex-wrap:wrap}
     .kicker{font-size:10px;letter-spacing:.32em;color:var(--dim);margin:0;text-transform:uppercase}
