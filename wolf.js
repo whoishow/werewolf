@@ -2142,6 +2142,7 @@ app.get('/api/roomlog', (req, res) => {
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const PAGE_HTML = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8').replace(/__VERSION__/g, VERSION);
 const PAGE_JS = fs.readFileSync(path.join(PUBLIC_DIR, 'app.js'), 'utf8');
+const PAGE_CSS = fs.readFileSync(path.join(PUBLIC_DIR, 'app.css'), 'utf8');
 
 try { new Function(PAGE_JS); }
 catch (e) { log('Error', '页面脚本语法错误，整页按钮都会失灵：' + e.message); }
@@ -2150,6 +2151,12 @@ app.get('/app.js', (req, res) => {
     res.set('Content-Type', 'application/javascript; charset=utf-8');
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     res.send(PAGE_JS);
+});
+
+app.get('/app.css', (req, res) => {
+    res.set('Content-Type', 'text/css; charset=utf-8');
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    res.send(PAGE_CSS);
 });
 
 app.get('/', (req, res) => {
@@ -5257,7 +5264,7 @@ function registerPages(app, options) {
 
     }
 
-app.all(['/', '/deploy', '/app.js'], (req, res) => {
+app.all(['/', '/deploy', '/app.js', '/app.css'], (req, res) => {
     sendStatusPage(req, res, 405);
 });
 

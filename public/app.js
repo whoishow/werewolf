@@ -29,7 +29,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         fitArt();
         window.addEventListener('resize', fitArt);
     })();
-    const VERSION = '202612241345';
+    const VERSION = '202612241745';
     window.__VERSION__ = VERSION;
 
     function showNetBanner(text, isErr) {
