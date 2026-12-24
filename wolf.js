@@ -1506,11 +1506,6 @@ function cardCssUrls(user) {
 function cardCatalog() {
     let files = [];
     try { files = fs.readdirSync(CARD_SUB_DIR); } catch (e) { return []; }
-    let meta = {};
-    try {
-        const raw = JSON.parse(fs.readFileSync(path.join(CARD_SUB_DIR, 'cards.json'), 'utf8'));
-        if (raw && typeof raw === 'object' && !Array.isArray(raw)) meta = raw;
-    } catch (e) { }
     const items = [];
     files.forEach(function (file) {
         const dot = file.lastIndexOf('.');
@@ -1518,24 +1513,24 @@ function cardCatalog() {
         const base = file.slice(0, dot);
         const ext = file.slice(dot + 1).toLowerCase();
         if (CARD_EXTS.indexOf(ext) < 0) return;
-        const info = (meta[file] && typeof meta[file] === 'object') ? meta[file]
-            : ((meta[base] && typeof meta[base] === 'object') ? meta[base] : {});
-        const customName = String(info.name || '').trim();
-        let name = customName || base;
-        if (!customName && /^[A-Fa-f0-9]{16,}$/.test(base)) name = '名片 ' + base.slice(0, 6);
+        let name = base;
+        let price = 300;
+        let desc = '自定义图片名片';
+        if (/^[A-Fa-f0-9]{16,}$/.test(base)) name = '名片 ' + base.slice(0, 6);
+        const parts = base.split(/\s*[-－—]\s*/);
+        if (parts.length >= 2 && parts[0].trim() && /^\d+$/.test(parts[1])) {
+            name = parts[0].trim();
+            price = Math.min(1000000, parseInt(parts[1], 10));
+            desc = parts.slice(2).join('-').trim() || desc;
+        }
         name = name.slice(0, 40);
-        let price = Number(info.price);
-        if (!Number.isFinite(price) || price < 0) price = 300;
-        price = Math.min(1000000, Math.floor(price));
-        const desc = String(info.desc || '自定义图片名片').trim().slice(0, 80) || '自定义图片名片';
-        const order = Number(info.order);
+        desc = desc.slice(0, 80);
         items.push({
             id: 'card_' + base, kind: 'card', name: name, price: price, desc: desc,
-            image: fileUrl(path.join(CARD_SUB_DIR, file)), file: file,
-            order: Number.isFinite(order) ? order : 0
+            image: fileUrl(path.join(CARD_SUB_DIR, file)), file: file
         });
     });
-    items.sort(function (a, b) { return a.order - b.order || a.file.localeCompare(b.file); });
+    items.sort(function (a, b) { return a.file.localeCompare(b.file); });
     return items;
 }
 

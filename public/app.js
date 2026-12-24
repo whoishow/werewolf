@@ -41,7 +41,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         fitArt();
         window.addEventListener('resize', fitArt);
     })();
-    const VERSION = '202612241800';
+    const VERSION = '202612241830';
     window.__VERSION__ = VERSION;
 
 /* ── 01 房主阶段提示与操作区 ── */
