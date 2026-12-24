@@ -1449,33 +1449,61 @@ const AVATAR_MAX = 220 * 1024;
 const AVATAR_DIR = path.join(__dirname, 'pictures', 'avatars');
 try { fs.mkdirSync(AVATAR_DIR, { recursive: true }); } catch (e) { }
 
-/* 名片底图与默认头像：直接放文件即可替换，没有就留白 */
-const CARD_DIR = path.join(__dirname, 'assets', 'cards');
+/* 名片自定义素材放在根目录 img/ 下；没有素材就用默认文字版名片 */
+const CARD_DIR = path.join(__dirname, 'img');
+const CARD_SUB_DIR = path.join(CARD_DIR, 'cards');
 const AVATAR_DEFAULT_DIR = path.join(__dirname, 'assets', 'avatars');
 const IMG_EXTS = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+const CARD_EXTS = IMG_EXTS.concat(['svg']);
 try { fs.mkdirSync(CARD_DIR, { recursive: true }); } catch (e) { }
+try { fs.mkdirSync(CARD_SUB_DIR, { recursive: true }); } catch (e) { }
 try { fs.mkdirSync(AVATAR_DEFAULT_DIR, { recursive: true }); } catch (e) { }
 
-function cardBgFile(user) {
-    const name = String(user || '').trim();
-    if (!name) return '';
+function cardImgInDir(dir, name) {
     let files = [];
-    try { files = fs.readdirSync(CARD_DIR); } catch (e) { return ''; }
-    for (let i = 0; i < IMG_EXTS.length; i++) {
-        const f = name + '.' + IMG_EXTS[i];
-        if (files.indexOf(f) >= 0) return path.join(CARD_DIR, f);
+    try { files = fs.readdirSync(dir); } catch (e) { return ''; }
+    for (let i = 0; i < CARD_EXTS.length; i++) {
+        const f = name + '.' + CARD_EXTS[i];
+        if (files.indexOf(f) >= 0) return path.join(dir, f);
     }
     return '';
 }
-
-function cardBgUrl(user) {
-    return cardBgFile(user) ? '/card-bg/' + encodeURIComponent(String(user).trim()) : '';
+function cardImgFile(user) {
+    const name = String(user || '').trim();
+    if (!name || name === '.' || name === '..' || path.basename(name) !== name) return '';
+    return cardImgInDir(CARD_DIR, name) || cardImgInDir(CARD_SUB_DIR, name)
+        || cardImgInDir(CARD_DIR, 'default') || cardImgInDir(CARD_SUB_DIR, 'default');
+}
+function cardBgFile(user) { return cardImgFile(user); }
+function fileStamp(file) {
+    try { return '?v=' + Math.floor(fs.statSync(file).mtimeMs); } catch (e) { return ''; }
+}
+function fileUrl(file) {
+    if (!file) return '';
+    return '/' + path.relative(__dirname, file).split(path.sep).map(encodeURIComponent).join('/') + fileStamp(file);
+}
+function cardBgUrl(user) { return fileUrl(cardImgFile(user)); }
+function cardCssUrls(user) {
+    const name = String(user || '').trim();
+    const urls = [];
+    const add = function (file) { if (file) { const u = fileUrl(file); if (u && urls.indexOf(u) < 0) urls.push(u); } };
+    [CARD_DIR, CARD_SUB_DIR].forEach(function (dir) {
+        const f = path.join(dir, 'card.css');
+        try { if (fs.statSync(f).isFile()) add(f); } catch (e) { }
+    });
+    if (name && name !== '.' && name !== '..' && path.basename(name) === name) {
+        [CARD_DIR, CARD_SUB_DIR].forEach(function (dir) {
+            const f = path.join(dir, name + '.css');
+            try { if (fs.statSync(f).isFile()) add(f); } catch (e) { }
+        });
+    }
+    return urls;
 }
 
 app.get('/card-bg/:user', (req, res) => {
     const file = cardBgFile(req.params.user);
     if (!file) return res.status(404).end();
-    res.setHeader('Cache-Control', 'public, max-age=120');
+    res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(file);
 });
 
@@ -1646,6 +1674,7 @@ app.get('/api/card', (req, res) => {
                             namecard: '',
                             namecardId: '',
                             bg: cardBgUrl(row.username),
+                            cardCss: cardCssUrls(row.username),
                             achievements: achListOf(row.achievements),
                             season: cur,
                             seasonGames: curRow.games,
@@ -5002,6 +5031,7 @@ function registerPages(app, options) {
     const VERSION = options.version;
 
     app.use('/assets', express.static(path.join(ROOT, 'assets')));
+    app.use('/img', express.static(path.join(ROOT, 'img'), { maxAge: '0' }));
 
     const STATUS_DIR = path.join(ROOT, 'status');
     ensureStatusPages(STATUS_DIR);

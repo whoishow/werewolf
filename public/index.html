@@ -166,60 +166,22 @@ body.night-mode #room-view .room-cta #ready-btn:not(.is-ready), body.night-mode 
 .settle-track i { background-color: var(--ui-teal) !important; }
 .toast { background-color: var(--accent) !important; }
 
-/* ===== 玩家名片：带文字排版的图片 + 折叠的详细数据 ===== */
-#card-modal .card-sheet {
-    width: calc(100% - 28px);
-    max-width: 432px;
-    max-height: 92dvh;
-    padding: 12px 12px 14px;
-    border-radius: 18px;
-    overflow-y: auto;
-    background-color: var(--surface) !important;
+/* ===== 玩家名片：来自 img/ 的自定义图片或 CSS，不再生成名片图 ===== */
+#card-art { display: none; width: 100%; height: auto; margin: 0 0 4px; border-radius: 8px; }
+.card-sheet.has-card-img { width: calc(100% - 32px); max-width: 410px; max-height: 92dvh; padding: 12px 12px 14px; overflow-y: auto; }
+.card-sheet.has-card-img > .card-top,
+.card-sheet.has-card-img > .card-rpg,
+.card-sheet.has-card-img > .card-stats,
+.card-sheet.has-card-img > .card-section-title,
+.card-sheet.has-card-img > .card-seasons,
+.card-sheet.has-card-img > .card-ach,
+.card-sheet.has-card-img > .card-hist-title,
+.card-sheet.has-card-img > .card-history { display: none !important; }
+.card-sheet.has-card-img > .card-btns { margin-top: 10px; }
+@media (max-width: 600px) {
+    #card-modal { padding: 10px; }
+    .card-sheet.has-card-img { width: 100%; padding: 10px 10px 12px; border-radius: 16px; }
 }
-#card-modal .close-btn { top: 7px; right: 7px; z-index: 4; }
-#card-art {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 720 / 980;
-    border: 1px solid var(--border-strong);
-    border-radius: 12px;
-    background-color: #0e1b24;
-    user-select: none;
-}
-.card-more { margin-top: 10px; padding: 0 4px; }
-.card-more > summary {
-    cursor: pointer;
-    list-style: none;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 3px;
-    color: var(--text-sub);
-    font-size: 11.5px;
-    letter-spacing: .08em;
-}
-.card-more > summary::-webkit-details-marker { display: none; }
-.card-more > summary::before { content: "＋"; font-size: 12px; color: var(--ui-teal); }
-.card-more[open] > summary::before { content: "－"; }
-.card-more > summary::after { content: ""; flex: 1; height: 1px; background-color: var(--hairline); }
-.card-more-inner { padding-top: 4px; }
-#card-modal .card-top { margin-top: 2px; }
-#card-modal .card-more .card-btns { display: none; }
-#card-modal .card-btns { margin-top: 10px; }
-#card-modal .card-btns .btn { min-height: 40px; }
-#card-save {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    flex: 1 1 100%;
-    background-color: var(--surface-2);
-    border: 1px solid var(--border);
-    color: var(--text);
-}
-#card-save:hover { border-color: var(--border-strong); background-color: var(--surface) !important; }
-body.night-mode #card-art { border-color: var(--border); }
 
 /* ===== 身份牌图片提示 ===== */
 #role-reveal {
@@ -732,30 +694,24 @@ body.night-mode #card-art { border-color: var(--border); }
     <div id="card-modal">
         <div class="auth-card card-sheet" id="card-sheet">
             <button class="close-btn" type="button" onclick="closeCard()" aria-label="关闭玩家名片">×</button>
-            <img id="card-art" class="card-art" alt="玩家名片">
-            <details class="card-more" id="card-more">
-                <summary>详细数据</summary>
-                <div class="card-more-inner">
-                    <div class="card-top">
-                        <img id="card-avatar" class="avatar-lg" alt="">
-                        <div class="card-top-text">
-                            <div class="card-nick-row"><span class="card-nick" id="card-nick">—</span><span class="card-title-tag" id="card-title-tag" style="display:none;"></span></div>
-                            <div class="card-sub" id="card-sub">—</div>
-                            <div class="card-sign" id="card-sign"></div>
-                        </div>
-                    </div>
-                    <div class="card-rpg" id="card-rpg"></div>
-                    <div class="card-stats" id="card-stats">—</div>
-                    <div class="card-section-title">赛季战绩</div>
-                    <div class="card-seasons" id="card-seasons"></div>
-                    <div class="card-section-title">成就</div>
-                    <div class="card-ach" id="card-ach"></div>
-                    <div class="card-hist-title">近 10 场战绩</div>
-                    <div class="card-history" id="card-history"></div>
+            <img id="card-art" class="card-art" alt="玩家名片" style="display:none;">
+            <div class="card-top">
+                <img id="card-avatar" class="avatar-lg" alt="">
+                <div class="card-top-text">
+                    <div class="card-nick-row"><span class="card-nick" id="card-nick">—</span><span class="card-title-tag" id="card-title-tag" style="display:none;"></span></div>
+                    <div class="card-sub" id="card-sub">—</div>
+                    <div class="card-sign" id="card-sign"></div>
                 </div>
-            </details>
+            </div>
+            <div class="card-rpg" id="card-rpg"></div>
+            <div class="card-stats" id="card-stats">—</div>
+            <div class="card-section-title">赛季战绩</div>
+            <div class="card-seasons" id="card-seasons"></div>
+            <div class="card-section-title">成就</div>
+            <div class="card-ach" id="card-ach"></div>
+            <div class="card-hist-title">近 10 场战绩</div>
+            <div class="card-history" id="card-history"></div>
             <div class="card-btns">
-                <a class="btn btn-ghost card-save" id="card-save" download="player-card.svg" href="#">保存名片</a>
                 <button class="btn btn-ghost" id="card-pm-btn" style="display:none" onclick="openPm(cardTarget, document.getElementById('card-nick').innerText)">聊 天</button>
                 <button class="btn btn-ghost" id="card-invite-btn" style="display:none" onclick="cardInvite()">邀请加入</button>
                 <button class="btn" id="card-fri-btn" style="display:none" onclick="cardFriendAction()">加好友</button>

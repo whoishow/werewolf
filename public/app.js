@@ -29,7 +29,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         fitArt();
         window.addEventListener('resize', fitArt);
     })();
-    const VERSION = '202612241245';
+    const VERSION = '202612241300';
     window.__VERSION__ = VERSION;
 
     function showNetBanner(text, isErr) {
@@ -1915,6 +1915,21 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
     }
 
+    let cardCssLinks = [];
+    function applyCardCss(urls) {
+        (cardCssLinks || []).forEach(function (l) { if (l && l.parentNode) l.parentNode.removeChild(l); });
+        cardCssLinks = [];
+        (urls || []).forEach(function (u) {
+            if (!u) return;
+            const l = document.createElement('link');
+            l.rel = 'stylesheet';
+            l.href = u;
+            l.setAttribute('data-card-css', '');
+            document.head.appendChild(l);
+            cardCssLinks.push(l);
+        });
+    }
+
     /* ---------- 图片名片与身份牌提示 ---------- */
     function svgEsc(t) {
         return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
@@ -1923,20 +1938,6 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     }
     function svgDataUrl(svg) {
         return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    }
-    async function fetchImageDataUrl(url) {
-        if (!url) return '';
-        try {
-            const res = await fetch(url, { cache: 'force-cache' });
-            if (!res.ok) return '';
-            const blob = await res.blob();
-            return await new Promise(function (resolve) {
-                const fr = new FileReader();
-                fr.onload = function () { resolve(String(fr.result || '')); };
-                fr.onerror = function () { resolve(''); };
-                fr.readAsDataURL(blob);
-            });
-        } catch (e) { return ''; }
     }
     function wrapSvgText(text, maxChars, maxLines) {
         const chars = Array.from(String(text == null ? '' : text).trim());
@@ -1953,123 +1954,6 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             lines[lines.length - 1] = last.join('');
         }
         return lines;
-    }
-    function cardAccent(rank) {
-        const map = { '青铜': '#c58b5f', '白银': '#c9d4da', '黄金': '#e5b349', '铂金': '#7fd0c0', '钻石': '#9ab9ff', '王者': '#f37a5a' };
-        return map[rank] || '#e5b349';
-    }
-    function buildPlayerCardSvg(c, avatarData, bgData) {
-        const display = "STZhongsong, 'Songti SC', 'Noto Serif SC', 'Noto Serif CJK SC', SimSun, serif";
-        const ui = "'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', Arial, sans-serif";
-        const mono = "Consolas, 'SF Mono', Menlo, monospace";
-        const ink = '#0d1b24', paper = '#f4ecdc', muted = '#9db1b8', body = '#c9d8da';
-        const accent = cardAccent(c.rank);
-        const user = String(c.user || '');
-        const name = String(c.nickname || c.user || '玩家');
-        const nameLines = wrapSvgText(name, 6, 2);
-        const nameCount = Array.from(name).length;
-        const nameSize = nameCount <= 6 ? 64 : 56;
-        const nameLH = nameSize + 6;
-        const nameY = 208;
-        const nextY = nameY + Math.max(0, nameLines.length - 1) * nameLH + 18;
-        const title = String(c.title || '').trim();
-        const titleChars = Array.from(title).length;
-        const titleFont = titleChars > 8 ? 17 : 21;
-        const titleW = Math.min(336, Math.max(58, Math.round(titleChars * titleFont * 1.05 + 32)));
-        const sigLines = c.signature ? wrapSvgText(c.signature, 13, 2) : [];
-        const sigY = nextY + 64;
-        const total = Number(c.total) || 0;
-        const wins = Number(c.wins) || 0;
-        const rate = total > 0 ? Math.round(wins / total * 100) + '%' : '—';
-        const ss = (c.seasons || []).find(function (x) { return x.season === c.season; });
-        const seasonText = ss ? (c.season + ' 赛季 · ' + ss.games + ' 场 ' + ss.wins + ' 胜') : ((c.season || '—') + ' 赛季 · 暂无战绩');
-        const ach = (c.achievements || []).slice(0, 3).map(function (a) { return a.name; }).filter(Boolean).join(' / ') || '暂未解锁';
-        const hist = (c.history || []).slice(0, 4);
-        const stats = [
-            ['等级', 'Lv.' + (c.level || 1)],
-            ['段位', String(c.rank || '—')],
-            ['金币', String(c.gold || 0)],
-            ['胜率', rate],
-            ['场次', String(total)]
-        ];
-        const nParts = [];
-        let x = 48;
-        nameLines.forEach(function (line, i) {
-            nParts.push('<text x="284" y="' + (nameY + i * nameLH) + '" font-family="' + display + '" font-size="' + nameSize + '" font-weight="700" fill="' + paper + '" letter-spacing="2">' + svgEsc(line) + '</text>');
-        });
-        let titlePart = '';
-        if (title) {
-            titlePart = '<rect x="284" y="' + nextY + '" width="' + titleW + '" height="38" rx="5" fill="' + accent + '"/>'
-                + '<text x="300" y="' + (nextY + 26) + '" font-family="' + ui + '" font-size="' + titleFont + '" font-weight="700" fill="' + ink + '" letter-spacing="1">' + svgEsc(title) + '</text>';
-        } else {
-            titlePart = '<text x="284" y="' + (nextY + 26) + '" font-family="' + ui + '" font-size="18" fill="#7f949c" letter-spacing="1">未佩戴称号</text>';
-        }
-        let sigPart = '';
-        if (sigLines.length) {
-            sigLines.forEach(function (line, i) {
-                sigPart += '<text x="284" y="' + (sigY + i * 34) + '" font-family="' + display + '" font-size="24" fill="' + body + '" letter-spacing="1">' + svgEsc(line) + '</text>';
-            });
-        } else {
-            sigPart = '<text x="284" y="' + sigY + '" font-family="' + display + '" font-size="22" fill="#7f949c" letter-spacing="1">还没有写个性签名</text>';
-        }
-        let statParts = '';
-        stats.forEach(function (pair, i) {
-            const bx = 48 + i * 127;
-            const len = Array.from(pair[1]).length;
-            const fs = len <= 4 ? 32 : (len === 5 ? 27 : 23);
-            statParts += '<rect x="' + bx + '" y="452" width="116" height="118" rx="11" fill="#152a36" stroke="' + paper + '" stroke-opacity=".14"/>'
-                + '<text x="' + (bx + 14) + '" y="484" font-family="' + ui + '" font-size="15" fill="' + muted + '" letter-spacing="1">' + pair[0] + '</text>'
-                + '<text x="' + (bx + 14) + '" y="538" font-family="' + (i === 0 || i === 1 ? display : ui) + '" font-size="' + fs + '" font-weight="700" fill="' + paper + '">' + svgEsc(pair[1]) + '</text>';
-        });
-        let histParts = '';
-        if (hist.length) {
-            hist.forEach(function (h, i) {
-                const hx = 132 + i * 134;
-                const win = !!h.win;
-                histParts += '<rect x="' + hx + '" y="710" width="126" height="40" rx="7" fill="' + (win ? '#183f3c' : '#2d2427') + '" stroke="' + (win ? '#3f8075' : '#5e4446') + '"/>'
-                    + '<text x="' + (hx + 11) + '" y="737" font-family="' + ui + '" font-size="15" fill="' + paper + '">' + svgEsc(h.role || '未知') + '</text>'
-                    + '<text x="' + (hx + 115) + '" y="737" text-anchor="end" font-family="' + ui + '" font-size="15" font-weight="700" fill="' + (win ? '#7cd2ba' : '#e59482') + '">' + (win ? '胜' : '负') + '</text>';
-            });
-        } else {
-            histParts = '<text x="132" y="736" font-family="' + display + '" font-size="21" fill="#7f949c">暂无对局记录</text>';
-        }
-        const avatarPart = avatarData
-            ? '<image href="' + avatarData + '" x="52" y="128" width="196" height="196" preserveAspectRatio="xMidYMid slice" clip-path="url(#avClip)"/>'
-            : '<g clip-path="url(#avClip)"><rect x="52" y="128" width="196" height="196" fill="#e7dcc8"/><circle cx="150" cy="208" r="34" fill="#8e9b96"/><path d="M86 322 C90 262 210 262 214 322 Z" fill="#8e9b96"/></g>';
-        const bgPart = bgData ? '<image href="' + bgData + '" x="0" y="0" width="720" height="980" preserveAspectRatio="xMidYMid slice" opacity=".36"/>' : '';
-        const statusText = c.banned ? '已封禁' : (c.online ? '在线' : '离线');
-        const statusColor = c.banned ? '#e59482' : (c.online ? '#7cd2ba' : '#8fa3aa');
-        return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="980" viewBox="0 0 720 980">'
-            + '<defs><clipPath id="avClip"><rect x="52" y="128" width="196" height="196" rx="18"/></clipPath></defs>'
-            + '<rect width="720" height="980" fill="' + ink + '"/>' + bgPart
-            + '<rect x="26" y="26" width="668" height="928" rx="26" fill="none" stroke="' + paper + '" stroke-opacity=".32" stroke-width="2"/>'
-            + '<rect x="38" y="38" width="644" height="904" rx="20" fill="none" stroke="' + accent + '" stroke-opacity=".55" stroke-width="1"/>'
-            + '<text x="688" y="925" text-anchor="end" font-family="' + display + '" font-size="330" font-weight="700" fill="none" stroke="' + paper + '" stroke-opacity=".10" stroke-width="2">狼</text>'
-            + '<rect x="52" y="56" width="46" height="46" rx="8" fill="' + accent + '"/>'
-            + '<text x="75" y="89" text-anchor="middle" font-family="' + display + '" font-size="28" font-weight="700" fill="' + ink + '">狼</text>'
-            + '<text x="114" y="86" font-family="' + ui + '" font-size="21" font-weight="700" fill="' + paper + '" letter-spacing="4">狼人杀 · 玩家名片</text>'
-            + '<text x="668" y="79" text-anchor="end" font-family="' + mono + '" font-size="15" fill="' + muted + '" letter-spacing="2">' + svgEsc(c.season || '—') + ' 赛季</text>'
-            + '<text x="668" y="103" text-anchor="end" font-family="' + ui + '" font-size="15" fill="' + accent + '" letter-spacing="1">' + (c.isAdmin ? '管理员' : '玩家') + '</text>'
-            + '<rect x="60" y="136" width="196" height="196" rx="18" fill="' + accent + '" opacity=".5"/>'
-            + '<rect x="52" y="128" width="196" height="196" rx="18" fill="#e7dcc8"/>'
-            + avatarPart
-            + '<rect x="52" y="128" width="196" height="196" rx="18" fill="none" stroke="' + paper + '" stroke-opacity=".55" stroke-width="2"/>'
-            + '<text x="52" y="360" font-family="' + mono + '" font-size="15" fill="' + muted + '">ID · ' + svgEsc(user) + '</text>'
-            + '<circle cx="60" cy="382" r="5" fill="' + statusColor + '"/>'
-            + '<text x="74" y="388" font-family="' + ui + '" font-size="17" fill="' + statusColor + '" letter-spacing="1">' + statusText + '</text>'
-            + nParts.join('') + titlePart + sigPart
-            + statParts
-            + '<line x1="48" y1="601" x2="672" y2="601" stroke="' + paper + '" stroke-opacity=".16"/>'
-            + '<text x="48" y="640" font-family="' + ui + '" font-size="16" font-weight="700" fill="' + accent + '" letter-spacing="2">赛季</text>'
-            + '<text x="132" y="641" font-family="' + display + '" font-size="23" fill="#ece5d5" letter-spacing="1">' + svgEsc(seasonText) + '</text>'
-            + '<text x="48" y="686" font-family="' + ui + '" font-size="16" font-weight="700" fill="' + accent + '" letter-spacing="2">成就</text>'
-            + '<text x="132" y="686" font-family="' + display + '" font-size="21" fill="' + body + '" letter-spacing="1">' + svgEsc(ach) + '</text>'
-            + '<text x="48" y="737" font-family="' + ui + '" font-size="16" font-weight="700" fill="' + accent + '" letter-spacing="2">近况</text>'
-            + histParts
-            + '<line x1="48" y1="850" x2="672" y2="850" stroke="' + paper + '" stroke-opacity=".16"/>'
-            + '<text x="48" y="890" font-family="' + ui + '" font-size="16" font-weight="700" fill="' + accent + '" letter-spacing="3">狼人杀 · 玩家名片</text>'
-            + '<text x="672" y="890" text-anchor="end" font-family="' + mono + '" font-size="15" fill="' + muted + '">' + svgEsc(user) + '</text>'
-            + '</svg>';
     }
     const ROLE_STYLE = {
         '狼人': { bg: '#3d191c', fg: '#f5ead9', accent: '#e7a45c' },
@@ -2229,27 +2113,25 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const avatarUrl = c.avatar || avatarPlaceholder(c.nickname);
         $('card-avatar').src = avatarUrl;
         const sheet = $('card-sheet');
-        if (sheet) {
-            sheet.className = 'auth-card card-sheet';
-            sheet.style.removeProperty('--card-bg');
-        }
         const art = $('card-art');
-        if (art) { art.removeAttribute('src'); art.alt = '正在生成玩家名片'; }
-        const save = $('card-save');
-        if (save) save.removeAttribute('href');
-        const more = $('card-more');
-        if (more) more.open = false;
-        const imgData = await Promise.all([fetchImageDataUrl(avatarUrl), fetchImageDataUrl(c.bg || '')]);
-        const cardSvg = buildPlayerCardSvg(c, imgData[0], imgData[1]);
-        const cardUrl = svgDataUrl(cardSvg);
+        const hasArt = !!c.bg;
+        if (sheet) {
+            sheet.className = 'auth-card card-sheet' + (hasArt ? ' has-card-img' : '');
+            sheet.style.removeProperty('--card-bg');
+            sheet.dataset.cardUser = c.user || '';
+        }
         if (art) {
-            art.src = cardUrl;
-            art.alt = (c.nickname || '玩家') + '的玩家名片，Lv.' + (c.level || 1) + '，' + (c.rank || '') + '，' + (c.wins || 0) + ' 胜 / ' + (c.total || 0) + ' 场';
+            if (hasArt) {
+                art.src = c.bg;
+                art.alt = (c.nickname || '玩家') + '的玩家名片';
+                art.style.display = 'block';
+            } else {
+                art.removeAttribute('src');
+                art.alt = '玩家名片';
+                art.style.display = 'none';
+            }
         }
-        if (save) {
-            save.href = cardUrl;
-            save.download = 'card-' + (c.user || 'player') + '.svg';
-        }
+        applyCardCss(Array.isArray(c.cardCss) ? c.cardCss : []);
         const btn = $('card-fri-btn');
         btn.style.display = 'block';
         btn.disabled = false;
