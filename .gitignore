@@ -1,0 +1,15 @@
+node_modules/
+data/
+pictures/
+source/
+run.ini
+wolf.log
+*.log
+.wolf_token_key
+admin.ini
+status/
+*.key
+key.txt
+.agent/
+.agent_user/
+*.zip

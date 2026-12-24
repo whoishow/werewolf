@@ -1,0 +1,23 @@
+{
+  "name": "werewolf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "狼人杀 · 多人实时对局服务端",
+  "main": "wolf.js",
+  "scripts": {
+    "start": "node wolf.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  },
+  "optionalDependencies": {
+    "bcrypt": "^5.1.1",
+    "sqlite3": "^5.1.7"
+  }
+}
