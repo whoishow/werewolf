@@ -1,4 +1,16 @@
+/* =====================================================================
+   public/app.js · 月下对局前端交互
+   无构建步骤，由 wolf.js 直接以 /app.js 提供，版本号跟随页面注入
+   读代码建议从 window.onload（文件底部）开始，再按下面的分段查找：
+     01 房主阶段提示与操作区   02 身份徽章、语音       03 弹层、登录注册、账号设置
+     04 管理控制台             05 大厅、玩家名片、商城   06 QQ、滚动、通用工具
+     07 私聊与好友             08 建房、加房、房间操作   09 阶段与房间状态渲染
+     10 结算、排行榜、音效与启动
+   约定：后端接口优先走 getJson/postJson（自动带 token）；所有拼进 innerHTML 的
+   用户输入必须过 escHtml；弹层统一由 id 管理显示状态；本文件不写样式，样式在 app.css
+   ===================================================================== */
 const $ = (id) => document.getElementById(id), ce = (t) => document.createElement(t);
+    const each = (list, fn) => Array.prototype.forEach.call(list, fn);
     window.__APP_OK__ = true;
     (function () {
         const box = document.querySelector('.stars');
@@ -29,9 +41,10 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         fitArt();
         window.addEventListener('resize', fitArt);
     })();
-    const VERSION = '202612241745';
+    const VERSION = '202612241800';
     window.__VERSION__ = VERSION;
 
+/* ── 01 房主阶段提示与操作区 ── */
     function showNetBanner(text, isErr) {
         const el = $('net-banner');
         if (!el) return;
@@ -507,6 +520,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
 
 
     const WOLF_ROLES = ['狼人', '狼王'];
+/* ── 02 身份徽章、语音 ── */
     function isWolfRole(r) { return WOLF_ROLES.indexOf(r) >= 0; }
     const ROLE_INFO = {
         '狼人': { faction: 'wolf', hint: '夜晚与狼队商议，击杀一名玩家' },
@@ -905,6 +919,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         lastGuardTarget = data.lastTarget || '';
     });
 
+/* ── 03 弹层、登录注册、账号设置 ── */
     function resetAuthBtn() {
         const btn = $('login-submit');
         if (btn) { btn.disabled = false; btn.innerText = '登录'; }
@@ -1305,6 +1320,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     let adminToken = sessionStorage.getItem('wolf_admin_token') || '';
     let userToken = localStorage.getItem('wolf_token') || '';
 
+/* ── 04 管理控制台 ── */
     function showAdminEntry(on) {
         const b = $('admin-btn');
         if (b) b.style.display = on ? 'inline-block' : 'none';
@@ -1732,6 +1748,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         });
     }
 
+/* ── 05 大厅、玩家名片、商城 ── */
     function enterLobby() {
         setTimeout(refreshRooms, 80);
         resetPageScroll();
@@ -1856,7 +1873,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             }).join('');
             const stillThere = openRooms.some(function (r) { return r.id === selectedRoomId; });
             if (!stillThere) selectedRoomId = '';
-            Array.prototype.forEach.call(list.querySelectorAll('.rb-item'), function (el) {
+            each(list.querySelectorAll('.rb-item'), function (el) {
                 el.onclick = function () {
                     selectedRoomId = el.dataset.id;
                     $('join-id').value = selectedRoomId;
@@ -2118,7 +2135,6 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const hasArt = !!c.bg;
         if (sheet) {
             sheet.className = 'auth-card card-sheet' + (hasArt ? ' has-card-img' : '');
-            sheet.style.removeProperty('--card-bg');
             sheet.dataset.cardUser = c.user || '';
         }
         if (art) {
@@ -2273,7 +2289,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const isCard = shopKind === 'card';
         const descEl = $('shop-desc');
         if (descEl) descEl.innerText = isCard ? '名片就是图片，点开可以看预览；购买后可以穿戴，在账号设置里随时更换' : '挑一个称号，显示在你的名片上';
-        Array.prototype.forEach.call(document.querySelectorAll('.shop-tab'), function (tab) {
+        each(document.querySelectorAll('.shop-tab'), function (tab) {
             const on = tab.dataset.kind === shopKind;
             tab.classList.toggle('on', on);
             tab.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -2305,7 +2321,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
                 + '<div class="shop-item-desc">' + escHtml(it.desc) + '</div>'
                 + '<div class="shop-item-foot">' + tag + btn + '</div></div>';
         }).join('');
-        Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
+        each(box.querySelectorAll('button'), function (b) {
             b.onclick = function () {
                 if (b.dataset.act === 'buy') askBuyShopItem(b.dataset.id);
                 else if (b.dataset.act === 'preview') {
@@ -2365,10 +2381,10 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
                 + '<div class="pf-card-item-meta"><span class="pf-card-item-name">' + escHtml(it.name) + '</span>'
                 + '<span class="pf-card-item-desc">' + escHtml(it.desc) + '</span></div>' + act + '</div>';
         }).join('');
-        Array.prototype.forEach.call(list.querySelectorAll('.pf-card-item-thumb'), function (btn, idx) {
+        each(list.querySelectorAll('.pf-card-item-thumb'), function (btn, idx) {
             btn.onclick = function () { openCardPreview(owned[idx]); };
         });
-        Array.prototype.forEach.call(list.querySelectorAll('[data-wear-card]'), function (btn) {
+        each(list.querySelectorAll('[data-wear-card]'), function (btn) {
             btn.onclick = function () { wearNamecard(btn.dataset.wearCard); };
         });
     }
@@ -2432,6 +2448,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         uiAlert(d.msg || '已处理');
     }
 
+/* ── 06 QQ、滚动、通用工具 ── */
     function qqLaunchInfo() {
         const qq = '3693257606';
         const web = 'https://wpa.qq.com/msgrd?v=3&uin=' + qq + '&site=qq&menu=yes';
@@ -2568,6 +2585,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         return (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m);
     }
 
+/* ── 07 私聊与好友 ── */
     async function openPm(peer, nick) {
         if (!peer || peer === currentUser) return;
         pmPeer = peer;
@@ -2670,7 +2688,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
                 + '<span class="fri-act" data-pm="' + f.user + '">聊天</span>'
                 + '<span class="fri-act" data-u="' + f.user + '">名片</span></div>';
         }).join('');
-        Array.prototype.forEach.call(box.querySelectorAll('.fri-act'), function (el) {
+        each(box.querySelectorAll('.fri-act'), function (el) {
             if (el.dataset.pm) {
                 const nm = el.parentNode.querySelector('.fri-name');
                 el.onclick = function () { openPm(el.dataset.pm, nm ? nm.innerText : el.dataset.pm); };
@@ -2704,7 +2722,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
                 + '<button class="fri-req-act ok" data-act="ok">同意</button>'
                 + '<button class="fri-req-act no" data-act="no">拒绝</button></div>';
         }).join('');
-        Array.prototype.forEach.call(box.querySelectorAll('.fri-req-act'), function (el) {
+        each(box.querySelectorAll('.fri-req-act'), function (el) {
             el.onclick = async function () {
                 const row = el.closest('.fri-req');
                 const id = parseInt(row.dataset.id, 10);
@@ -2755,6 +2773,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const t = $('lobby-card-title');
         if (t) t.innerText = text;
     }
+/* ── 08 建房、加房、房间操作 ── */
     async function fetchRoomList() {
         try {
             const d = await getJson('/api/rooms');
@@ -3151,6 +3170,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         stickBottom(box);
     });
 
+/* ── 09 阶段与房间状态渲染 ── */
     function phaseLabelText() {
         if (currentPhase === 'night') {
             const stepLabels = { guard: '守卫行动', wolf: '狼人行动', witch: '女巫行动', seer: '预言家行动' };
@@ -3666,6 +3686,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
 
     socket.on('gameSettle', function (d) { if (d) fillSettle(d); });
 
+/* ── 10 结算、排行榜、音效与启动 ── */
     function openSettle(o) {
         o = o || {};
         const box = $('settle-modal');
