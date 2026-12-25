@@ -1059,14 +1059,8 @@ const crypto = require('crypto');
 
 const ADMIN_INI_FILE = path.join(__dirname, 'admin.ini');
 
-// 管理员初始口令：每次初始化随机生成，只输出一次，避免弱口令
-function randomPassword(len) {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-    const buf = crypto.randomBytes((len || 12) * 2);
-    let out = '';
-    for (let i = 0; out.length < (len || 12); i++) out += chars[buf[i] % chars.length];
-    return out;
-}
+// 管理员默认口令：首次创建或删除 admin.ini 重置后使用，登录后请立即修改
+const ADMIN_DEFAULT_PASSWORD = 'werewolfadmin777';
 
 function writeAdminIni(firstrun) {
     const body = 'firstrun=' + (firstrun ? 'true' : 'false') + '\n';
@@ -1102,20 +1096,20 @@ const ADMIN_FIRST_RUN = readAdminIni();
 
 function ensureAdminAccount() {
     db.run("UPDATE users SET total_games = wins WHERE wins > total_games", () => {});
-    const initial = randomPassword(12);
+    const initial = ADMIN_DEFAULT_PASSWORD;
     const hash = bcrypt.hashSync(initial, 10);
 
     db.get("SELECT username FROM users WHERE username = 'admin'", [], (err, row) => {
         if (err) return log('Error', '读取管理员账号失败：' + err.message);
         if (row) {
-            // admin.ini 不存在时视为一次主动重置：重新生成口令并只打印一次
+            // admin.ini 不存在时视为一次主动重置：恢复默认口令
             if (ADMIN_FIRST_RUN) {
                 db.run("UPDATE users SET password = ?, is_admin = 1 WHERE username = 'admin'", [hash], (e3) => {
                     if (e3) return log('Error', '重置管理员密码失败：' + e3.message);
                     writeAdminIni(false);
-                    console.log('\n  管理员口令已重置  账号：admin   新密码：' + initial);
-                    console.log('  该密码只显示这一次，登录后请在「账号设置」里修改\n');
-                    log('WARN', '管理员口令已按 admin.ini 缺失重置，新密码已输出到控制台');
+                    console.log('\n  管理员口令已重置  账号：admin   默认密码：' + initial);
+                    console.log('  这是默认口令，请登录后立即在「账号设置」里修改\n');
+                    log('WARN', '管理员口令已按 admin.ini 缺失重置为默认口令，请登录后立即修改');
                 });
                 return;
             }
@@ -1129,9 +1123,9 @@ function ensureAdminAccount() {
             [hash], (e2) => {
                 if (e2) return log('Error', '创建管理员账号失败：' + e2.message);
                 writeAdminIni(false);
-                console.log('\n  管理员账号已创建  账号：admin   初始密码：' + initial);
-                console.log('  该密码只显示这一次，登录后请在「账号设置」里修改\n');
-                log('WARN', '管理员账号已创建，初始密码已输出到控制台，请登录后立即修改');
+                console.log('\n  管理员账号已创建  账号：admin   默认密码：' + initial);
+                console.log('  这是默认口令，请登录后立即在「账号设置」里修改\n');
+                log('WARN', '管理员账号已创建，默认口令已输出到控制台，请登录后立即修改');
             });
     });
 }
