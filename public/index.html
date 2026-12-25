@@ -379,6 +379,7 @@
             <div class="adm-toolbar">
                 <button class="adm-btn" onclick="loadAdminOverview()">刷新</button>
                 <button class="adm-btn" onclick="admBackup()">备份数据库</button>
+                <button class="adm-btn" onclick="document.getElementById('adm-update-panel').scrollIntoView({behavior:'smooth'});admCheckUpdate();">检查更新</button>
                 <button class="adm-btn" onclick="admLoadLogs()">查看日志</button>
                 <button class="adm-btn" onclick="admLoadDb()">数据库内容</button>
                 <button class="adm-btn" onclick="window.open('/status/?t='+encodeURIComponent(adminToken),'_blank')">状态页</button>
@@ -424,6 +425,15 @@
             <section class="adm-panel" id="adm-db-panel" style="display:none;">
                 <div class="adm-h">数据库内容 <button class="adm-mini" type="button" onclick="document.getElementById('adm-db-panel').style.display='none'">收起</button></div>
                 <div class="adm-db" id="adm-db-box"></div>
+            </section>
+            <section class="adm-panel" id="adm-update-panel">
+                <div class="adm-h">检查更新 <span id="adm-update-state"></span></div>
+                <p class="adm-card-tip">网页上就能检查新版本并拉取更新，和终端里的检查更新、拉取更新是同一功能；拉取只做快进，不会覆盖你的本地修改；更新后需要重启服务才生效</p>
+                <div class="adm-update-info" id="adm-update-info"></div>
+                <div class="adm-update-actions">
+                    <button class="adm-btn" type="button" id="adm-update-check-btn" onclick="admCheckUpdate()">检查更新</button>
+                    <button class="adm-btn" type="button" id="adm-update-pull-btn" onclick="admPullUpdate()" disabled>拉取更新</button>
+                </div>
             </section>
             <section class="adm-panel">
                 <div class="adm-h">账号管理 <span class="adm-lock" id="adm-db-lock">数据库编辑未解锁</span></div>

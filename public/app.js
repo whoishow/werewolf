@@ -41,7 +41,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         fitArt();
         window.addEventListener('resize', fitArt);
     })();
-    const VERSION = '202612251300';
+    const VERSION = '202612251330';
     window.__VERSION__ = VERSION;
 
 /* ── 01 房主阶段提示与操作区 ── */
@@ -1612,6 +1612,82 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         }, null, '确认删除');
     }
 
+    let admUpdate = { status: 'idle' };
+    let admUpdateBusy = false;
+
+    function admUpdateRender(st) {
+        if (st) admUpdate = st;
+        const s = admUpdate || {};
+        const state = s.status || 'idle';
+        const stateEl = $('adm-update-state');
+        const info = $('adm-update-info');
+        const checkBtn = $('adm-update-check-btn');
+        const pullBtn = $('adm-update-pull-btn');
+        let stateText = '未检查';
+        if (state === 'checking') stateText = '检查中…';
+        else if (state === 'pulling') stateText = '拉取中…';
+        else if (state === 'behind') stateText = '发现新版本';
+        else if (state === 'latest') stateText = '已是最新';
+        else if (state === 'ahead') stateText = '本地版本较新';
+        else if (state === 'noversion') stateText = '无法比较版本';
+        else if (state === 'error') stateText = '检查失败';
+        const lines = ['当前版本 ' + (s.currentVersion || VERSION)];
+        if (s.local && s.local.sha) lines.push('本地提交 ' + s.local.sha + (s.local.date ? '（' + s.local.date + '）' : ''));
+        if (state === 'behind') lines.push('远端版本 ' + (s.version || '') + '，可以拉取更新');
+        else if (state === 'latest' || state === 'ahead') lines.push('远端版本 ' + (s.version || ''));
+        else if (state === 'noversion') lines.push('远端没有 VERSION 文件，可查看最新提交后决定是否拉取');
+        else if (state === 'error') lines.push(s.error || '读取不到仓库信息，请稍后再试');
+        if (s.remote && s.remote.sha) lines.push('最新提交 ' + s.remote.sha + (s.remote.date ? '（' + s.remote.date + '）' : '') + (s.remote.msg ? ' ' + s.remote.msg : ''));
+        if (state !== 'checking' && state !== 'pulling' && state !== 'idle' && state !== 'error') lines.push('更新后需要重启服务才生效');
+        if (stateEl) stateEl.innerText = stateText;
+        if (info) info.innerText = lines.join('\n');
+        const busy = admUpdateBusy || state === 'checking' || state === 'pulling';
+        if (checkBtn) checkBtn.disabled = busy;
+        if (pullBtn) pullBtn.disabled = busy;
+    }
+
+    async function admCheckUpdate() {
+        if (admUpdateBusy) return;
+        admUpdateBusy = true;
+        admUpdateRender({ status: 'checking', currentVersion: VERSION });
+        try {
+            const d = await admApi('/api/admin/update/check', {});
+            if (!d || d.ok === false) {
+                admUpdateRender({ status: 'error', error: (d && d.msg) || '检查失败', currentVersion: VERSION });
+                admToast((d && d.msg) || '检查失败');
+                return;
+            }
+            admUpdateRender(d);
+            if (d.status === 'behind') admToast('发现新版本 ' + d.version);
+            else if (d.status === 'latest') admToast('已经是最新版本');
+            else if (d.status === 'error') admToast('检查失败：' + (d.error || '请稍后再试'));
+        } finally {
+            admUpdateBusy = false;
+            admUpdateRender();
+        }
+    }
+
+    async function admPullUpdate() {
+        if (admUpdateBusy) return;
+        admUpdateBusy = true;
+        admUpdateRender({ status: 'pulling', currentVersion: VERSION });
+        admToast('正在拉取更新…');
+        try {
+            const d = await admApi('/api/admin/update/pull', {});
+            if (!d || d.ok === false) {
+                admUpdateRender({ status: 'error', error: (d && d.msg) || '拉取失败', currentVersion: VERSION });
+                admToast((d && d.msg) || '拉取失败');
+                return;
+            }
+            admToast(d.msg || '已拉取更新，重启服务后生效');
+            admUpdateBusy = false;
+            await admCheckUpdate();
+        } finally {
+            admUpdateBusy = false;
+            admUpdateRender();
+        }
+    }
+
     function openAdminPanel() {
         if (!adminToken) return admToast('管理状态已失效，请退出后重新登录');
         hideMainViews('admin-view');
@@ -1619,6 +1695,8 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         loadAdminOverview();
         admLoadNotice();
         loadAdminCards();
+        admUpdateRender({ status: 'idle', currentVersion: VERSION });
+        admCheckUpdate();
         if (admPollTimer) clearInterval(admPollTimer);
         admPollTimer = setInterval(function () {
             const v = $('admin-view');

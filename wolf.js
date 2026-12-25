@@ -2748,6 +2748,25 @@ app.post('/api/admin/backup', (req, res) => {
     });
 });
 
+app.post('/api/admin/update/check', (req, res) => {
+    if (!adminAuthed(req)) return res.status(401).json({ ok: false, msg: '登录状态已失效，请重新登录' });
+    adminUpdateCheck(function (st) {
+        res.json({
+            ok: true, status: st.status || 'error', error: st.error || '',
+            version: st.version || '', remote: st.remote || null, local: st.local || null,
+            currentVersion: VERSION, at: st.at || 0
+        });
+    });
+});
+
+app.post('/api/admin/update/pull', (req, res) => {
+    if (!adminAuthed(req)) return res.status(401).json({ ok: false, msg: '登录状态已失效，请重新登录' });
+    updatePull(function (result) {
+        if (result && result.ok) log('INFO', '管理员在网页管理台拉取了更新');
+        res.json(result || { ok: false, msg: '拉取失败' });
+    });
+});
+
 app.get('/api/admin/notice', (req, res) => {
     if (!adminAuthed(req)) return res.status(401).json({ ok: false, msg: '登录状态已失效，请重新登录' });
     let text = '';
@@ -5868,7 +5887,7 @@ function updateCheck(force) {
         }
         TUI.update = st;
         if (TUI.active) tuiRender();
-        if (st.status === 'behind') log('INFO', '发现新版本 ' + got.version + '（本机 ' + VERSION + '），终端按 Ctrl+U 查看');
+        if (st.status === 'behind') log('INFO', '发现新版本 ' + got.version + '（本机 ' + VERSION + '），可在管理台「检查更新」查看');
         else if (st.status === 'latest') log('INFO', '检查更新：已是最新（' + got.version + '）');
     };
     const tick = function () { pending--; if (pending <= 0) complete(); };
@@ -5880,11 +5899,15 @@ function updateCheck(force) {
     if (guard.unref) guard.unref();
 }
 
-function updatePull() {
-    if (TUI.update && TUI.update.pulling) return;
+function updatePull(cb) {
+    if (TUI.update && TUI.update.pulling) {
+        if (typeof cb === 'function') cb({ ok: false, msg: '正在拉取更新，请稍候' });
+        return;
+    }
     TUI.update = Object.assign({ status: 'idle' }, TUI.update || {}, { pulling: true });
     if (!fs.existsSync(path.join(__dirname, '.git'))) {
         TUI.update.pulling = false;
+        if (typeof cb === 'function') cb({ ok: false, msg: '不是 git 仓库，无法拉取；可执行 git clone ' + UPDATE_REPO });
         return tuiMessage('不是 git 仓库，无法拉取；可执行 git clone ' + UPDATE_REPO);
     }
     tuiMessage('正在拉取…');
@@ -5896,13 +5919,27 @@ function updatePull() {
         TUI.update.pulling = false;
         if (err) {
             const line = String(stderr || '').trim().split('\n').filter(Boolean)[0] || err.message;
-            tuiMessage('拉取失败：' + String(line).slice(0, 60));
+            const msg = '拉取失败：' + String(line).slice(0, 60);
+            tuiMessage(msg);
+            if (typeof cb === 'function') cb({ ok: false, msg: msg });
             return;
         }
         const lines = String(stdout || '').trim().split('\n').filter(Boolean);
-        tuiMessage('已更新：' + (lines[lines.length - 1] || '完成').slice(0, 44) + '　重启服务后生效');
+        const detail = String(lines[lines.length - 1] || '完成').slice(0, 120);
+        tuiMessage('已更新：' + detail.slice(0, 44) + '　重启服务后生效');
         updateCheck(true);
+        if (typeof cb === 'function') cb({ ok: true, msg: '已拉取更新，重启服务后生效', detail: detail });
     });
+}
+
+function adminUpdateCheck(cb) {
+    if (!TUI.update || TUI.update.status !== 'checking') updateCheck(true);
+    const started = Date.now();
+    (function wait() {
+        const st = TUI.update || {};
+        if (st.status !== 'checking' || Date.now() - started > 25000) return cb(st);
+        setTimeout(wait, 200);
+    })();
 }
 
 function dbCellValue(col, v) {
