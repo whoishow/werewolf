@@ -729,7 +729,9 @@ function upgradeSchema() {
             ['namecard', "TEXT DEFAULT ''"],
             ['play_seconds', 'INTEGER DEFAULT 0'],
             ['banned', 'INTEGER DEFAULT 0'],
-            ['achievements', "TEXT DEFAULT ''"]
+            ['achievements', "TEXT DEFAULT ''"],
+            ['sec_q', "TEXT DEFAULT ''"],
+            ['sec_a', "TEXT DEFAULT ''"]
         ];
         let i = 0;
         const nextAdd = () => {
@@ -1227,6 +1229,10 @@ function sameSecret(a, b) {
     return crypto.timingSafeEqual(x, y);
 }
 
+function normSecurityAnswer(value) {
+    return String(value == null ? '' : value).replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
 function cleanNick(raw, fallback) {
     const t = String(raw == null ? '' : raw).replace(/[<>"'`\\]/g, '').replace(/[\r\n]/g, ' ').trim();
     const cut = t.slice(0, 12);
@@ -1236,6 +1242,8 @@ function cleanNick(raw, fallback) {
 async function doRegister(req, res) {
     const { user, pwd, nickname: nickRaw } = readAuthArgs(req);
     const nick = cleanNick(nickRaw, user);
+    const secQ = clipText((req.body || {}).secQuestion, 60);
+    const secAnswer = normSecurityAnswer((req.body || {}).secAnswer);
     if (!user || !pwd) return res.status(400).json({ ok: false, msg: '不能为空' });
     if (!/^[A-Za-z0-9_\u4e00-\u9fa5]{2,20}$/.test(user)) {
         return res.status(400).json({ ok: false, msg: '账号需 2–20 位，只能用中文、字母、数字和下划线' });
@@ -1243,20 +1251,25 @@ async function doRegister(req, res) {
     if (String(pwd).length < 6 || String(pwd).length > 64) {
         return res.status(400).json({ ok: false, msg: '密码长度需在 6–64 位之间' });
     }
+    if (!secQ) return res.status(400).json({ ok: false, msg: '请设置密保问题' });
+    if (!secAnswer) return res.status(400).json({ ok: false, msg: '请填写密保答案' });
+    if (secAnswer.length > 80) return res.status(400).json({ ok: false, msg: '密保答案最多 80 个字' });
 
     db.get("SELECT username FROM users WHERE username = ? COLLATE NOCASE", [user], async (e0, dup) => {
         if (dup) {
             log('Error', `${user} 注册失败：账号已存在[库中为 ${dup.username}]`);
             return res.status(409).json({ ok: false, msg: '账号已存在' });
         }
-        let hash;
+        let hash, answerHash;
         try {
-            hash = await bcrypt.hash(pwd, 10);
+            const pair = await Promise.all([bcrypt.hash(pwd, 10), bcrypt.hash(secAnswer, 10)]);
+            hash = pair[0];
+            answerHash = pair[1];
         } catch (e) {
             log('Error', `${user} 注册失败：密码加密出错 ${e.message}`);
             return res.status(500).json({ ok: false, msg: '密码加密失败，请重试' });
         }
-        db.run("INSERT INTO users(username, password, nickname) VALUES(?, ?, ?)", [user, hash, nick], (err) => {
+        db.run("INSERT INTO users(username, password, nickname, sec_q, sec_a) VALUES(?, ?, ?, ?, ?)", [user, hash, nick, secQ, answerHash], (err) => {
             if (err) {
                 if (/UNIQUE|constraint/i.test(err.message || '')) {
                     log('Error', `${user} 注册失败：账号已存在`);
@@ -1274,6 +1287,59 @@ async function doRegister(req, res) {
 }
 
 app.post('/api/register', doRegister);
+
+app.post('/api/forgot/question', (req, res) => {
+    const user = String((req.body || {}).user || '').trim();
+    if (!user) return res.status(400).json({ ok: false, msg: '请输入账号' });
+    db.get("SELECT username, sec_q, sec_a FROM users WHERE username = ? COLLATE NOCASE", [user], (e, row) => {
+        if (e) return res.status(500).json({ ok: false, msg: '服务器内部错误' });
+        if (!row) return res.status(404).json({ ok: false, msg: '找不到这个账号' });
+        if (!row.sec_q || !row.sec_a) return res.status(400).json({ ok: false, msg: '这个账号还没有设置密保问题，请联系服主重置密码' });
+        res.json({ ok: true, question: row.sec_q });
+    });
+});
+
+app.post('/api/forgot/reset', (req, res) => {
+    const b = req.body || {};
+    const user = String(b.user || '').trim();
+    const answer = normSecurityAnswer(b.answer);
+    const newPwd = String(b.newPwd || '');
+    if (!user) return res.status(400).json({ ok: false, msg: '请输入账号' });
+    if (!answer) return res.status(400).json({ ok: false, msg: '请填写密保答案' });
+    if (newPwd.length < 6 || newPwd.length > 64) return res.status(400).json({ ok: false, msg: '新密码长度需在 6–64 位之间' });
+    const fwd = String((req.headers && (req.headers['x-forwarded-for'] || req.headers['cf-connecting-ip'])) || req.ip || '');
+    const ip = fwd.split(',')[0].trim();
+    const failKey = 'reset|' + ip + '|' + user.toLowerCase();
+    if (!loginAllowed(failKey)) {
+        log('WARN', `${user} 密保重置尝试过于频繁，已临时拒绝`);
+        return res.status(429).json({ ok: false, msg: '尝试次数太多了，过 5 分钟再试' });
+    }
+    db.get("SELECT * FROM users WHERE username = ? COLLATE NOCASE", [user], async (e, row) => {
+        if (e) return res.status(500).json({ ok: false, msg: '服务器内部错误' });
+        if (!row || !row.sec_q || !row.sec_a) return res.status(400).json({ ok: false, msg: '密保答案不正确，或这个账号还没有设置密保问题' });
+        let okAnswer = false;
+        try {
+            okAnswer = String(row.sec_a || '').startsWith('$2')
+                ? await bcrypt.compare(answer, row.sec_a)
+                : sameSecret(answer, row.sec_a);
+        } catch (err) { okAnswer = false; }
+        if (!okAnswer) {
+            noteLoginFail(failKey);
+            log('WARN', `${row.username} 密保答案验证失败`);
+            return res.status(400).json({ ok: false, msg: '密保答案不正确' });
+        }
+        clearLoginFails(failKey);
+        clearLoginFails(ip + '|' + row.username.toLowerCase());
+        let hash;
+        try { hash = await bcrypt.hash(newPwd, 10); }
+        catch (err) { return res.status(500).json({ ok: false, msg: '密码加密失败，请重试' }); }
+        db.run("UPDATE users SET password = ? WHERE id = ?", [hash, row.id], (e2) => {
+            if (e2) return res.status(500).json({ ok: false, msg: '重置失败，请稍后再试' });
+            log('INFO', `${row.username} 通过密保问题重置了密码`);
+            res.json({ ok: true, msg: '密码已重置，请用新密码登录' });
+        });
+    });
+});
 
 async function doLogin(req, res) {
     const { user, pwd } = readAuthArgs(req);
@@ -1404,8 +1470,9 @@ app.get('/api/leaderboard', (req, res) => {
 });
 
 app.post('/api/profile', (req, res) => {
-    const { user, oldPwd, nickname, newPwd } = req.body;
-    const signature = clipText(req.body.signature, 60);
+    const b = req.body || {};
+    const { user, oldPwd, nickname, newPwd } = b;
+    const signature = clipText(b.signature, 60);
     if (!user || !oldPwd) return res.status(400).json({ ok: false, msg: '请输入当前密码' });
 
     db.get("SELECT * FROM users WHERE username = ?", [user], async (err, row) => {
@@ -1431,21 +1498,47 @@ app.post('/api/profile', (req, res) => {
         if (changingPwd && newPwd.trim().length < 4) {
             return res.status(400).json({ ok: false, msg: '新密码至少要 4 位' });
         }
-
-        const finish = (hash) => {
-            db.run("UPDATE users SET nickname = ?, password = ?, signature = ? WHERE username = ?",
-                [nick, hash, sign, user], (err2) => {
+        const oldQ = String(row.sec_q || '');
+        const oldA = String(row.sec_a || '');
+        const hasQField = Object.prototype.hasOwnProperty.call(b, 'secQuestion');
+        const secQInput = hasQField ? clipText(b.secQuestion, 60) : oldQ;
+        const secAInput = normSecurityAnswer(b.secAnswer);
+        if (secAInput.length > 80) return res.status(400).json({ ok: false, msg: '密保答案最多 80 个字' });
+        const wantQ = secQInput !== oldQ;
+        const wantA = !!secAInput;
+        const nextQ = secQInput || oldQ;
+        if (wantQ || wantA) {
+            if (!nextQ) return res.status(400).json({ ok: false, msg: '请填写密保问题' });
+            if (wantQ && !wantA) return res.status(400).json({ ok: false, msg: '修改密保问题需要同时填写新的密保答案' });
+            if (!wantA && !oldA) return res.status(400).json({ ok: false, msg: '请填写密保答案' });
+        }
+        (async function () {
+            let hash = row.password;
+            try {
+                if (changingPwd) hash = await bcrypt.hash(newPwd.trim(), 10);
+            } catch (e) {
+                log('Error', `${user} 修改密码失败：密码加密出错 ${e.message}`);
+                return res.status(500).json({ ok: false, msg: '密码加密失败，请重试' });
+            }
+            let answerHash = oldA;
+            if (wantA) {
+                try { answerHash = await bcrypt.hash(secAInput, 10); }
+                catch (e) { return res.status(500).json({ ok: false, msg: '密保答案保存失败，请重试' }); }
+            }
+            db.run("UPDATE users SET nickname = ?, password = ?, signature = ?, sec_q = ?, sec_a = ? WHERE username = ?",
+                [nick, hash, sign, nextQ, answerHash, user], (err2) => {
                     if (err2) {
                         log('Error', `${user} 修改资料失败：${err2.message}`);
                         return res.status(500).json({ ok: false, msg: '保存失败：' + err2.message });
                     }
-                    log('INFO', `${user} 修改昵称为 ${nick}${changingPwd ? '，并修改了密码' : ''}${sign ? '，并更新了个性签名' : ''}`);
-                    res.json({ ok: true, msg: '已保存', nickname: nick, signature: sign });
+                    const secChanged = wantQ || wantA;
+                    log('INFO', `${user} 修改资料${changingPwd ? '，并修改了密码' : ''}${secChanged ? '，并修改了密保问题' : ''}`);
+                    res.json({ ok: true, msg: '已保存', nickname: nick, signature: sign, secQuestion: nextQ, hasSecurity: !!answerHash });
                 });
-        };
-
-        if (changingPwd) bcrypt.hash(newPwd.trim(), 10).then(finish);
-        else finish(row.password);
+        })().catch(function (e) {
+            log('Error', `${user} 修改资料失败：${e.message}`);
+            res.status(500).json({ ok: false, msg: '保存失败，请稍后再试' });
+        });
     });
 });
 
@@ -1690,7 +1783,7 @@ app.get('/api/card', (req, res) => {
     const me = tokenUser(req);
     if (!me) return res.status(401).json({ ok: false, msg: '请先登录' });
     if (!user) return res.status(400).json({ ok: false, msg: '缺少账号' });
-    db.get("SELECT username, nickname, wins, total_games, is_admin, signature, exp, gold, title, namecard, play_seconds, achievements, banned FROM users WHERE username = ?", [user], (e, row) => {
+    db.get("SELECT username, nickname, wins, total_games, is_admin, signature, exp, gold, title, namecard, play_seconds, achievements, banned, sec_q, sec_a FROM users WHERE username = ?", [user], (e, row) => {
         if (e || !row) return res.status(404).json({ ok: false, msg: '找不到这个账号' });
         const lvl = levelOf(row.exp);
         db.all("SELECT room_id, role, win, ended_at, season FROM match_history WHERE username = ? ORDER BY ended_at DESC LIMIT 10",
@@ -1729,6 +1822,8 @@ app.get('/api/card', (req, res) => {
                             isFriend: !!isFriend,
                             friendReq: outReq ? 'out' : (inReq ? 'in' : ''),
                             isMe: row.username === me,
+                            secQuestion: row.username === me ? (row.sec_q || '') : undefined,
+                            hasSecurity: row.username === me ? !!(row.sec_q && row.sec_a) : undefined,
                             history: history,
                             exp: row.exp || 0,
                             level: lvl,
@@ -2441,7 +2536,7 @@ app.use('/admin', (req, res) => res.redirect('/'));
 
 app.get('/api/admin/overview', (req, res) => {
     if (!adminAuthed(req)) return res.status(401).json({ ok: false, msg: '登录状态已失效，请重新登录' });
-    db.all("SELECT id, username, nickname, wins, total_games, is_admin, banned, exp, gold, play_seconds, title, namecard, achievements FROM users ORDER BY is_admin DESC, id ASC", [], (err, rows) => {
+    db.all("SELECT id, username, nickname, wins, total_games, is_admin, banned, exp, gold, play_seconds, title, namecard, achievements, signature, sec_q, sec_a FROM users ORDER BY is_admin DESC, id ASC", [], (err, rows) => {
         if (err) return res.status(500).json({ ok: false, msg: '读取账号失败：' + err.message });
         const accounts = (rows || []).map(r => {
             const lvl = levelOf(r.exp);
@@ -2451,6 +2546,7 @@ app.get('/api/admin/overview', (req, res) => {
                 banned: !!r.banned, exp: r.exp || 0, gold: r.gold || 0,
                 level: lvl, rank: rankOf(lvl), playSeconds: r.play_seconds || 0,
                 title: titleNameOf(r.title), namecard: cardClassOf(r.namecard),
+                signature: r.signature || '', secQuestion: r.sec_q || '', hasSecurity: !!(r.sec_q && r.sec_a),
                 achievements: achListOf(r.achievements).map(a => a.name)
             };
         });
@@ -2513,17 +2609,29 @@ app.post('/api/admin/action', (req, res) => {
     const id = parseInt(b.id, 10);
 
     if (op === 'save' && !isNaN(id)) {
-        const nick = String(b.nickname || '').trim().slice(0, 12);
-        let wins = Math.max(0, parseInt(b.wins, 10) || 0);
-        let total = Math.max(0, parseInt(b.total, 10) || 0);
-        const CAP = 1000000;
-        wins = Math.min(wins, CAP); total = Math.min(total, CAP);
-        if (wins > total) total = wins;
-        if (!nick) return res.status(400).json({ ok: false, msg: '昵称不能为空' });
-        db.run("UPDATE users SET nickname = ?, wins = ?, total_games = ? WHERE id = ?", [nick, wins, total, id], (e) => {
-            if (e) return res.status(500).json({ ok: false, msg: '保存失败：' + e.message });
-            log('INFO', `管理员修改账号 id=${id}：昵称=${nick} 胜=${wins} 总场=${total}`);
-            res.json({ ok: true, msg: '已保存' });
+        db.get("SELECT * FROM users WHERE id = ?", [id], (e0, row) => {
+            if (e0 || !row) return res.status(404).json({ ok: false, msg: '账号不存在' });
+            const CAP = 1000000;
+            const num = (v, old) => {
+                if (v === undefined || v === null || String(v).trim() === '') return old;
+                const n = parseInt(v, 10);
+                return Number.isFinite(n) ? n : old;
+            };
+            const nick = String(b.nickname === undefined ? (row.nickname || row.username) : b.nickname).trim().slice(0, 12);
+            if (!nick) return res.status(400).json({ ok: false, msg: '昵称不能为空' });
+            let wins = Math.min(Math.max(num(b.wins, row.wins || 0), 0), CAP);
+            let total = Math.min(Math.max(num(b.total, row.total_games || 0), 0), CAP);
+            if (wins > total) total = wins;
+            const exp = Math.min(Math.max(num(b.exp, row.exp || 0), 0), CAP);
+            const gold = Math.min(Math.max(num(b.gold, row.gold || 0), 0), CAP);
+            const playSeconds = Math.min(Math.max(num(b.playSeconds, row.play_seconds || 0), 0), 999999999);
+            const signature = b.signature === undefined ? (row.signature || '') : clipText(b.signature, 60).replace(/\r?\n/g, ' ');
+            db.run("UPDATE users SET nickname = ?, wins = ?, total_games = ?, exp = ?, gold = ?, play_seconds = ?, signature = ? WHERE id = ?",
+                [nick, wins, total, exp, gold, playSeconds, signature, id], (e) => {
+                    if (e) return res.status(500).json({ ok: false, msg: '保存失败：' + e.message });
+                    log('INFO', `管理员修改账号 id=${id}：昵称=${nick} 胜=${wins} 总场=${total} 经验=${exp} 金币=${gold}`);
+                    res.json({ ok: true, msg: '已保存' });
+                });
         });
         return;
     }
@@ -2566,6 +2674,27 @@ app.post('/api/admin/action', (req, res) => {
         db.get("SELECT username FROM users WHERE id = ?", [id], (e, row) => {
             if (e || !row) return res.status(404).json({ ok: false, msg: '账号不存在' });
             setUserPassword(row.username, pwd, (ok, msg) => res.json({ ok: ok, msg: msg }));
+        });
+        return;
+    }
+
+    if (op === 'security' && !isNaN(id)) {
+        if (!requireDbToken(req, res)) return;
+        const secQ = clipText(b.secQuestion, 60);
+        const secA = normSecurityAnswer(b.secAnswer);
+        if (!secQ) return res.status(400).json({ ok: false, msg: '请填写密保问题' });
+        if (!secA) return res.status(400).json({ ok: false, msg: '请填写新的密保答案' });
+        if (secA.length > 80) return res.status(400).json({ ok: false, msg: '密保答案最多 80 个字' });
+        db.get("SELECT username FROM users WHERE id = ?", [id], async (e, row) => {
+            if (e || !row) return res.status(404).json({ ok: false, msg: '账号不存在' });
+            let hash;
+            try { hash = await bcrypt.hash(secA, 10); }
+            catch (err) { return res.status(500).json({ ok: false, msg: '密保答案加密失败' }); }
+            db.run("UPDATE users SET sec_q = ?, sec_a = ? WHERE id = ?", [secQ, hash, id], (e2) => {
+                if (e2) return res.status(500).json({ ok: false, msg: '保存失败：' + e2.message });
+                log('INFO', `管理员修改账号 ${row.username} 的密保问题`);
+                res.json({ ok: true, msg: '密保问题已更新' });
+            });
         });
         return;
     }

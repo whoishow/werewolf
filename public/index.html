@@ -477,6 +477,13 @@
                    placeholder="昵称[对外显示]" maxlength="12">
             <textarea id="pf-sign" name="signature" maxlength="60" rows="2"
                       placeholder="个性签名[最多60字，会显示在名片上]"></textarea>
+            <div class="pf-card-box pf-sec-box">
+                <div class="pf-card-head"><span>密保问题</span><span class="pf-card-cur" id="pf-sec-state">忘记密码时使用</span></div>
+                <input type="text" id="pf-sec-q" name="sec_question" autocomplete="off" maxlength="60" placeholder="密保问题，例如：你第一只宠物的名字">
+                <input type="text" id="pf-sec-a" name="sec_answer" autocomplete="off" maxlength="80" placeholder="新密保答案[不修改就留空]">
+                <div class="pf-sec-hint">修改密保问题时要同时填写新的答案；忘记密码时要用它找回</div>
+            </div>
+            <div class="pf-section-title">修改密码（不改就留空）</div>
             <input type="password" id="pf-old" name="current-password" autocomplete="current-password" placeholder="当前密码[必填]">
             <input type="password" id="pf-new" name="new_password" autocomplete="new-password" placeholder="新密码[不修改就留空]">
             <button class="btn" onclick="saveProfile()">保存</button>
@@ -622,6 +629,7 @@
                 <input type="password" id="l-pwd" name="password" autocomplete="current-password" enterkeyhint="go"
                        onkeydown="if(event.key==='Enter'){event.preventDefault();login();}" placeholder="请输入密码">
                 <button class="btn" type="button" id="login-submit" onclick="login()">登录</button>
+                <button class="link link-btn" type="button" onclick="openForgot()"><span>忘记密码？</span><b>用密保找回</b></button>
                 <button class="link link-btn" type="button" onclick="toggleAuth('reg')"><span>没有账号？</span><b>去注册</b></button>
             </div>
             <div id="reg-form" style="display:none;">
@@ -630,8 +638,35 @@
                        placeholder="设置昵称[对外显示]" maxlength="12">
                 <input type="password" id="r-pwd" name="new_password" autocomplete="new-password" enterkeyhint="go"
                        onkeydown="if(event.key==='Enter'){event.preventDefault();register();}" placeholder="设置密码[至少6位]" maxlength="64">
+                <input type="text" id="r-sec-q" name="sec_question" autocomplete="off" maxlength="60" placeholder="密保问题[例如：你第一只宠物的名字]">
+                <input type="text" id="r-sec-a" name="sec_answer" autocomplete="off" maxlength="80" placeholder="密保答案[忘记密码时用来找回]">
                 <button class="btn" type="button" id="reg-submit" onclick="register()">注册</button>
                 <button class="link link-btn" type="button" onclick="toggleAuth('login')"><span>已有账号？</span><b>去登录</b></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="forgot-modal">
+        <div class="auth-card">
+            <button class="close-btn" type="button" onclick="closeForgot()" aria-label="关闭找回密码">×</button>
+            <div class="auth-kicker">找回密码</div>
+            <h2>用密保找回</h2>
+            <p class="auth-sub">输入账号并回答注册时设置的密保问题，就能设置新密码</p>
+            <div id="forgot-msg" class="msg"></div>
+            <div id="forgot-step1">
+                <input type="text" id="forgot-user" name="forgot_user" autocomplete="username" maxlength="20" placeholder="请输入账号"
+                       onkeydown="if(event.key==='Enter'){event.preventDefault();forgotNext();}">
+                <button class="btn" type="button" onclick="forgotNext()">下一步</button>
+                <button class="link link-btn" type="button" onclick="closeForgot()">返回登录</button>
+            </div>
+            <div id="forgot-step2" style="display:none;">
+                <div class="forgot-question" id="forgot-question"></div>
+                <input type="text" id="forgot-answer" name="forgot_answer" autocomplete="off" maxlength="80" placeholder="密保答案">
+                <input type="password" id="forgot-pwd" name="forgot_new_password" autocomplete="new-password" maxlength="64" placeholder="设置新密码[至少6位]">
+                <input type="password" id="forgot-pwd2" name="forgot_new_password2" autocomplete="new-password" maxlength="64" placeholder="再输一次新密码"
+                       onkeydown="if(event.key==='Enter'){event.preventDefault();forgotReset();}">
+                <button class="btn" type="button" onclick="forgotReset()">重置密码</button>
+                <button class="link link-btn" type="button" onclick="forgotBack()">换个账号</button>
             </div>
         </div>
     </div>

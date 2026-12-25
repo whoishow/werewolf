@@ -41,7 +41,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         fitArt();
         window.addEventListener('resize', fitArt);
     })();
-    const VERSION = '202612251200';
+    const VERSION = '202612251300';
     window.__VERSION__ = VERSION;
 
 /* ── 01 房主阶段提示与操作区 ── */
@@ -1058,6 +1058,78 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         if (ae && ae.blur) ae.blur();
     }
 
+    let forgotUser = '';
+    function forgotMsg(text, isErr) {
+        const box = $('forgot-msg');
+        box.innerText = text;
+        box.className = 'msg ' + (isErr ? 'err' : 'ok');
+        box.style.display = 'block';
+        if (!isErr) setTimeout(function () { if (box.innerText === text) box.style.display = 'none'; }, 3500);
+    }
+    function openForgot() {
+        const src = $('l-user') ? $('l-user').value.trim() : '';
+        closeAuth();
+        forgotUser = '';
+        $('forgot-user').value = src;
+        $('forgot-answer').value = '';
+        $('forgot-pwd').value = '';
+        $('forgot-pwd2').value = '';
+        $('forgot-step1').style.display = 'block';
+        $('forgot-step2').style.display = 'none';
+        $('forgot-question').innerText = '';
+        $('forgot-msg').style.display = 'none';
+        $('forgot-modal').style.display = 'flex';
+        setTimeout(function () { const u = $('forgot-user'); if (u) u.focus(); }, 30);
+    }
+    function closeForgot() {
+        const modal = $('forgot-modal');
+        if (modal) modal.style.display = 'none';
+    }
+    function forgotBack() {
+        $('forgot-step1').style.display = 'block';
+        $('forgot-step2').style.display = 'none';
+        $('forgot-msg').style.display = 'none';
+        $('forgot-answer').value = '';
+        if (forgotUser) $('forgot-user').value = forgotUser;
+    }
+    async function forgotNext() {
+        const u = $('forgot-user').value.trim();
+        if (!u) return forgotMsg('请输入账号', true);
+        let d;
+        try { d = await postJson('/api/forgot/question', { user: u }); }
+        catch (e) { return forgotMsg('连不上服务器，请刷新后重试', true); }
+        if (!d || !d.ok) return forgotMsg((d && d.msg) || '读取失败', true);
+        forgotUser = u;
+        $('forgot-question').innerText = d.question || '';
+        $('forgot-step1').style.display = 'none';
+        $('forgot-step2').style.display = 'block';
+        $('forgot-msg').style.display = 'none';
+        $('forgot-answer').value = '';
+        $('forgot-pwd').value = '';
+        $('forgot-pwd2').value = '';
+        setTimeout(function () { $('forgot-answer').focus(); }, 30);
+    }
+    async function forgotReset() {
+        const answer = $('forgot-answer').value.trim();
+        const np = $('forgot-pwd').value;
+        const np2 = $('forgot-pwd2').value;
+        if (!answer) return forgotMsg('请填写密保答案', true);
+        if (np.length < 6 || np.length > 64) return forgotMsg('新密码需要 6-64 位', true);
+        if (np !== np2) return forgotMsg('两次输入的新密码不一样', true);
+        let d;
+        try { d = await postJson('/api/forgot/reset', { user: forgotUser, answer: answer, newPwd: np }); }
+        catch (e) { return forgotMsg('连不上服务器，请刷新后重试', true); }
+        if (!d || !d.ok) return forgotMsg((d && d.msg) || '重置失败', true);
+        forgotMsg(d.msg || '密码已重置，请用新密码登录', false);
+        const name = forgotUser;
+        setTimeout(function () {
+            closeForgot();
+            openAuth();
+            if ($('l-user')) $('l-user').value = name;
+            if ($('l-pwd')) { $('l-pwd').value = ''; $('l-pwd').focus(); }
+        }, 800);
+    }
+
     function openProfile() {
         const av = $('pf-avatar');
         av.src = avatarPlaceholder(currentNickname || currentUser);
@@ -1068,6 +1140,8 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
                     if (d && d.ok) {
                         $('pf-sign').value = d.card.signature || '';
                         const c = d.card;
+                        $('pf-sec-q').value = c.secQuestion || '';
+                        $('pf-sec-state').innerText = c.hasSecurity ? '已设置，忘记密码时使用' : '还未设置';
                         $('pf-stats').innerHTML =
                             '<span class="st">Lv.' + c.level + '</span>'
                             + '<span class="st">' + escHtml(c.rank) + '</span>'
@@ -1080,6 +1154,9 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         }
         $('pf-nick').value = currentNickname || currentUser;
         $('pf-sign').value = '';
+        $('pf-sec-q').value = '';
+        $('pf-sec-a').value = '';
+        $('pf-sec-state').innerText = '读取中…';
         $('pf-old').value = '';
         $('pf-new').value = '';
         $('pf-msg').style.display = 'none';
@@ -1100,12 +1177,15 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const sign = $('pf-sign').value.trim();
         const oldPwd = $('pf-old').value;
         const newPwd = $('pf-new').value;
+        const secQ = $('pf-sec-q').value.trim();
+        const secA = $('pf-sec-a').value.trim();
         if (!nick) return pfMsg('昵称不能为空', true);
         if (!oldPwd) return pfMsg('请输入当前密码', true);
+        if (secA && !secQ) return pfMsg('请填写密保问题', true);
         let data;
         try {
             data = await postJson('/api/profile',
-                { user: currentUser, oldPwd: oldPwd, nickname: nick, newPwd: newPwd, signature: sign });
+                { user: currentUser, oldPwd: oldPwd, nickname: nick, newPwd: newPwd, signature: sign, secQuestion: secQ, secAnswer: secA });
         } catch (e) {
             console.error('保存失败', e);
             return pfMsg('连不上服务器[网络或隧道异常]，请刷新后重试', true);
@@ -1119,7 +1199,12 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         if (currentRoomId) {
             socket.emit('setNickname', { roomId: currentRoomId, user: currentUser, nickname: currentNickname });
         }
-        pfMsg(newPwd ? '已保存，密码已更新' : '已保存', false);
+        $('pf-sec-a').value = '';
+        $('pf-sec-state').innerText = data.hasSecurity ? '已设置，忘记密码时使用' : '还未设置';
+        const changed = [];
+        if (newPwd) changed.push('密码已更新');
+        if (secA) changed.push('密保答案已更新');
+        pfMsg(changed.length ? ('已保存，' + changed.join('，')) : '已保存', false);
         setTimeout(closeProfile, 1200);
     }
 
@@ -1249,17 +1334,24 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const u = $('r-user').value.trim();
         const n = $('r-nick').value.trim();
         const p = $('r-pwd').value;
+        const sq = $('r-sec-q').value.trim();
+        const sa = $('r-sec-a').value.trim();
         if (!u || !p) return showMsg('请填写完整', true);
         if (!n) return showMsg('请设置昵称', true);
+        if (!sq) return showMsg('请设置密保问题', true);
+        if (!sa) return showMsg('请填写密保答案', true);
         let data;
         try {
-            data = await authRequest('/api/register', { user: u, pwd: p, nickname: n });
+            data = await postJson('/api/register', { user: u, pwd: p, nickname: n, secQuestion: sq, secAnswer: sa });
         } catch (e) {
             console.error('注册失败', e);
             return showMsg('连不上服务器[网络或隧道异常]，请刷新后重试', true);
         }
         showMsg(data.msg, !data.ok);
-        if (data.ok) toggleAuth('login');
+        if (data.ok) {
+            $('r-sec-a').value = '';
+            toggleAuth('login');
+        }
     }
     async function login() {
         if (!authTapOnce()) return;
@@ -1710,6 +1802,14 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             nickIn.value = a.nickname;
             edit.appendChild(nickIn);
 
+            edit.appendChild(admLabel('个性签名'));
+            const sigIn = ce('input');
+            sigIn.type = 'text';
+            sigIn.maxLength = 60;
+            sigIn.placeholder = '可留空';
+            sigIn.value = a.signature || '';
+            edit.appendChild(sigIn);
+
             const two = ce('div');
             two.className = 'adm-edit-2';
             const winWrap = ce('div');
@@ -1725,13 +1825,70 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             two.appendChild(winWrap); two.appendChild(totWrap);
             edit.appendChild(two);
 
+            const two2 = ce('div');
+            two2.className = 'adm-edit-2';
+            const expWrap = ce('div');
+            expWrap.appendChild(admLabel('经验'));
+            const expIn = ce('input');
+            expIn.type = 'number'; expIn.min = '0'; expIn.value = String(a.exp || 0);
+            expWrap.appendChild(expIn);
+            const goldWrap = ce('div');
+            goldWrap.appendChild(admLabel('金币'));
+            const goldIn = ce('input');
+            goldIn.type = 'number'; goldIn.min = '0'; goldIn.value = String(a.gold || 0);
+            goldWrap.appendChild(goldIn);
+            two2.appendChild(expWrap); two2.appendChild(goldWrap);
+            edit.appendChild(two2);
+
+            const two3 = ce('div');
+            two3.className = 'adm-edit-2';
+            const secWrap = ce('div');
+            secWrap.appendChild(admLabel('对局时长（秒）'));
+            const playIn = ce('input');
+            playIn.type = 'number'; playIn.min = '0'; playIn.value = String(a.playSeconds || 0);
+            secWrap.appendChild(playIn);
+            two3.appendChild(secWrap);
+            edit.appendChild(two3);
+
             const saveBtn = ce('button');
             saveBtn.className = 'adm-btn';
             saveBtn.innerText = '保存资料';
             saveBtn.onclick = function () {
-                admAction('save', a.id, { nickname: nickIn.value.trim(), wins: winIn.value, total: totIn.value });
+                admAction('save', a.id, {
+                    nickname: nickIn.value.trim(), wins: winIn.value, total: totIn.value,
+                    exp: expIn.value, gold: goldIn.value, playSeconds: playIn.value, signature: sigIn.value
+                });
             };
             edit.appendChild(saveBtn);
+
+            edit.appendChild(admLabel('密保问题（需解锁数据库编辑）'));
+            const secQIn = ce('input');
+            secQIn.type = 'text';
+            secQIn.maxLength = 60;
+            secQIn.placeholder = '密保问题[不设置就无法用密保找回]';
+            secQIn.value = a.secQuestion || '';
+            edit.appendChild(secQIn);
+            const secRow = ce('div');
+            secRow.className = 'adm-inline';
+            const secAIn = ce('input');
+            secAIn.type = 'text';
+            secAIn.maxLength = 80;
+            secAIn.autocomplete = 'off';
+            secAIn.placeholder = a.hasSecurity ? '新密保答案[必填]' : '设置密保答案';
+            const secBtn = ce('button');
+            secBtn.className = 'adm-btn';
+            secBtn.innerText = '保存密保';
+            secBtn.onclick = function () {
+                const sq = secQIn.value.trim();
+                const sa = secAIn.value.trim();
+                if (!sq) return admToast('请填写密保问题');
+                if (!sa) return admToast('请填写新的密保答案');
+                uiConfirm('修改 [' + a.username + '] 的密保问题？', function () {
+                    admDbAction('security', a.id, { secQuestion: sq, secAnswer: sa });
+                });
+            };
+            secRow.appendChild(secAIn); secRow.appendChild(secBtn);
+            edit.appendChild(secRow);
 
             edit.appendChild(admLabel('修改密码（需解锁数据库编辑）'));
             const pwdRow = ce('div');
@@ -2672,7 +2829,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     }, { passive: false });
     // 弹层打开时锁住底层滚动，手机上不会出现背景跟着滑动
     (function lockPageScroll() {
-        const ids = ['auth-modal', 'profile-modal', 'ui-dialog', 'notice-dialog', 'card-modal', 'pm-modal', 'report-modal', 'log-modal', 'settle-modal', 'role-reveal', 'card-preview-modal'];
+        const ids = ['auth-modal', 'forgot-modal', 'profile-modal', 'ui-dialog', 'notice-dialog', 'card-modal', 'pm-modal', 'report-modal', 'log-modal', 'settle-modal', 'role-reveal', 'card-preview-modal'];
         const sync = function () {
             const open = ids.some(function (id) {
                 const el = $(id);
@@ -2694,7 +2851,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             'auth-modal': '登录与注册', 'profile-modal': '账号设置', 'card-modal': '玩家名片',
             'pm-modal': '私聊', 'report-modal': '举报玩家', 'log-modal': '对局记录',
             'ui-dialog': '操作确认', 'notice-dialog': '更新公告', 'settle-modal': '本局结算', 'role-reveal': '身份牌提示',
-            'card-preview-modal': '名片预览'
+            'card-preview-modal': '名片预览', 'forgot-modal': '找回密码'
         };
         Object.keys(names).forEach(function (id) {
             const el = $(id);
@@ -2717,6 +2874,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             if (opened('pm-modal')) { closePm(); e.preventDefault(); return; }
             if (opened('card-modal')) { closeCard(); e.preventDefault(); return; }
             if (opened('profile-modal')) { closeProfile(); e.preventDefault(); return; }
+            if (opened('forgot-modal')) { closeForgot(); e.preventDefault(); return; }
             if (opened('auth-modal')) { closeAuth(); e.preventDefault(); return; }
             if (opened('notice-dialog')) { closeUpdateNotice(); e.preventDefault(); return; }
             if (opened('mark-menu')) { closeMarkMenu(); e.preventDefault(); }
