@@ -2875,7 +2875,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
                 ? '没有拉起 QQ，请确认电脑已安装并登录 Windows 版 QQ，并允许浏览器打开外部应用；也可以打开网页版会话'
                 : '没有拉起 QQ，可能是 QQ 不是最新版本，或者浏览器拦了跳转；也可以打开网页版会话';
             uiConfirm(tip, function () { window.open(info.web, '_blank', 'noopener'); }, null, '打开网页版');
-        }, 2400);
+        }, 4000);
     }
 
     /* ---------- 滚动 ---------- */

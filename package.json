@@ -13,11 +13,22 @@
   "license": "MIT",
   "dependencies": {
     "bcryptjs": "^2.4.3",
-    "express": "^4.19.2",
+    "express": "^4.22.3",
     "socket.io": "^4.7.5"
   },
   "optionalDependencies": {
     "bcrypt": "^5.1.1",
     "sqlite3": "^5.1.7"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/whoishow/werewolf.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/whoishow/werewolf/issues"
+  },
+  "homepage": "https://github.com/whoishow/werewolf#readme"
 }
