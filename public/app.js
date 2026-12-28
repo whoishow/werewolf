@@ -2481,7 +2481,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             + '<span class="card-rpg-gold">' + coinIcon() + '<b>' + c.gold + '</b></span>'
             + '<span class="card-rpg-time">对局时长 ' + fmtPlayTime(c.playSeconds) + '</span>';
         $('card-stats').innerText = c.wins + ' 胜 / ' + c.total + ' 场'
-            + (c.total > 0 ? '　胜率 ' + Math.round(c.wins / c.total * 100) + '%' : '　还没打完一局');
+            + (c.total > 0 ? '　胜率 ' + Math.round(c.wins / c.total * 100) + '%' : '　还没完成一局');
         const signEl = $('card-sign');
         signEl.innerText = c.signature || '还没有写个性签名';
         signEl.className = 'card-sign' + (c.signature ? '' : ' empty');
@@ -2805,7 +2805,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             const list = $('season-list');
             const seasons = d.seasons || [];
             if (!seasons.length) {
-                list.innerHTML = '<div class="season-empty">还没有赛季记录，打完第一局就会出现在这里</div>';
+                list.innerHTML = '<div class="season-empty">还没有赛季记录，完成第一局就会出现在这里</div>';
             } else {
                 list.innerHTML = seasons.slice().reverse().map(function (s) {
                     const rate = s.games > 0 ? Math.round(s.wins / s.games * 100) + '%' : '—';
@@ -4220,7 +4220,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const list = $('rank-list');
         list.innerHTML = '';
         if (data.length === 0) {
-            list.innerHTML = '<li class="rank-empty"><span class="rank-empty-mark" aria-hidden="true">✦</span><b>榜单还没有名字</b><small>打完第一局，让这里记住你</small></li>';
+            list.innerHTML = '<li class="rank-empty"><span class="rank-empty-mark" aria-hidden="true">✦</span><b>榜单还没有名字</b><small>完成第一局，让这里记住你</small></li>';
         } else {
             data.forEach(function (row, i) {
                 const li = ce('li');
