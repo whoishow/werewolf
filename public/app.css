@@ -1229,7 +1229,7 @@ body.night-mode #room-view.game-card{background:var(--surface);border-color:var(
 #room-view #host-text{position:relative;display:block;min-height:64px;margin:0;padding:16px 20px 16px 54px;border:1px solid var(--border);border-left:3px solid var(--ui-accent);border-radius:16px;background:none;color:var(--text);font-family:var(--font-display);font-size:clamp(18px,1.7vw,23px);font-weight:700;line-height:1.48;letter-spacing:.04em;text-align:left}
 #room-view #host-text::before{content:"“";position:absolute;left:16px;top:4px;color:var(--ui-accent);font-family:Georgia,"Times New Roman",serif;font-size:42px;font-weight:700;line-height:1;opacity:.45}
 #room-view.is-waiting #host-text,#room-view[data-phase="night"] #host-text{border-left-color:var(--ui-accent)}
-#room-view.is-waiting #host-text::before,#room-view[data-phase="night"] #host-text::before{color:var(--ui-gold)}
+#room-view.is-waiting #host-text::before,#room-view[data-phase="night"] #host-text::before{color:var(--ui-accent)}
 #room-view .room-sub{display:flex;align-items:center;justify-content:space-between;margin:0 0 9px;color:var(--text-dim);font-size:11px;line-height:1.4}
 #room-view .room-sub span:first-child{color:var(--text-dim);font-family:var(--font-ui);font-size:10.5px;font-weight:700;letter-spacing:.16em}
 #room-view .room-sub span:last-child{display:inline-flex;align-items:center;height:22px;padding:0 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2);color:var(--text-sub);font-family:var(--font-mono);font-size:10.5px;font-weight:600;letter-spacing:0}
