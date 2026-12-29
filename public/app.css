@@ -1243,7 +1243,7 @@ body.night-mode #room-view.game-card{background:var(--surface);border-color:var(
 #room-view .p-seat{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:21px;padding:0 6px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text-sub);font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1;letter-spacing:.02em}
 #room-view .player-item.me .p-seat{background:var(--ui-accent);border-color:var(--ui-accent);color:#ffffff}
 #room-view .p-name{overflow:hidden;max-width:100%;color:var(--text);font-size:13px;font-weight:600;line-height:1.4;letter-spacing:.01em;white-space:nowrap;text-overflow:ellipsis}
-#room-view .player-item.me .p-name::after{content:" · 你";color:var(--ui-accent);font-size:10px;font-weight:500}
+#room-view .player-item.me .p-name::after{content:"：你";color:var(--ui-accent);font-size:10px;font-weight:500}
 #room-view .p-tags{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;flex:none}
 #room-view .p-tag,#room-view .p-tag-bot,#room-view .p-tag-ready{display:inline-flex;align-items:center;height:20px;padding:0 7px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text-sub);font-size:9.5px;font-weight:600;line-height:1;letter-spacing:.02em;white-space:nowrap}
 #room-view .p-tag-ready{border-color:transparent;background:var(--ui-accent-soft);color:var(--ui-accent)}

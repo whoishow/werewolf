@@ -3677,10 +3677,10 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const dsBtn = $('ds-btn');
         if (dsBtn) {
             dsBtn.style.display = isHost ? 'inline-block' : 'none';
-            dsBtn.innerText = 'AI：' + (room.useDeepSeek ? '开' : '关');
+            dsBtn.innerText = 'Deepseek聊天：' + (room.useDeepSeek ? '开' : '关');
             dsBtn.classList.toggle('on', !!room.useDeepSeek);
             dsBtn.disabled = !room.dsReady;
-            dsBtn.title = room.dsReady ? '房主可以随时开关 DeepSeek 聊天' : '服务器未配置 Key，暂时不能开启';
+            dsBtn.title = room.dsReady ? '房主可以随时开关 DeepSeek 聊天' : '服务器未配置 Deepseek APIKey，暂时不能开启';
         }
         const voteCounts = {};
         if (room.state === 'day_vote' && room.votes) {

@@ -127,7 +127,7 @@
                     <div class="lobby-actions">
                         <button class="btn lobby-create" onclick="createRoom()">
                             <span class="act-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-plus"/></svg></span>
-                            <span class="act-copy"><b>创建新房间</b><small>成为房主，自定人数与角色</small></span>
+                            <span class="act-copy"><b>创建新房间</b><small>成为房主，自定对局人数</small></span>
                             <svg class="act-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow"/></svg>
                         </button>
                         <button class="btn btn-ghost lobby-quick" onclick="quickJoin()">
@@ -137,7 +137,7 @@
                         </button>
                     </div>
 
-                    <div class="or-line"><span>已有房间码</span></div>
+                    <div class="or-line"><span>已存在的房间码</span></div>
                     <div class="join-row">
                         <input type="text" id="join-id" class="join-id-input" name="room_code"
                                inputmode="numeric" pattern="[0-9]*" maxlength="6" aria-label="六位房间码"
@@ -194,7 +194,7 @@
                 </div>
                 <div class="header-btns">
                     <button class="leave-btn ds-head-btn" id="ds-btn" style="display:none;" onclick="toggleDeepSeek()" title="Deepseek聊天">Deepseek聊天：关</button>
-                    <button class="leave-btn" onclick="openGameLog()">记录</button>
+                    <button class="leave-btn" onclick="openGameLog()">对局记录</button>
                     <button class="leave-btn" onclick="leaveRoom()">离开房间</button>
                 </div>
             </div>
@@ -217,7 +217,7 @@
                         </div>
 
                         <div class="host-settings" id="host-settings" style="display:none;">
-                            <span>开局人数</span>
+                            <span>对局人数</span>
                             <div class="mp-step">
                                 <button type="button" class="mp-btn" onclick="stepMaxPlayers(-1)">-</button>
                                 <span class="mp-val" id="max-players-val">6 人</span>
@@ -230,7 +230,7 @@
                         <div id="host-text">等待游戏开始</div>
                     </div>
 
-                    <div class="room-sub"><span>玩 家</span><span id="pl-count">0 / 0</span></div>
+                    <div class="room-sub"><span>玩家列表</span><span id="pl-count">0 / 0</span></div>
                     <div class="player-grid" id="player-list"></div>
 
                     <div id="action-panel">
