@@ -1276,7 +1276,7 @@ body.night-mode #room-view.game-card{background:var(--surface);border-color:var(
 #room-view .player-item.dead>span{text-decoration:none}
 #room-view .player-item.dead .p-name{text-decoration:line-through;text-decoration-thickness:1px}
 #room-view .player-item.dead .p-avatar::after{content:"出局";position:absolute;inset:0;display:grid;place-items:center;border-radius:11px;background:rgba(6,17,24,.64);color:#ffffff;font-size:9.5px;font-weight:600;line-height:1}
-#room-view .player-item.is-host .p-avatar::before{content:"房主";position:absolute;left:50%;bottom:0;z-index:2;transform:translate(-50%,50%);padding:3px 5px;border-radius:5px;background:var(--ui-accent);color:#1d1505;font-size:8px;font-weight:700;line-height:1;letter-spacing:.01em;white-space:nowrap;box-shadow:0 2px 5px rgba(0,0,0,.18)}
+#room-view .player-item.is-host .p-avatar::before{content:"房主";position:absolute;left:50%;bottom:0;z-index:2;transform:translate(-50%,50%);padding:3px 5px;border-radius:5px;background:var(--ui-accent);color:#ffffff;font-size:8px;font-weight:700;line-height:1;letter-spacing:.01em;white-space:nowrap;box-shadow:0 2px 5px rgba(0,0,0,.18)}
 #room-view .player-item.offline{border-style:dashed;background:transparent}
 #room-view .player-item.offline .p-name{color:var(--text-sub)}
 #phase-line{display:flex;align-items:center;gap:11px;margin:0;padding:0 14px;max-height:0;overflow:hidden;opacity:0;border:1px solid transparent;border-radius:13px;background:var(--surface-2);transition:max-height .25s ease,opacity .25s ease,margin .25s ease,padding .25s ease,border-color .25s ease}
