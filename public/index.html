@@ -193,7 +193,9 @@
                     </div>
                 </div>
                 <div class="header-btns">
-                    <button class="leave-btn ds-head-btn" id="ds-btn" style="display:none;" onclick="toggleDeepSeek()" title="Deepseek聊天">Deepseek聊天：关</button>
+                    <button class="leave-btn ds-head-btn" id="ds-btn" style="display:none;" onclick="toggleDeepSeek()" title="AI 聊天">AI 聊天：关</button>
+                    <button class="leave-btn" id="host-voice-btn" type="button" onclick="toggleHostVoice()">主持语音：开</button>
+                    <button class="leave-btn" onclick="openBugModal(currentRoomId)">问题反馈</button>
                     <button class="leave-btn" onclick="openGameLog()">对局记录</button>
                     <button class="leave-btn" onclick="leaveRoom()">离开房间</button>
                 </div>
@@ -223,6 +225,7 @@
                                 <span class="mp-val" id="max-players-val">6 人</span>
                                 <button type="button" class="mp-btn" onclick="stepMaxPlayers(1)">+</button>
                             </div>
+                            <div class="room-lineup" id="room-lineup"></div>
                         </div>
                     </div>
 
@@ -280,7 +283,7 @@
                         </div>
                         <div id="voice-tip" class="voice-tip" style="display:none;"></div>
                         <div class="chat-box" id="chat-box">
-                            <div class="chat-empty"><span class="chat-empty-mark" aria-hidden="true">✦</span><b>还没有人说话</b><small>先打个招呼，或等主持人开场</small></div>
+                            <div class="chat-empty"><span class="chat-empty-mark" aria-hidden="true">✦</span><b>还没有人说话</b><small>发送消息，等待玩家加入</small></div>
                         </div>
                         <div id="typing-hint" style="display:none;"></div>
                         <form class="chat-input-area" autocomplete="off" onsubmit="return false;">
@@ -306,6 +309,7 @@
                 <button class="leave-btn" onclick="backToLobby()">返回大厅</button>
             </div>
             <p class="view-desc">胜率与出场次数来自已完成的对局，点击玩家可查看名片</p>
+            <div class="score-tool-row"><span>赛季与成绩查询</span><button type="button" class="leave-btn" onclick="openBugModal(currentRoomId || sessionStorage.getItem('wolf_last_room') || '')">问题反馈</button></div>
             <ul class="rank-list" id="rank-list"></ul>
         </div>
 
@@ -319,6 +323,7 @@
             </div>
             <div class="season-hero" id="season-hero"></div>
             <div class="season-total" id="season-total"></div>
+            <div class="score-tool-row"><span>过往赛季总战绩</span><button type="button" class="leave-btn" onclick="openBugModal(currentRoomId || sessionStorage.getItem('wolf_last_room') || '')">问题反馈</button></div>
             <div class="season-list" id="season-list"></div>
             <div class="season-tip">每个30天为一个赛季，自服务器首次启动起计算</div>
         </div>
@@ -376,33 +381,59 @@
                     <button class="leave-btn" onclick="closeAdminPanel()">返回大厅</button>
                 </div>
             </div>
-            <div class="adm-toolbar">
-                <button class="adm-btn" onclick="loadAdminOverview()">刷新</button>
-                <button class="adm-btn" onclick="admBackup()">备份数据库</button>
-                <button class="adm-btn" onclick="document.getElementById('adm-update-panel').scrollIntoView({behavior:'smooth'});admCheckUpdate();">检查更新</button>
-                <button class="adm-btn" onclick="admLoadLogs()">查看日志</button>
-                <button class="adm-btn" onclick="admLoadDb()">数据库内容</button>
-                <button class="adm-btn" onclick="window.open('/status/?t='+encodeURIComponent(adminToken),'_blank')">状态页</button>
-                <button class="adm-btn danger" onclick="admShutdown('start')">停服公告</button>
-                <button class="adm-btn" id="adm-cancel-shutdown" onclick="admShutdown('cancel')" style="display:none;">取消停服</button>
-                <button class="adm-btn danger" onclick="admQuit()">优雅退出</button>
+            <div class="adm-cats" role="tablist" aria-label="后台功能分类">
+                <button type="button" class="adm-cat on" data-cat="overview" onclick="admSwitchCat('overview')">总览</button>
+                <button type="button" class="adm-cat" data-cat="moderation" onclick="admSwitchCat('moderation')">安全与反馈 <span class="adm-cat-badge" id="adm-mod-badge" style="display:none"></span></button>
+                <button type="button" class="adm-cat" data-cat="accounts" onclick="admSwitchCat('accounts')">账号管理</button>
+                <button type="button" class="adm-cat" data-cat="content" onclick="admSwitchCat('content')">运营内容</button>
+                <button type="button" class="adm-cat" data-cat="system" onclick="admSwitchCat('system')">系统与数据</button>
             </div>
-            <div class="adm-shutdown" id="adm-shutdown" style="display:none;"></div>
-            <div class="adm-grid">
-                <section class="adm-panel">
+            <div class="adm-cat-pane active" id="acat-overview">
+                <div class="adm-shutdown" id="adm-shutdown" style="display:none;"></div>
+                <div class="adm-pane-bar"><span class="adm-dim">只展示实时概况，详细处理请到对应分类</span><button class="adm-btn" onclick="loadAdminOverview()">刷新</button></div>
+                <div class="adm-grid">
+                    <section class="adm-panel">
                     <div class="adm-h">在线用户 <span id="adm-online-count"></span></div>
                     <div class="adm-body" id="adm-online"></div>
                 </section>
-                <section class="adm-panel">
+                    <section class="adm-panel">
                     <div class="adm-h">当前房间 <span id="adm-room-count"></span></div>
                     <div class="adm-body" id="adm-rooms"></div>
                 </section>
+                </div>
             </div>
-            <section class="adm-panel">
+            <div class="adm-cat-pane" id="acat-moderation">
+                <div class="adm-grid">
+                    <section class="adm-panel adm-panel-red">
+                        <div class="adm-h">封禁申诉 <span id="adm-appeal-count">[0]</span></div>
+                        <div class="adm-body" id="adm-appeals"></div>
+                    </section>
+                    <section class="adm-panel adm-panel-red">
+                        <div class="adm-h">问题反馈 <span id="adm-bug-count">[0]</span></div>
+                        <div class="adm-body" id="adm-bugs"></div>
+                    </section>
+                </div>
+                <section class="adm-panel">
                 <div class="adm-h">举报信息 <span id="adm-report-count"></span></div>
                 <div class="adm-body" id="adm-reports"></div>
             </section>
-            <section class="adm-panel" id="adm-card-panel">
+            </div>
+            <div class="adm-cat-pane" id="acat-accounts">
+                <section class="adm-panel">
+                    <div class="adm-h">账号管理 <span class="adm-lock" id="adm-db-lock">数据库编辑未解锁</span></div>
+                    <div class="adm-db-auth" id="adm-db-auth">
+                        <input type="password" id="adm-db-pwd" autocomplete="off" placeholder="输入管理员密码以解锁改密、封禁与删除">
+                        <button class="adm-btn" type="button" onclick="admDbAuth()">验证</button>
+                    </div>
+                    <div class="adm-pane-bar">
+                        <input type="text" id="adm-acc-search" class="adm-search" placeholder="搜索账号或昵称" oninput="renderAdminAccountsFiltered()">
+                        <button class="adm-btn" type="button" onclick="loadAdminOverview()">刷新</button>
+                    </div>
+                    <div class="adm-body" id="adm-accounts"></div>
+                </section>
+            </div>
+            <div class="adm-cat-pane" id="acat-content">
+                <section class="adm-panel" id="adm-card-panel">
                 <div class="adm-h">商城名片 <span id="adm-card-count"></span></div>
                 <p class="adm-card-tip">在页面上选图片、填名称和金币价格就能上架，不需要改文件名或写代码；玩家购买后可在商城或账号设置里穿戴</p>
                 <div class="adm-card-form">
@@ -418,43 +449,71 @@
                 </div>
                 <div class="adm-cards" id="adm-cards-list"></div>
             </section>
-            <section class="adm-panel" id="adm-log-panel" style="display:none;">
-                <div class="adm-h">运行日志 <button class="adm-mini" type="button" onclick="document.getElementById('adm-log-panel').style.display='none'">收起</button></div>
-                <div class="adm-log" id="adm-log-box"></div>
-            </section>
-            <section class="adm-panel" id="adm-db-panel" style="display:none;">
-                <div class="adm-h">数据库内容 <button class="adm-mini" type="button" onclick="document.getElementById('adm-db-panel').style.display='none'">收起</button></div>
-                <div class="adm-db" id="adm-db-box"></div>
-            </section>
-            <section class="adm-panel" id="adm-update-panel">
-                <div class="adm-h">检查更新 <span id="adm-update-state"></span></div>
-                <p class="adm-card-tip">网页上就能检查新版本并拉取更新，和终端里的检查更新、拉取更新是同一功能；拉取只做快进，不会覆盖你的本地修改；更新后需要重启服务才生效</p>
-                <div class="adm-update-info" id="adm-update-info"></div>
-                <div class="adm-update-actions">
-                    <button class="adm-btn" type="button" id="adm-update-check-btn" onclick="admCheckUpdate()">检查更新</button>
-                    <button class="adm-btn" type="button" id="adm-update-pull-btn" onclick="admPullUpdate()" disabled>拉取更新</button>
-                </div>
-            </section>
-            <section class="adm-panel">
-                <div class="adm-h">账号管理 <span class="adm-lock" id="adm-db-lock">数据库编辑未解锁</span></div>
-                <div class="adm-db-auth" id="adm-db-auth">
-                    <input type="password" id="adm-db-pwd" autocomplete="off" placeholder="输入管理员密码以解锁数据库编辑">
-                    <button class="adm-btn" type="button" onclick="admDbAuth()">验证</button>
-                </div>
-                <div class="adm-body" id="adm-accounts"></div>
-            </section>
-            <div class="adm-grid">
-                <section class="adm-panel">
+                <div class="adm-grid">
+                    <section class="adm-panel">
                     <div class="adm-h">DeepSeek API Key <span id="adm-ds-state"></span></div>
                     <div class="adm-inline">
                         <input type="text" id="adm-ds-key" autocomplete="off" placeholder="sk-..." >
                         <button class="adm-btn" type="button" onclick="admSaveDs()">保存</button>
                     </div>
                 </section>
-                <section class="adm-panel">
+                    <section class="adm-panel">
                     <div class="adm-h">公告文件 notice.txt</div>
                     <textarea id="adm-notice" rows="5" spellcheck="false"></textarea>
                     <button class="adm-btn" type="button" onclick="admSaveNotice()">保存公告</button>
+                </section>
+                </div>
+            </div>
+            <div class="adm-cat-pane" id="acat-system">
+                <div class="adm-panel">
+                    <div class="adm-h">数据与维护</div>
+                    <div class="adm-ops-wrap">
+                        <button class="adm-btn" onclick="admBackup()">备份数据库</button>
+                        <button class="adm-btn" onclick="admLoadLogs()">读取运行日志</button>
+                        <button class="adm-btn" onclick="admLoadDb()">查看数据库内容</button>
+                        <button class="adm-btn" onclick="window.open('/status/?t='+encodeURIComponent(adminToken),'_blank')">HTTP 状态页</button>
+                        <button class="adm-btn" onclick="loadGameLogsList()">刷新对局日志列表</button>
+                    </div>
+                </div>
+                <section class="adm-panel" id="adm-log-panel" style="display:none;">
+                <div class="adm-h">运行日志 <button class="adm-mini" type="button" onclick="document.getElementById('adm-log-panel').style.display='none'">收起</button></div>
+                <div class="adm-log" id="adm-log-box"></div>
+            </section>
+                <section class="adm-panel" id="adm-db-panel" style="display:none;">
+                <div class="adm-h">数据库内容 <button class="adm-mini" type="button" onclick="document.getElementById('adm-db-panel').style.display='none'">收起</button></div>
+                <div class="adm-db" id="adm-db-box"></div>
+            </section>
+                <section class="adm-panel">
+                    <div class="adm-h">对局日志（log/）</div>
+                    <div class="adm-inline">
+                        <select id="adm-game-file" class="adm-select" onchange="readSelectedGameLog()"></select>
+                        <button class="adm-btn" type="button" onclick="loadGameLogsList()">刷新列表</button>
+                    </div>
+                    <pre class="adm-game-log" id="adm-game-log-box">选择房间日志文件即可查看可读文本</pre>
+                </section>
+                <section class="adm-panel">
+                    <div class="adm-h">域名邮件发信（适配 Termux + Cloudflare） <span id="mc-state" class="adm-dim"></span></div>
+                    <div class="mc-hint">发件地址始终为 <b>noreply@你的域名</b>（读 <b>data/domian.txt</b>）。手机流量封 25 端口且 CF 代理下 MX 直发 SPF 对不上，推荐填 Resend API Key 走 443 HTTPS 发信。</div>
+                    <div class="mc-grid" style="grid-template-columns:1fr;margin-top:8px">
+                        <input type="text" id="mc-domain" placeholder="网站域名（写入 data/domian.txt），如 wolf.example.com" autocomplete="off">
+                        <input type="text" id="mc-from-local" placeholder="发件前缀（默认 noreply）" value="noreply" autocomplete="off">
+                        <input type="text" id="mc-from-name" placeholder="发件人名称（默认 狼人杀）" autocomplete="off">
+                        <input type="password" id="mc-api-key" placeholder="推荐：Resend API Key（re_xxx，已填则留空不改）" autocomplete="new-password">
+                    </div>
+                    <details class="mc-relay">
+                        <summary>备用：自有域名 SMTP 中继（465 SSL 或 587 STARTTLS，手机 4G/5G 一般能通）</summary>
+                        <div class="mc-grid" style="margin-top:8px">
+                            <input type="text" id="mc-host" placeholder="中继 SMTP 地址（如 smtp.resend.com）" autocomplete="off">
+                            <input type="number" id="mc-port" placeholder="中继端口（465 或 587）" value="465">
+                            <input type="text" id="mc-user" placeholder="中继账号（如 resend）" autocomplete="off">
+                            <input type="password" id="mc-pass" placeholder="中继密码/授权码（留空不改）" autocomplete="new-password">
+                            <select id="mc-secure"><option value="true">465 SSL 直连（secure=true）</option><option value="false">587 STARTTLS（secure=false）</option></select>
+                        </div>
+                    </details>
+                    <div class="adm-ops-wrap" style="margin-top:8px">
+                        <button class="adm-btn" type="button" onclick="saveMailConfig()">保存邮件设置</button>
+                    </div>
+                    <div class="adm-dim small" id="mc-usage" style="margin-top:6px"></div>
                 </section>
             </div>
         </div>
@@ -488,10 +547,18 @@
             <textarea id="pf-sign" name="signature" maxlength="60" rows="2"
                       placeholder="个性签名[最多60字，会显示在名片上]"></textarea>
             <div class="pf-card-box pf-sec-box">
-                <div class="pf-card-head"><span>密保问题</span><span class="pf-card-cur" id="pf-sec-state">忘记密码时使用</span></div>
-                <input type="text" id="pf-sec-q" name="sec_question" autocomplete="off" maxlength="60" placeholder="密保问题，例如：你第一只宠物的名字">
-                <input type="text" id="pf-sec-a" name="sec_answer" autocomplete="off" maxlength="80" placeholder="新密保答案[不修改就留空]">
-                <div class="pf-sec-hint">修改密保问题时要同时填写新的答案；忘记密码时要用它找回</div>
+                <div class="pf-card-head"><span>QQ 邮箱验证</span><span class="pf-card-cur" id="pf-qq-state">读取中…</span></div>
+                <input type="tel" id="pf-qq" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="QQ号（5-12位，邮箱自动为 QQ号@qq.com）">
+                <div class="pf-qq-row">
+                    <input type="text" id="pf-qq-code" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="8位邮箱验证码">
+                    <button type="button" class="btn plain pf-mini-btn" onclick="sendBindCode()">发送验证码</button>
+                </div>
+                <div class="pf-sec-hint">修改 QQ 才需要填验证码；绑定后可在忘记密码或异地登录时用邮箱验证码确认，验证码 30 分钟有效、5 分钟最多发一次</div>
+            </div>
+            <div class="pf-card-box pf-sec-box">
+                <div class="pf-card-head"><span>异常登录邮箱验证</span><span class="pf-card-cur" id="pf-skip-state">读取中…</span></div>
+                <div class="pf-sec-hint">当 IP 网段或设备指纹差异较大时，会发 8 位邮箱验证码确认。开启下方选项后可在前 5 次自动跳过验证（用完即止）。</div>
+                <button type="button" class="btn plain" id="pf-skip-btn" onclick="toggleSkipLogin()">切换自动跳过</button>
             </div>
             <div class="pf-section-title">修改密码（不改就留空）</div>
             <input type="password" id="pf-old" name="current-password" autocomplete="current-password" placeholder="当前密码[必填]">
@@ -601,7 +668,8 @@
             <div class="settle-track"><i id="settle-fill"></i></div>
             <div class="settle-note" id="settle-note">正在结算…</div>
             <div class="settle-acts">
-                <button class="btn plain" type="button" id="settle-log">对局日志</button>
+                <button class="btn plain" type="button" id="settle-log">查看对局日志</button>
+                <button class="btn plain" type="button" onclick="openBugModal(currentRoomId)">问题反馈</button>
                 <button class="btn" type="button" id="settle-hall">回大厅</button>
             </div>
             <button class="settle-stay" type="button" id="settle-stay">留在房间</button>
@@ -627,57 +695,112 @@
     </div>
 
     <div id="auth-modal">
-        <div class="auth-card">
+        <div class="auth-card auth-clean">
             <button class="close-btn" type="button" onclick="closeAuth()" aria-label="关闭登录">×</button>
-            <div class="auth-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-moon"/></svg></div>
             <div class="auth-kicker" id="auth-kicker">多人对局</div>
-            <h2 id="auth-title">登录</h2>
-            <p class="auth-sub" id="auth-subtitle">输入账号与密码入席</p>
+            <h2 id="auth-title">登录 / 注册</h2>
+            <p class="auth-sub" id="auth-subtitle">账号已存在直接登录，不存在则自动创建</p>
             <div id="msg-box" class="msg"></div>
             <div id="login-form">
-                <input type="text" id="l-user" name="username" autocomplete="username" enterkeyhint="next" placeholder="请输入账号">
-                <input type="password" id="l-pwd" name="password" autocomplete="current-password" enterkeyhint="go"
-                       onkeydown="if(event.key==='Enter'){event.preventDefault();login();}" placeholder="请输入密码">
-                <button class="btn" type="button" id="login-submit" onclick="login()">登录</button>
-                <button class="link link-btn" type="button" onclick="openForgot()"><span>忘记密码？</span><b>用密保找回</b></button>
-                <button class="link link-btn" type="button" onclick="toggleAuth('reg')"><span>没有账号？</span><b>去注册</b></button>
-            </div>
-            <div id="reg-form" style="display:none;">
-                <input type="text" id="r-user" name="username" autocomplete="username" placeholder="设置账号[2-20位]" maxlength="20">
-                <input type="text" id="r-nick" name="nickname" autocomplete="nickname" data-lpignore="true"
-                       placeholder="设置昵称[对外显示]" maxlength="12">
-                <input type="password" id="r-pwd" name="new_password" autocomplete="new-password" enterkeyhint="go"
-                       onkeydown="if(event.key==='Enter'){event.preventDefault();register();}" placeholder="设置密码[至少6位]" maxlength="64">
-                <input type="text" id="r-sec-q" name="sec_question" autocomplete="off" maxlength="60" placeholder="密保问题[例如：你第一只宠物的名字]">
-                <input type="text" id="r-sec-a" name="sec_answer" autocomplete="off" maxlength="80" placeholder="密保答案[忘记密码时用来找回]">
-                <button class="btn" type="button" id="reg-submit" onclick="register()">注册</button>
-                <button class="link link-btn" type="button" onclick="toggleAuth('login')"><span>已有账号？</span><b>去登录</b></button>
+                <div id="auth-main-fields">
+                    <input type="text" id="l-user" name="username" autocomplete="username" enterkeyhint="next" placeholder="账号（2-20位，已存在即登录）" maxlength="20">
+                    <input type="password" id="l-pwd" name="password" autocomplete="current-password" enterkeyhint="go"
+                           onkeydown="if(event.key==='Enter'){event.preventDefault();login();}" placeholder="密码（新账号需 6-64 位）" maxlength="64">
+                    <div class="auth-link-row"><button type="button" class="forgot-link" onclick="openForgot()">忘记密码</button></div>
+                    <div class="slider-widget" id="lg-slider-widget">
+                    <div class="slider-track" id="lg-slider-track">
+                        <div class="slider-art" id="lg-slider-art"></div>
+                        <div class="slider-piece" id="lg-slider-piece"><svg viewBox="-1 -6 30 34" preserveAspectRatio="none"><path d="M0 0 H9 C9 -5 19 -5 19 0 H28 V22 H19 C19 27 9 27 9 22 H0 Z"/></svg></div>
+                    </div>
+                    <div class="slider-bar" id="lg-slider-bar">
+                        <div class="slider-fill" id="lg-slider-fill"></div>
+                        <div class="slider-handle" id="lg-slider-handle">»</div>
+                        <span class="slider-tip" id="lg-slider-tip">按住滑块，拖到缺口位置</span>
+                    </div>
+                    <div class="slider-foot"><span id="lg-slider-state">未完成验证</span><button type="button" class="slider-refresh" onclick="loadSlider('lg')">换一张</button></div>
+                </div>
+                    <button class="btn" type="button" id="login-submit" onclick="login()">进入对局</button>
+                </div>
+                <div id="auth-email-step" style="display:none;">
+                    <p class="auth-code-tip" id="auth-code-tip">请输入 QQ 邮箱收到的 8 位验证码</p>
+                    <input type="text" id="login-email-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="8位验证码（30分钟内有效）">
+                    <button class="btn" type="button" id="login-code-submit" onclick="submitLoginEmailCode()">验证并登录</button>
+                    <div class="auth-two-links">
+                        <button type="button" class="forgot-link" onclick="resendLoginEmailCode()">重新发送</button>
+                        <button type="button" class="forgot-link" onclick="cancelEmailStep()">返回登录</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
     <div id="forgot-modal">
-        <div class="auth-card">
+        <div class="auth-card auth-clean">
             <button class="close-btn" type="button" onclick="closeForgot()" aria-label="关闭找回密码">×</button>
             <div class="auth-kicker">找回密码</div>
-            <h2>用密保找回</h2>
-            <p class="auth-sub">输入账号并回答注册时设置的密保问题，就能设置新密码</p>
+            <h2>邮箱验证码找回</h2>
+            <p class="auth-sub">密保问题已取消，改由绑定的 QQ 邮箱接收 8 位验证码</p>
             <div id="forgot-msg" class="msg"></div>
             <div id="forgot-step1">
-                <input type="text" id="forgot-user" name="forgot_user" autocomplete="username" maxlength="20" placeholder="请输入账号"
-                       onkeydown="if(event.key==='Enter'){event.preventDefault();forgotNext();}">
-                <button class="btn" type="button" onclick="forgotNext()">下一步</button>
-                <button class="link link-btn" type="button" onclick="closeForgot()">返回登录</button>
+                <input type="text" id="forgot-user" name="forgot_user" autocomplete="username" maxlength="20" placeholder="账号">
+                <input type="tel" id="forgot-qq" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="绑定的 QQ号（未绑定过可填新 QQ）">
+                <div class="slider-widget" id="fg-slider-widget">
+                    <div class="slider-track" id="fg-slider-track">
+                        <div class="slider-art" id="fg-slider-art"></div>
+                        <div class="slider-piece" id="fg-slider-piece"><svg viewBox="-1 -6 30 34" preserveAspectRatio="none"><path d="M0 0 H9 C9 -5 19 -5 19 0 H28 V22 H19 C19 27 9 27 9 22 H0 Z"/></svg></div>
+                    </div>
+                    <div class="slider-bar" id="fg-slider-bar">
+                        <div class="slider-fill" id="fg-slider-fill"></div>
+                        <div class="slider-handle" id="fg-slider-handle">»</div>
+                        <span class="slider-tip" id="fg-slider-tip">按住滑块，拖到缺口位置</span>
+                    </div>
+                    <div class="slider-foot"><span id="fg-slider-state">未完成验证</span><button type="button" class="slider-refresh" onclick="loadSlider('fg')">换一张</button></div>
+                </div>
+                <button class="btn" type="button" onclick="forgotNext()">发送 8 位验证码</button>
+                <div class="auth-two-links"><button type="button" class="forgot-link" onclick="closeForgot()">返回登录</button></div>
             </div>
             <div id="forgot-step2" style="display:none;">
-                <div class="forgot-question" id="forgot-question"></div>
-                <input type="text" id="forgot-answer" name="forgot_answer" autocomplete="off" maxlength="80" placeholder="密保答案">
-                <input type="password" id="forgot-pwd" name="forgot_new_password" autocomplete="new-password" maxlength="64" placeholder="设置新密码[至少6位]">
-                <input type="password" id="forgot-pwd2" name="forgot_new_password2" autocomplete="new-password" maxlength="64" placeholder="再输一次新密码"
+                <p class="auth-code-tip" id="forgot-target"></p>
+                <input type="text" id="forgot-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="邮件里的 8 位验证码（30 分钟内有效）">
+                <input type="password" id="forgot-pwd" name="forgot_new_password" autocomplete="new-password" maxlength="64" placeholder="新密码（6-64 位）"
                        onkeydown="if(event.key==='Enter'){event.preventDefault();forgotReset();}">
                 <button class="btn" type="button" onclick="forgotReset()">重置密码</button>
-                <button class="link link-btn" type="button" onclick="forgotBack()">换个账号</button>
+                <div class="auth-two-links">
+                    <button type="button" class="forgot-link" onclick="forgotNext()">重新发送</button>
+                    <button type="button" class="forgot-link" onclick="forgotBack()">换个账号</button>
+                </div>
             </div>
+        </div>
+    </div>
+
+    <div id="ban-banner" style="display:none;" role="alert">
+        <div class="ban-banner-main">已封禁</div>
+        <div class="ban-banner-sub" id="ban-banner-sub">账号处于封禁状态</div>
+        <button type="button" class="ban-appeal-btn" onclick="openAppealModal()">我要申诉</button>
+    </div>
+
+    <div id="appeal-modal" class="sub-modal" style="display:none;">
+        <div class="auth-card auth-clean">
+            <button class="close-btn" type="button" onclick="closeAppealModal()">×</button>
+            <div class="auth-kicker">封禁申诉</div>
+            <h2>申请解除封禁</h2>
+            <p class="auth-sub" id="appeal-sub">提交后管理员会在终端和后台同时看到</p>
+            <div id="appeal-msg" class="msg"></div>
+            <textarea id="appeal-reason" rows="4" maxlength="300" placeholder="请说明情况或申诉理由（至少 4 个字）"></textarea>
+            <button class="btn" type="button" onclick="submitAppeal()">提交申诉</button>
+            <div class="appeal-history" id="appeal-history"></div>
+        </div>
+    </div>
+
+    <div id="bug-modal" class="sub-modal" style="display:none;">
+        <div class="auth-card auth-clean">
+            <button class="close-btn" type="button" onclick="closeBugModal()">×</button>
+            <div class="auth-kicker">问题反馈</div>
+            <h2>反馈对局问题</h2>
+            <p class="auth-sub" id="bug-room-tip">将自动附带该房间的完整对局日志上传到服务器 buglog/</p>
+            <div id="bug-msg" class="msg"></div>
+            <textarea id="bug-desc" rows="4" maxlength="500" placeholder="请简要描述遇到的问题（4-500 字）"></textarea>
+            <button class="btn" type="button" onclick="submitBugReport()">提交并上传日志</button>
         </div>
     </div>
 

@@ -1,5 +1,5 @@
 /* =====================================================================
-   public/app.js · 月下对局前端交互
+   public/app.js · 多人对局前端交互
    无构建步骤，由 wolf.js 直接以 /app.js 提供，版本号跟随页面注入
    读代码建议从 window.onload（文件底部）开始，再按下面的分段查找：
      01 房主阶段提示与操作区   02 身份徽章、语音       03 弹层、登录注册、账号设置
@@ -41,7 +41,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         fitArt();
         window.addEventListener('resize', fitArt);
     })();
-    const VERSION = '202612251745';
+    const VERSION = '202612312310';
     window.__VERSION__ = VERSION;
 
 /* ── 01 房主阶段提示与操作区 ── */
@@ -466,7 +466,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             hidePanelNow();
             input.disabled = false;
             input.placeholder = currentPhase === 'waiting'
-                ? '可先聊两句'
+                ? '输入消息'
                 : '输入讨论内容';
         }
     }
@@ -935,13 +935,6 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             btn.scrollIntoView({ block: 'center', behavior: 'smooth' });
         }
     }
-    function openAuth() {
-        resetAuthBtn();
-        toggleAuth('login');
-        $('auth-modal').style.display = 'flex';
-        const ae = document.activeElement;
-        if (ae && ae.blur) ae.blur();
-    }
     let uiDialogCb = null;
     function uiDialogClose(ok) {
         const d = $('ui-dialog');
@@ -1066,102 +1059,9 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         box.style.display = 'block';
         if (!isErr) setTimeout(function () { if (box.innerText === text) box.style.display = 'none'; }, 3500);
     }
-    function openForgot() {
-        const src = $('l-user') ? $('l-user').value.trim() : '';
-        closeAuth();
-        forgotUser = '';
-        $('forgot-user').value = src;
-        $('forgot-answer').value = '';
-        $('forgot-pwd').value = '';
-        $('forgot-pwd2').value = '';
-        $('forgot-step1').style.display = 'block';
-        $('forgot-step2').style.display = 'none';
-        $('forgot-question').innerText = '';
-        $('forgot-msg').style.display = 'none';
-        $('forgot-modal').style.display = 'flex';
-        setTimeout(function () { const u = $('forgot-user'); if (u) u.focus(); }, 30);
-    }
     function closeForgot() {
         const modal = $('forgot-modal');
         if (modal) modal.style.display = 'none';
-    }
-    function forgotBack() {
-        $('forgot-step1').style.display = 'block';
-        $('forgot-step2').style.display = 'none';
-        $('forgot-msg').style.display = 'none';
-        $('forgot-answer').value = '';
-        if (forgotUser) $('forgot-user').value = forgotUser;
-    }
-    async function forgotNext() {
-        const u = $('forgot-user').value.trim();
-        if (!u) return forgotMsg('请输入账号', true);
-        let d;
-        try { d = await postJson('/api/forgot/question', { user: u }); }
-        catch (e) { return forgotMsg('连不上服务器，请刷新后重试', true); }
-        if (!d || !d.ok) return forgotMsg((d && d.msg) || '读取失败', true);
-        forgotUser = u;
-        $('forgot-question').innerText = d.question || '';
-        $('forgot-step1').style.display = 'none';
-        $('forgot-step2').style.display = 'block';
-        $('forgot-msg').style.display = 'none';
-        $('forgot-answer').value = '';
-        $('forgot-pwd').value = '';
-        $('forgot-pwd2').value = '';
-        setTimeout(function () { $('forgot-answer').focus(); }, 30);
-    }
-    async function forgotReset() {
-        const answer = $('forgot-answer').value.trim();
-        const np = $('forgot-pwd').value;
-        const np2 = $('forgot-pwd2').value;
-        if (!answer) return forgotMsg('请填写密保答案', true);
-        if (np.length < 6 || np.length > 64) return forgotMsg('新密码需要 6-64 位', true);
-        if (np !== np2) return forgotMsg('两次输入的新密码不一样', true);
-        let d;
-        try { d = await postJson('/api/forgot/reset', { user: forgotUser, answer: answer, newPwd: np }); }
-        catch (e) { return forgotMsg('连不上服务器，请刷新后重试', true); }
-        if (!d || !d.ok) return forgotMsg((d && d.msg) || '重置失败', true);
-        forgotMsg(d.msg || '密码已重置，请用新密码登录', false);
-        const name = forgotUser;
-        setTimeout(function () {
-            closeForgot();
-            openAuth();
-            if ($('l-user')) $('l-user').value = name;
-            if ($('l-pwd')) { $('l-pwd').value = ''; $('l-pwd').focus(); }
-        }, 800);
-    }
-
-    function openProfile() {
-        const av = $('pf-avatar');
-        av.src = avatarPlaceholder(currentNickname || currentUser);
-        if (currentUser) {
-            getJson('/api/card?user=' + encodeURIComponent(currentUser))
-                .then(function (d) {
-                    if (d && d.ok && d.card.avatar) av.src = d.card.avatar;
-                    if (d && d.ok) {
-                        $('pf-sign').value = d.card.signature || '';
-                        const c = d.card;
-                        $('pf-sec-q').value = c.secQuestion || '';
-                        $('pf-sec-state').innerText = c.hasSecurity ? '已设置，忘记密码时使用' : '还未设置';
-                        $('pf-stats').innerHTML =
-                            '<span class="st">Lv.' + c.level + '</span>'
-                            + '<span class="st">' + escHtml(c.rank) + '</span>'
-                            + '<span class="st">' + coinIcon() + '<b>' + (c.gold || 0) + '</b></span>'
-                            + '<span class="st">' + (c.wins || 0) + ' 胜 / ' + (c.total || 0) + ' 场</span>'
-                            + '<span class="st">时长 ' + fmtPlayTime(c.playSeconds) + '</span>'
-                            + (c.title ? '<span class="st">' + escHtml(c.title) + '</span>' : '');
-                    }
-                }).catch(function () {});
-        }
-        $('pf-nick').value = currentNickname || currentUser;
-        $('pf-sign').value = '';
-        $('pf-sec-q').value = '';
-        $('pf-sec-a').value = '';
-        $('pf-sec-state').innerText = '读取中…';
-        $('pf-old').value = '';
-        $('pf-new').value = '';
-        $('pf-msg').style.display = 'none';
-        refreshProfileCards();
-        $('profile-modal').style.display = 'flex';
     }
     function closeProfile() {
         $('profile-modal').style.display = 'none';
@@ -1172,42 +1072,6 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         box.className = 'msg ' + (isErr ? 'err' : 'ok');
         box.style.display = 'block';
     }
-    async function saveProfile() {
-        const nick = $('pf-nick').value.trim();
-        const sign = $('pf-sign').value.trim();
-        const oldPwd = $('pf-old').value;
-        const newPwd = $('pf-new').value;
-        const secQ = $('pf-sec-q').value.trim();
-        const secA = $('pf-sec-a').value.trim();
-        if (!nick) return pfMsg('昵称不能为空', true);
-        if (!oldPwd) return pfMsg('请输入当前密码', true);
-        if (secA && !secQ) return pfMsg('请填写密保问题', true);
-        let data;
-        try {
-            data = await postJson('/api/profile',
-                { user: currentUser, oldPwd: oldPwd, nickname: nick, newPwd: newPwd, signature: sign, secQuestion: secQ, secAnswer: secA });
-        } catch (e) {
-            console.error('保存失败', e);
-            return pfMsg('连不上服务器[网络或隧道异常]，请刷新后重试', true);
-        }
-        if (!data.ok) return pfMsg(data.msg, true);
-
-        currentNickname = data.nickname;
-        sessionStorage.setItem('wolf_nick', currentNickname);
-        $('cur-user').innerText = currentNickname;
-        socket.emit('identify', { token: userToken, nickname: currentNickname });
-        if (currentRoomId) {
-            socket.emit('setNickname', { roomId: currentRoomId, user: currentUser, nickname: currentNickname });
-        }
-        $('pf-sec-a').value = '';
-        $('pf-sec-state').innerText = data.hasSecurity ? '已设置，忘记密码时使用' : '还未设置';
-        const changed = [];
-        if (newPwd) changed.push('密码已更新');
-        if (secA) changed.push('密保答案已更新');
-        pfMsg(changed.length ? ('已保存，' + changed.join('，')) : '已保存', false);
-        setTimeout(closeProfile, 1200);
-    }
-
     let __lastAuthTap = 0;
     function authTapOnce() {
         const now = Date.now();
@@ -1264,19 +1128,6 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         }, { passive: true });
     })();
 
-    function toggleAuth(type) {
-        const isReg = type === 'reg';
-        $('login-form').style.display = isReg ? 'none' : 'block';
-        $('reg-form').style.display = isReg ? 'block' : 'none';
-        const title = $('auth-title');
-        if (title) title.innerText = isReg ? '注册' : '登录';
-        const sub = $('auth-subtitle');
-        if (sub) sub.innerText = isReg ? '取一个昵称，加入月下对局' : '输入账号与密码入席';
-        const kicker = $('auth-kicker');
-        if (kicker) kicker.innerText = '月下对局';
-        const modal = $('auth-modal');
-        if (modal) modal.dataset.mode = isReg ? 'reg' : 'login';
-    }
     async function postJson(url, body) {
         if (userToken && body && typeof body === 'object' && !body.token) body.token = userToken;
         const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
@@ -1328,74 +1179,6 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         box.className = 'msg ' + (isErr ? 'err' : 'ok');
         box.style.display = 'block';
         setTimeout(function () { box.style.display = 'none'; }, 3000);
-    }
-    async function register() {
-        if (!authTapOnce()) return;
-        const u = $('r-user').value.trim();
-        const n = $('r-nick').value.trim();
-        const p = $('r-pwd').value;
-        const sq = $('r-sec-q').value.trim();
-        const sa = $('r-sec-a').value.trim();
-        if (!u || !p) return showMsg('请填写完整', true);
-        if (!n) return showMsg('请设置昵称', true);
-        if (!sq) return showMsg('请设置密保问题', true);
-        if (!sa) return showMsg('请填写密保答案', true);
-        let data;
-        try {
-            data = await postJson('/api/register', { user: u, pwd: p, nickname: n, secQuestion: sq, secAnswer: sa });
-        } catch (e) {
-            console.error('注册失败', e);
-            return showMsg('连不上服务器[网络或隧道异常]，请刷新后重试', true);
-        }
-        showMsg(data.msg, !data.ok);
-        if (data.ok) {
-            $('r-sec-a').value = '';
-            toggleAuth('login');
-        }
-    }
-    async function login() {
-        if (!authTapOnce()) return;
-        const u = $('l-user').value.trim();
-        const p = $('l-pwd').value;
-        if (!u || !p) return showMsg('请填写完整', true);
-        const btn = $('login-submit');
-        if (btn) { btn.disabled = true; btn.innerText = '登录中…'; }
-        showMsg('登录中…', false);
-        keepSubmitVisible();
-        let data = null;
-        try {
-            data = await authRequest('/api/login', { user: u, pwd: p });
-        } catch (e) {
-            console.error('登录失败', e);
-            const raw = (e && e.message) || '';
-            const friendly = /Failed to fetch|NetworkError|abort|timed?out/i.test(raw)
-                ? '连不上服务器[网络或隧道异常]，请刷新后重试'
-                : ('登录异常：' + (raw || '未知错误'));
-            return showMsg(friendly, true);
-        } finally {
-            if (btn) { btn.disabled = false; btn.innerText = '登录'; }
-        }
-        if (!data) return showMsg('服务器无响应，请刷新后重试', true);
-        if (data.ok) {
-            currentUser = data.username || u;
-            currentNickname = data.nickname || currentUser;
-            sessionStorage.setItem('wolf_user', currentUser);
-            sessionStorage.setItem('wolf_nick', currentNickname);
-            sessionStorage.setItem('wolf_admin', data.isAdmin ? '1' : '0');
-            if (data.token) {
-                userToken = data.token;
-                localStorage.setItem('wolf_token', userToken);
-            }
-            if (data.adminToken) {
-                adminToken = data.adminToken;
-                sessionStorage.setItem('wolf_admin_token', adminToken);
-            }
-            showAdminEntry(!!data.isAdmin);
-            enterLobby();
-            showUpdateNotice();
-        } else {
-            showMsg(data.msg, true);
-        }
     }
     function logout() {
         sessionStorage.removeItem('wolf_user');
@@ -1688,22 +1471,6 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         }
     }
 
-    function openAdminPanel() {
-        if (!adminToken) return admToast('管理状态已失效，请退出后重新登录');
-        hideMainViews('admin-view');
-        $('admin-view').style.display = 'block';
-        loadAdminOverview();
-        admLoadNotice();
-        loadAdminCards();
-        admUpdateRender({ status: 'idle', currentVersion: VERSION });
-        admCheckUpdate();
-        if (admPollTimer) clearInterval(admPollTimer);
-        admPollTimer = setInterval(function () {
-            const v = $('admin-view');
-            if (v && v.style.display !== 'none') loadAdminOverview(true);
-        }, 4000);
-    }
-
     function closeAdminPanel() {
         if (admPollTimer) { clearInterval(admPollTimer); admPollTimer = null; }
         backToLobby();
@@ -1822,192 +1589,6 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         }
         admToast(d.msg || (d.ok ? '已完成' : '操作失败'));
         if (d.ok) loadAdminOverview(true);
-    }
-
-    function renderAdminAccounts(list) {
-        const box = $('adm-accounts');
-        admLockUi();
-        if (!list.length) { box.innerHTML = '<div class="adm-empty">还没有账号</div>'; return; }
-        box.innerHTML = '';
-        list.forEach(function (a) {
-            const row = ce('div');
-            row.className = 'adm-acc';
-
-            const head = ce('div');
-            head.className = 'adm-acc-head';
-            const name = ce('span');
-            name.className = 'adm-acc-name';
-            name.innerText = a.nickname;
-            head.appendChild(name);
-            const user = ce('span');
-            user.className = 'adm-tag';
-            user.innerText = a.username;
-            head.appendChild(user);
-            if (a.isAdmin) { const t = ce('span'); t.className = 'adm-tag'; t.innerText = '管理员'; head.appendChild(t); }
-            if (a.banned) { const t = ce('span'); t.className = 'adm-tag bad'; t.innerText = '已封禁'; head.appendChild(t); }
-            const stat = ce('span');
-            stat.className = 'adm-acc-stat';
-            stat.innerHTML = 'Lv.' + a.level + '  ' + escHtml(a.rank) + '  ' + (a.wins || 0) + ' 胜 / ' + (a.total || 0) + ' 场  ' + coinIcon() + '<b>' + (a.gold || 0) + '</b>  ' + fmtPlayTime(a.playSeconds) + (a.title ? '  ' + escHtml(a.title) : '');
-            head.appendChild(stat);
-            row.appendChild(head);
-
-            const ops = ce('div');
-            ops.className = 'adm-ops';
-            const editBtn = ce('button');
-            editBtn.className = 'adm-btn';
-            editBtn.innerText = '改资料';
-            const banBtn = ce('button');
-            banBtn.className = 'adm-btn' + (a.banned ? '' : ' danger');
-            banBtn.innerText = a.banned ? '解除封禁' : '永久封禁';
-            if (a.isAdmin && !a.banned) { banBtn.disabled = true; banBtn.innerText = '不可封禁'; }
-            const delBtn = ce('button');
-            delBtn.className = 'adm-btn danger';
-            delBtn.innerText = a.isAdmin ? '不可删除' : '删除';
-            if (a.isAdmin) delBtn.disabled = true;
-            ops.appendChild(editBtn);
-            ops.appendChild(banBtn);
-            ops.appendChild(delBtn);
-            row.appendChild(ops);
-
-            const edit = ce('div');
-            edit.className = 'adm-edit';
-
-            edit.appendChild(admLabel('昵称'));
-            const nickIn = ce('input');
-            nickIn.type = 'text';
-            nickIn.maxLength = 12;
-            nickIn.placeholder = '对外显示的昵称';
-            nickIn.value = a.nickname;
-            edit.appendChild(nickIn);
-
-            edit.appendChild(admLabel('个性签名'));
-            const sigIn = ce('input');
-            sigIn.type = 'text';
-            sigIn.maxLength = 60;
-            sigIn.placeholder = '可留空';
-            sigIn.value = a.signature || '';
-            edit.appendChild(sigIn);
-
-            const two = ce('div');
-            two.className = 'adm-edit-2';
-            const winWrap = ce('div');
-            winWrap.appendChild(admLabel('获胜场次'));
-            const winIn = ce('input');
-            winIn.type = 'number'; winIn.min = '0'; winIn.placeholder = '0'; winIn.value = String(a.wins || 0);
-            winWrap.appendChild(winIn);
-            const totWrap = ce('div');
-            totWrap.appendChild(admLabel('总场次'));
-            const totIn = ce('input');
-            totIn.type = 'number'; totIn.min = '0'; totIn.placeholder = '0'; totIn.value = String(a.total || 0);
-            totWrap.appendChild(totIn);
-            two.appendChild(winWrap); two.appendChild(totWrap);
-            edit.appendChild(two);
-
-            const two2 = ce('div');
-            two2.className = 'adm-edit-2';
-            const expWrap = ce('div');
-            expWrap.appendChild(admLabel('经验'));
-            const expIn = ce('input');
-            expIn.type = 'number'; expIn.min = '0'; expIn.value = String(a.exp || 0);
-            expWrap.appendChild(expIn);
-            const goldWrap = ce('div');
-            goldWrap.appendChild(admLabel('金币'));
-            const goldIn = ce('input');
-            goldIn.type = 'number'; goldIn.min = '0'; goldIn.value = String(a.gold || 0);
-            goldWrap.appendChild(goldIn);
-            two2.appendChild(expWrap); two2.appendChild(goldWrap);
-            edit.appendChild(two2);
-
-            const two3 = ce('div');
-            two3.className = 'adm-edit-2';
-            const secWrap = ce('div');
-            secWrap.appendChild(admLabel('对局时长（秒）'));
-            const playIn = ce('input');
-            playIn.type = 'number'; playIn.min = '0'; playIn.value = String(a.playSeconds || 0);
-            secWrap.appendChild(playIn);
-            two3.appendChild(secWrap);
-            edit.appendChild(two3);
-
-            const saveBtn = ce('button');
-            saveBtn.className = 'adm-btn';
-            saveBtn.innerText = '保存资料';
-            saveBtn.onclick = function () {
-                admAction('save', a.id, {
-                    nickname: nickIn.value.trim(), wins: winIn.value, total: totIn.value,
-                    exp: expIn.value, gold: goldIn.value, playSeconds: playIn.value, signature: sigIn.value
-                });
-            };
-            edit.appendChild(saveBtn);
-
-            edit.appendChild(admLabel('密保问题（需解锁数据库编辑）'));
-            const secQIn = ce('input');
-            secQIn.type = 'text';
-            secQIn.maxLength = 60;
-            secQIn.placeholder = '密保问题[不设置就无法用密保找回]';
-            secQIn.value = a.secQuestion || '';
-            edit.appendChild(secQIn);
-            const secRow = ce('div');
-            secRow.className = 'adm-inline';
-            const secAIn = ce('input');
-            secAIn.type = 'text';
-            secAIn.maxLength = 80;
-            secAIn.autocomplete = 'off';
-            secAIn.placeholder = a.hasSecurity ? '新密保答案[必填]' : '设置密保答案';
-            const secBtn = ce('button');
-            secBtn.className = 'adm-btn';
-            secBtn.innerText = '保存密保';
-            secBtn.onclick = function () {
-                const sq = secQIn.value.trim();
-                const sa = secAIn.value.trim();
-                if (!sq) return admToast('请填写密保问题');
-                if (!sa) return admToast('请填写新的密保答案');
-                uiConfirm('修改 [' + a.username + '] 的密保问题？', function () {
-                    admDbAction('security', a.id, { secQuestion: sq, secAnswer: sa });
-                });
-            };
-            secRow.appendChild(secAIn); secRow.appendChild(secBtn);
-            edit.appendChild(secRow);
-
-            edit.appendChild(admLabel('修改密码（需解锁数据库编辑）'));
-            const pwdRow = ce('div');
-            pwdRow.className = 'adm-inline';
-            const pwdIn = ce('input');
-            pwdIn.type = 'text'; pwdIn.maxLength = 32; pwdIn.autocomplete = 'off'; pwdIn.placeholder = '输入新密码[4-32 位]';
-            const pwdBtn = ce('button');
-            pwdBtn.className = 'adm-btn';
-            pwdBtn.innerText = '修改密码';
-            pwdBtn.onclick = function () {
-                const v = pwdIn.value.trim();
-                if (v.length < 4) return admToast('密码至少 4 位');
-                uiConfirm('把 [' + a.username + '] 的密码改成 ' + v + ' ？', function () {
-                    admDbAction('password', a.id, { password: v });
-                });
-            };
-            pwdRow.appendChild(pwdIn); pwdRow.appendChild(pwdBtn);
-            edit.appendChild(pwdRow);
-
-            row.appendChild(edit);
-
-            editBtn.onclick = function () {
-                const open = edit.style.display !== 'block';
-                edit.style.display = open ? 'block' : 'none';
-                editBtn.innerText = open ? '收起' : '改资料';
-            };
-            banBtn.onclick = function () {
-                if (a.isAdmin && !a.banned) return;
-                if (a.banned) {
-                    uiConfirm('解除 [' + a.username + '] 的封禁？', function () { admDbAction('unban', a.id); });
-                } else {
-                    uiConfirm('永久封禁 [' + a.username + '] ？该账号将无法登录', function () { admDbAction('ban', a.id); });
-                }
-            };
-            delBtn.onclick = function () {
-                if (a.isAdmin) return;
-                uiConfirm('确定删除账号 [' + a.username + '] ？此操作不可恢复', function () { admDbAction('delete', a.id); });
-            };
-
-            box.appendChild(row);
-        });
     }
 
     const ADM_STATE_NAME = {
@@ -2359,14 +1940,14 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         return lines;
     }
     const ROLE_STYLE = {
-        '狼人': { bg: '#3d191c', fg: '#f5ead9', accent: '#e7a45c' },
-        '狼王': { bg: '#2f1418', fg: '#f5ead9', accent: '#f2c15d' },
-        '预言家': { bg: '#0f2f3a', fg: '#f5ead9', accent: '#edd08a' },
-        '女巫': { bg: '#163328', fg: '#f5ead9', accent: '#a9dfbe' },
-        '猎人': { bg: '#362719', fg: '#f5ead9', accent: '#efb06b' },
-        '守卫': { bg: '#142c42', fg: '#f5ead9', accent: '#9dc9f2' },
-        '白痴': { bg: '#302540', fg: '#f5ead9', accent: '#d5b5ee' },
-        '平民': { bg: '#243239', fg: '#f5ead9', accent: '#cfc4ac' }
+        '狼人': { bg: '#3d191c', fg: '#e9f2fb', accent: '#e7a45c' },
+        '狼王': { bg: '#2f1418', fg: '#e9f2fb', accent: '#f2c15d' },
+        '预言家': { bg: '#0f2f3a', fg: '#e9f2fb', accent: '#edd08a' },
+        '女巫': { bg: '#163328', fg: '#e9f2fb', accent: '#a9dfbe' },
+        '猎人': { bg: '#362719', fg: '#e9f2fb', accent: '#efb06b' },
+        '守卫': { bg: '#142c42', fg: '#e9f2fb', accent: '#9dc9f2' },
+        '白痴': { bg: '#302540', fg: '#e9f2fb', accent: '#d5b5ee' },
+        '平民': { bg: '#243239', fg: '#e9f2fb', accent: '#cfc4ac' }
     };
     function roleEmblemSvg(role, fg, accent) {
         const st = 'fill="none" stroke="' + accent + '" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"';
@@ -2649,7 +2230,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         if (modal) modal.style.display = 'none';
     }
     function hideMainViews(keepId) {
-        ['lobby-view', 'rank-view', 'season-view', 'shop-view', 'friends-view', 'admin-view'].forEach(function (id) {
+        ['lobby-view', 'rank-view', 'season-view', 'shop-view', 'friends-view', 'room-view', 'admin-view'].forEach(function (id) {
             const el = $(id);
             if (el) el.style.display = (id === keepId) ? 'block' : 'none';
         });
@@ -3404,9 +2985,33 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     }
     let maxPlayersCur = 6;
 
+    const ROLE_PLAN = {
+        4: ['狼人', '预言家', '平民', '平民'],
+        5: ['狼人', '预言家', '女巫', '平民', '平民'],
+        6: ['狼人', '狼人', '预言家', '女巫', '平民', '平民'],
+        7: ['狼人', '狼人', '预言家', '女巫', '守卫', '平民', '平民'],
+        8: ['狼人', '狼人', '预言家', '女巫', '猎人', '平民', '平民', '平民'],
+        9: ['狼人', '狼人', '狼人', '预言家', '女巫', '猎人', '平民', '平民', '平民'],
+        10: ['狼人', '狼人', '狼人', '预言家', '女巫', '猎人', '白痴', '平民', '平民', '平民'],
+        11: ['狼人', '狼人', '狼王', '预言家', '女巫', '猎人', '守卫', '平民', '平民', '平民', '平民'],
+        12: ['狼人', '狼人', '狼人', '狼王', '预言家', '女巫', '猎人', '白痴', '平民', '平民', '平民', '平民']
+    };
+    function paintLineup(n) {
+        const box = $('room-lineup');
+        if (!box) return;
+        const plan = ROLE_PLAN[n] || ROLE_PLAN[6];
+        const order = ['狼王', '狼人', '预言家', '女巫', '猎人', '守卫', '白痴', '平民'];
+        const count = {};
+        plan.forEach(function (r) { count[r] = (count[r] || 0) + 1; });
+        const parts = order.filter(function (r) { return count[r]; }).map(function (r) {
+            return '<span class="lineup-chip' + (r === '平民' ? ' is-folk' : '') + '">' + r + '<b>' + count[r] + '</b></span>';
+        });
+        box.innerHTML = '<span class="lineup-label">本局配置</span>' + parts.join('');
+    }
     function paintMaxPlayers() {
         const el = $('max-players-val');
         if (el) el.innerText = maxPlayersCur + ' 人';
+        paintLineup(maxPlayersCur);
     }
     function toggleDeepSeek() {
         if (!lastRoomData) return;
@@ -3648,6 +3253,8 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         }
         const pcEl = $('pl-count');
         if (pcEl) pcEl.innerText = room.players.length + ' / ' + room.maxPlayers;
+        if (room.maxPlayers && room.maxPlayers !== maxPlayersCur) { maxPlayersCur = room.maxPlayers; paintMaxPlayers(); }
+        else paintLineup(room.maxPlayers || maxPlayersCur);
 
         const list = $('player-list');
         list.innerHTML = '';
@@ -3677,10 +3284,10 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const dsBtn = $('ds-btn');
         if (dsBtn) {
             dsBtn.style.display = isHost ? 'inline-block' : 'none';
-            dsBtn.innerText = 'Deepseek聊天：' + (room.useDeepSeek ? '开' : '关');
+            dsBtn.innerText = 'AI 聊天：' + (room.useDeepSeek ? '开' : '关');
             dsBtn.classList.toggle('on', !!room.useDeepSeek);
             dsBtn.disabled = !room.dsReady;
-            dsBtn.title = room.dsReady ? '房主可以随时开关 DeepSeek 聊天' : '服务器未配置 Deepseek APIKey，暂时不能开启';
+            dsBtn.title = room.dsReady ? '房主可随时开关 AI 聊天' : '服务器未配置 AI 服务密钥，暂时无法开启';
         }
         const voteCounts = {};
         if (room.state === 'day_vote' && room.votes) {
@@ -4127,7 +3734,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const bg = ce('div');
         bg.className = 'chat-empty';
         bg.innerHTML = '<span class="chat-empty-mark" aria-hidden="true">✦</span>'
-            + '<b>还没有人说话</b><small>先打个招呼，或等主持人开场</small>';
+            + '<b>还没有人说话</b><small>发送消息，等待玩家加入</small>';
         return bg;
     }
 
@@ -4394,3 +4001,743 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             }
         }
     };
+
+
+/* ── 2026.12.31 更新：统一入口、滑块、QQ邮箱、封禁与申诉、问题反馈、主持语音、后台分类 ── */
+const SLIDERS = { lg: { bound: false, pct: 12, moved: false, startT: 0, dragMs: 0, id: '' }, fg: { bound: false, pct: 12, moved: false, startT: 0, dragMs: 0, id: '' } };
+let lgEmailChallenge = '';
+let forgotState = { user: '', qq: '' };
+let banUiState = { banned: false, banUntil: 0, banReason: '', offset: 0 };
+let bugTargetRoom = '';
+let hostVoiceOn = true;
+try { hostVoiceOn = localStorage.getItem('wolf_host_voice') !== '0'; } catch (e) { hostVoiceOn = true; }
+let hvManifest = null, hvKeys = [], hvPack = 'a', hvQueue = [], hvPlaying = false, hvPreloadStarted = {}, hvBlobUrls = {}, hvLastText = '', hvLastAt = 0, hvAudio = null;
+let __pfSkipLeft = 5, __pfAutoSkip = false;
+
+function wSetMsg(id, text, isErr) {
+    const el = $(id);
+    if (!el) return;
+    el.innerText = text || '';
+    el.className = 'msg ' + (isErr ? 'err' : 'ok');
+    el.style.display = text ? 'block' : 'none';
+}
+
+function deviceFingerprint() {
+    try {
+        if (window.__devFpCache) return window.__devFpCache;
+        const c = document.createElement('canvas');
+        c.width = 64; c.height = 16;
+        const ctx = c.getContext('2d');
+        if (ctx) { ctx.fillStyle = '#4a4d48'; ctx.font = '12px sans-serif'; ctx.fillText('wolf-fp', 4, 12); }
+        const raw = [navigator.userAgent, navigator.language, (navigator.languages || []).join(','), navigator.platform,
+            screen.width, screen.height, screen.colorDepth, window.devicePixelRatio, navigator.hardwareConcurrency || 0,
+            Intl.DateTimeFormat().resolvedOptions().timeZone || '', c.toDataURL().slice(-120)].join('|');
+        let h1 = 0x811c9dc5, h2 = 0x01000193;
+        for (let i = 0; i < raw.length; i++) {
+            const v = raw.charCodeAt(i);
+            h1 = Math.imul(h1 ^ v, 16777619);
+            h2 = Math.imul(h2 ^ v, 2246822519);
+        }
+        window.__devFpCache = (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16) + raw.length.toString(16);
+        return window.__devFpCache;
+    } catch (e) { return 'fp-' + String(navigator.userAgent || '').length; }
+}
+
+async function loadSlider(prefix) {
+    const st = SLIDERS[prefix];
+    if (!st) return;
+    try {
+        const res = await fetch('/api/captcha/slider', { cache: 'no-store' });
+        const d = await res.json();
+        if (!d.ok) return;
+        st.id = d.id; st.pct = 10; st.moved = false; st.dragMs = 0;
+        const art = $(prefix + '-slider-art');
+        if (art) art.innerHTML = d.pieceSvg;
+        paintSlider(prefix);
+        const state = $(prefix + '-slider-state');
+        if (state) { state.innerText = '未完成验证'; state.classList.remove('ok'); }
+        const tip = $(prefix + '-slider-tip');
+        if (tip) tip.innerText = '按住滑块，拖到缺口位置';
+    } catch (e) { }
+}
+
+function paintSlider(prefix) {
+    const st = SLIDERS[prefix];
+    const piece = $(prefix + '-slider-piece'), fill = $(prefix + '-slider-fill'), handle = $(prefix + '-slider-handle');
+    if (piece) piece.style.left = 'calc(' + st.pct + '% - 4.665%)';
+    if (fill) fill.style.width = st.pct + '%';
+    if (handle) handle.style.left = 'calc(' + st.pct + '% - 20px)';
+}
+
+function bindSlider(prefix) {
+    const st = SLIDERS[prefix];
+    if (!st || st.bound) return;
+    st.bound = true;
+    let dragging = false, trackRect = null;
+    const move = function (clientX) {
+        if (!trackRect || !trackRect.width) return;
+        st.pct = Math.max(2, Math.min(98, Math.round((clientX - trackRect.left) / trackRect.width * 1000) / 10));
+        st.moved = true;
+        paintSlider(prefix);
+        const tip = $(prefix + '-slider-tip');
+        if (tip) tip.innerText = '松开即可';
+    };
+    const onMove = function (e) { if (dragging) move(e.clientX); };
+    const onUp = function () {
+        if (!dragging) return;
+        dragging = false;
+        st.dragMs = Math.max(200, Date.now() - st.startT);
+        const state = $(prefix + '-slider-state');
+        if (state && st.moved) { state.innerText = '滑块已就位（提交时校验）'; state.classList.add('ok'); }
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
+    };
+    const onDown = function (e) {
+        const track = $(prefix + '-slider-track');
+        if (!track) return;
+        e.preventDefault();
+        trackRect = track.getBoundingClientRect();
+        dragging = true;
+        st.startT = Date.now();
+        move(e.clientX);
+        document.addEventListener('pointermove', onMove);
+        document.addEventListener('pointerup', onUp);
+    };
+    ['slider-bar', 'slider-track'].forEach(function (suffix) {
+        const el = $(prefix + '-' + suffix);
+        if (el) el.addEventListener('pointerdown', onDown);
+    });
+}
+
+function captchaPayload(prefix) {
+    const st = SLIDERS[prefix];
+    return { captchaId: st.id, captchaPct: st.pct, dragMs: st.dragMs || (st.moved ? 800 : 0) };
+}
+
+function resetEmailStep() {
+    lgEmailChallenge = '';
+    if ($('auth-email-step')) $('auth-email-step').style.display = 'none';
+    if ($('auth-main-fields')) $('auth-main-fields').style.display = 'block';
+    if ($('login-email-code')) $('login-email-code').value = '';
+}
+
+async function openAuth() {
+    if ($('auth-modal')) $('auth-modal').style.display = 'flex';
+    toggleAuth('login');
+    loadSlider('lg');
+}
+
+function toggleAuth(type) {
+    const lf = $('login-form');
+    if (lf) lf.style.display = 'block';
+    if ($('auth-title')) $('auth-title').innerText = '登录 / 注册';
+    if ($('auth-subtitle')) $('auth-subtitle').innerText = '账号已存在直接登录，不存在则自动创建';
+    if ($('auth-kicker')) $('auth-kicker').innerText = '多人对局';
+    resetEmailStep();
+    if (SLIDERS.lg.moved) loadSlider('lg');
+}
+function register() { login(); }
+
+function finishUiLogin(data, fallbackUser) {
+    currentUser = data.username || fallbackUser;
+    currentNickname = data.nickname || currentUser;
+    sessionStorage.setItem('wolf_user', currentUser);
+    sessionStorage.setItem('wolf_nick', currentNickname);
+    sessionStorage.setItem('wolf_admin', data.isAdmin ? '1' : '0');
+    if (data.token) { userToken = data.token; localStorage.setItem('wolf_token', userToken); }
+    if (data.adminToken) { adminToken = data.adminToken; sessionStorage.setItem('wolf_admin_token', adminToken); }
+    applyBanState(data);
+    showAdminEntry(!!data.isAdmin);
+    if ($('auth-modal')) $('auth-modal').style.display = 'none';
+    enterLobby();
+    showUpdateNotice();
+    if (data.needBindQq) setTimeout(function () { showMsg('账号尚未绑定 QQ 邮箱，可在账号设置里绑定，便于找回密码与异常登录验证', false); }, 400);
+}
+
+async function login() {
+    if (lgEmailChallenge && $('auth-email-step') && $('auth-email-step').style.display !== 'none') return submitLoginEmailCode();
+    const now = Date.now();
+    if (window.__loginTapAt && now - window.__loginTapAt < 900) return;
+    window.__loginTapAt = now;
+    const u = $('l-user') ? $('l-user').value.trim() : '';
+    const p = $('l-pwd') ? $('l-pwd').value : '';
+    if (!u || !p) return showMsg('请填写账号和密码', true);
+    if (!SLIDERS.lg.moved) return showMsg('请先拖动滑块完成验证', true);
+    const btn = $('login-submit');
+    if (btn) { btn.disabled = true; btn.innerText = '验证中…'; }
+    try {
+        const data = await postJson('/api/auth', Object.assign({ user: u, pwd: p, fp: deviceFingerprint() }, captchaPayload('lg')));
+        if (!data || data.ok !== true) {
+            if (data && data.msg) showMsg(data.msg, true); else showMsg('登录失败，请稍后重试', true);
+            loadSlider('lg');
+            return;
+        }
+        if (data.needEmailCode) {
+            lgEmailChallenge = data.challenge;
+            if ($('auth-main-fields')) $('auth-main-fields').style.display = 'none';
+            if ($('auth-email-step')) $('auth-email-step').style.display = 'block';
+            const tip = $('auth-code-tip');
+            if (tip) tip.innerText = (data.reason || '登录环境有变化') + '，已向 ' + (data.maskedQq || '') + '@qq.com 发送 8 位验证码（30 分钟内有效）' + (data.devCode ? '。本机测试码：' + data.devCode : '');
+            wSetMsg('msg-box', '', false);
+            if ($('login-email-code')) $('login-email-code').focus();
+            return;
+        }
+        finishUiLogin(data, u);
+    } catch (e) {
+        showMsg('网络异常，请稍后重试', true);
+        loadSlider('lg');
+    } finally {
+        if (btn) { btn.disabled = false; btn.innerText = '进入对局'; }
+    }
+}
+
+async function submitLoginEmailCode() {
+    const code = $('login-email-code') ? $('login-email-code').value.trim() : '';
+    if (!/^\d{8}$/.test(code)) return showMsg('请输入 8 位数字验证码', true);
+    const btn = $('login-code-submit');
+    if (btn) btn.disabled = true;
+    try {
+        const data = await postJson('/api/auth/login-code', { challenge: lgEmailChallenge, code: code });
+        if (!data || !data.ok) { showMsg((data && data.msg) || '验证失败', true); return; }
+        finishUiLogin(data, currentUser);
+    } catch (e) { showMsg('网络异常，请稍后重试', true); }
+    finally { if (btn) btn.disabled = false; }
+}
+async function resendLoginEmailCode() {
+    if (!lgEmailChallenge) return;
+    const d = await postJson('/api/auth/resend-code', { challenge: lgEmailChallenge });
+    showMsg(d.msg || (d.ok ? '已重新发送' : '发送失败'), !d.ok);
+    if (d.devCode) $('login-email-code').value = d.devCode;
+}
+function cancelEmailStep() { resetEmailStep(); loadSlider('lg'); }
+
+function openForgot() {
+    if ($('auth-modal')) $('auth-modal').style.display = 'none';
+    if ($('forgot-modal')) $('forgot-modal').style.display = 'flex';
+    forgotState = { user: $('l-user') ? $('l-user').value.trim() : '', qq: '' };
+    if ($('forgot-user')) $('forgot-user').value = forgotState.user;
+    forgotBack();
+    wSetMsg('forgot-msg', '', false);
+    loadSlider('fg');
+}
+function forgotBack() {
+    if ($('forgot-step1')) $('forgot-step1').style.display = 'block';
+    if ($('forgot-step2')) $('forgot-step2').style.display = 'none';
+}
+async function forgotNext() {
+    const u = $('forgot-user') ? $('forgot-user').value.trim() : '';
+    const qq = $('forgot-qq') ? $('forgot-qq').value.trim() : '';
+    if (!u || !qq) return wSetMsg('forgot-msg', '请填写账号和 QQ 号', true);
+    if (!SLIDERS.fg.moved) return wSetMsg('forgot-msg', '请先拖动滑块完成验证', true);
+    const d = await postJson('/api/forgot/send-code', Object.assign({ user: u, qq: qq }, captchaPayload('fg')));
+    if (!d || !d.ok) { wSetMsg('forgot-msg', (d && d.msg) || '发送失败', true); loadSlider('fg'); return; }
+    forgotState = { user: u, qq: qq };
+    if ($('forgot-target')) $('forgot-target').innerText = '验证码已发至 ' + qq + '@qq.com（若账号已绑定其他 QQ 会被拦截），30 分钟内有效，5 分钟内最多发一次';
+    if ($('forgot-step1')) $('forgot-step1').style.display = 'none';
+    if ($('forgot-step2')) $('forgot-step2').style.display = 'block';
+    wSetMsg('forgot-msg', d.outbox ? '服务器未配置 SMTP，验证码已写入服务器 data/mail-outbox.log' + (d.devCode ? '（本机测试码：' + d.devCode + '）' : '') : '验证码已发送到 QQ 邮箱，请查收邮件', false);
+    loadSlider('fg');
+}
+async function forgotReset() {
+    const code = $('forgot-code') ? $('forgot-code').value.trim() : '';
+    const pwd = $('forgot-pwd') ? $('forgot-pwd').value : '';
+    if (!/^\d{8}$/.test(code)) return wSetMsg('forgot-msg', '请填写邮件里的 8 位验证码', true);
+    if (pwd.length < 6) return wSetMsg('forgot-msg', '新密码至少 6 位', true);
+    const d = await postJson('/api/forgot/reset', { user: forgotState.user, qq: forgotState.qq, code: code, newPwd: pwd });
+    if (!d || !d.ok) return wSetMsg('forgot-msg', (d && d.msg) || '重置失败', true);
+    wSetMsg('forgot-msg', '密码已重置，即将返回登录', false);
+    const u = forgotState.user;
+    setTimeout(function () { closeForgot(); openAuth(); if ($('l-user')) $('l-user').value = u; }, 900);
+}
+
+function refreshSkipUi() {
+    const st = $('pf-skip-state'), btn = $('pf-skip-btn');
+    if (st) st.innerText = '剩余 ' + __pfSkipLeft + ' 次，当前' + (__pfAutoSkip ? '已开启' : '已关闭');
+    if (btn) btn.innerText = __pfAutoSkip ? '关闭自动跳过' : ('开启自动跳过（剩 ' + __pfSkipLeft + ' 次）');
+}
+
+function openProfile() {
+    const av = $('pf-avatar');
+    if (av) av.src = avatarPlaceholder(currentNickname || currentUser);
+    if ($('pf-nick')) $('pf-nick').value = currentNickname || currentUser;
+    if ($('pf-sign')) $('pf-sign').value = '';
+    if ($('pf-old')) $('pf-old').value = '';
+    if ($('pf-new')) $('pf-new').value = '';
+    if ($('pf-qq')) $('pf-qq').value = '';
+    if ($('pf-qq-code')) $('pf-qq-code').value = '';
+    wSetMsg('pf-msg', '', false);
+    getJson('/api/card?user=' + encodeURIComponent(currentUser)).then(function (d) {
+        if (!d || !d.ok || !d.card) return;
+        const c = d.card;
+        if (av && c.avatar) av.src = c.avatar;
+        if ($('pf-sign')) $('pf-sign').value = c.signature || '';
+        if ($('pf-qq')) $('pf-qq').value = c.qq || '';
+        if ($('pf-qq-state')) $('pf-qq-state').innerText = c.qq ? '已绑定 ' + (c.qqMasked || '') : '尚未绑定';
+        __pfSkipLeft = c.loginSkipLeft === undefined ? 5 : c.loginSkipLeft;
+        __pfAutoSkip = !!c.autoSkipLogin;
+        refreshSkipUi();
+        if ($('pf-stats')) $('pf-stats').innerHTML =
+            '<span class="st">Lv.' + c.level + '</span><span class="st">' + escHtml(c.rank) + '</span>'
+            + '<span class="st">' + coinIcon() + '<b>' + (c.gold || 0) + '</b></span>'
+            + '<span class="st">' + (c.wins || 0) + ' 胜 / ' + (c.total || 0) + ' 场</span>'
+            + '<span class="st">时长 ' + fmtPlayTime(c.playSeconds) + '</span>'
+            + (c.title ? '<span class="st">' + escHtml(c.title) + '</span>' : '');
+    }).catch(function () {});
+    refreshProfileCards();
+    $('profile-modal').style.display = 'flex';
+}
+
+async function sendBindCode() {
+    const qq = $('pf-qq') ? $('pf-qq').value.trim() : '';
+    if (!/^[1-9]\d{4,11}$/.test(qq)) return pfMsg('请先填写 5-12 位 QQ 号', true);
+    const d = await postJson('/api/qq/send-bind-code', { qq: qq });
+    pfMsg(d.msg + (d.devCode ? '（本机测试码：' + d.devCode + '）' : ''), !d.ok);
+    if (d.devCode && $('pf-qq-code')) $('pf-qq-code').value = d.devCode;
+}
+
+async function toggleSkipLogin() {
+    const d = await postJson('/api/security/skip-pref', { enabled: !__pfAutoSkip });
+    if (d && d.ok) { __pfAutoSkip = !!d.autoSkipLogin; if (d.loginSkipLeft !== undefined) __pfSkipLeft = d.loginSkipLeft; refreshSkipUi(); }
+    pfMsg(d.msg || '操作完成', !d || !d.ok);
+}
+
+async function saveProfile() {
+    const nick = $('pf-nick').value.trim(), sign = $('pf-sign').value.trim();
+    const oldPwd = $('pf-old').value, newPwd = $('pf-new').value;
+    const qq = $('pf-qq').value.trim(), qqCode = $('pf-qq-code').value.trim();
+    if (!nick) return pfMsg('昵称不能为空', true);
+    if (!oldPwd) return pfMsg('请输入当前密码（修改 QQ 或密码时都需要验证）', true);
+    const data = await postJson('/api/profile', { user: currentUser, oldPwd: oldPwd, nickname: nick, newPwd: newPwd, signature: sign, qq: qq, qqCode: qqCode });
+    if (!data || !data.ok) return pfMsg((data && data.msg) || '保存失败', true);
+    currentNickname = data.nickname;
+    sessionStorage.setItem('wolf_nick', currentNickname);
+    if ($('cur-user')) $('cur-user').innerText = currentNickname;
+    socket.emit('identify', { token: userToken, nickname: currentNickname });
+    pfMsg('已保存' + (data.hasQq ? '，QQ 邮箱绑定已更新' : ''), false);
+    if ($('pf-qq-state') && data.qq) $('pf-qq-state').innerText = '已绑定 ' + qq.slice(0, 2) + '****' + qq.slice(-2);
+    setTimeout(closeProfile, 1100);
+}
+
+function effectiveBanLeft() {
+    if (!banUiState.banned) return 0;
+    if (!banUiState.banUntil) return -1;
+    return Math.max(0, banUiState.banUntil - (Date.now() + (banUiState.offset || 0)));
+}
+function fmtDur(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+}
+function applyBanState(d) {
+    if (!d || typeof d.banned !== 'boolean') return;
+    banUiState = {
+        banned: d.banned,
+        banUntil: d.banUntil || 0,
+        banReason: d.banReason || '',
+        offset: d.serverNow ? (d.serverNow - Date.now()) : (banUiState.offset || 0)
+    };
+    renderBanBanner();
+}
+function renderBanBanner() {
+    const box = $('ban-banner');
+    if (!box) return;
+    box.style.display = banUiState.banned ? 'flex' : 'none';
+    document.body.classList.toggle('account-banned', !!banUiState.banned);
+    if (banUiState.banned) {
+        const left = effectiveBanLeft();
+        const sub = left < 0 ? ('永久封禁，仍可提交申诉请求解封' + (banUiState.banReason ? '（原因：' + banUiState.banReason + '）' : '')) : ('解封倒计时 ' + fmtDur(left) + '，期间不能聊天或参与对局');
+        if ($('ban-banner-sub')) $('ban-banner-sub').innerText = sub;
+    }
+    const cu = $('cur-user');
+    if (cu) cu.classList.toggle('is-banned', !!banUiState.banned);
+    ['l-user', 'l-pwd'].forEach(function (id) { const e = $(id); if (e) e.classList.toggle('is-banned', !!banUiState.banned); });
+}
+setInterval(function () {
+    if (!banUiState.banned) return;
+    renderBanBanner();
+    if (effectiveBanLeft() === 0) {
+        getJson('/api/ban/my').then(d => { if (d && d.ok) applyBanState(d); }).catch(() => {});
+    }
+}, 1000);
+
+socket.on('banState', function (d) { applyBanState(d); });
+socket.on('roomUpdate', function (r) {
+    if (r && r.voicePack) prepareVoicePack(r.voicePack);
+    if (currentRoomId) { try { sessionStorage.setItem('wolf_last_room', currentRoomId); } catch (e) { } }
+});
+
+const _wCreateRoom = createRoom;
+createRoom = function () { if (banUiState.banned) return openAppealModal(); return _wCreateRoom.apply(this, arguments); };
+const _wJoinRoom = joinRoom;
+joinRoom = function () { if (banUiState.banned) return openAppealModal(); return _wJoinRoom.apply(this, arguments); };
+const _wSendChat = sendChat;
+sendChat = function () { if (banUiState.banned) return wSetMsg('msg-box', '账号已封禁，不能聊天，请先申诉解封', true); return _wSendChat.apply(this, arguments); };
+
+function openAppealModal() {
+    if ($('appeal-modal')) $('appeal-modal').style.display = 'flex';
+    wSetMsg('appeal-msg', '', false);
+    getJson('/api/ban/my').then(function (d) {
+        if (!d || !d.ok) return;
+        applyBanState(d);
+        const names = { open: '待处理', approved: '已通过并解封', rejected: '已驳回' };
+        if ($('appeal-history')) $('appeal-history').innerHTML = (d.appeals || []).length
+            ? d.appeals.map(a => '<div class="appeal-hist-row"><span>#' + a.id + ' ' + (names[a.status] || a.status) + '</span><p>' + escHtml(a.reason || '') + '</p>' + (a.reply ? '<small>管理员回复：' + escHtml(a.reply) + '</small>' : '') + '</div>').join('')
+            : '<div class="adm-empty">还没有提交过申诉</div>';
+    }).catch(() => {});
+}
+function closeAppealModal() { if ($('appeal-modal')) $('appeal-modal').style.display = 'none'; }
+async function submitAppeal() {
+    const t = $('appeal-reason') ? $('appeal-reason').value.trim() : '';
+    const d = await postJson('/api/ban/appeal', { reason: t });
+    wSetMsg('appeal-msg', d.msg || (d.ok ? '已提交' : '提交失败'), !d.ok);
+    if (d.ok) { if ($('appeal-reason')) $('appeal-reason').value = ''; openAppealModal(); }
+}
+
+function openBugModal(rid) {
+    bugTargetRoom = String(rid || currentRoomId || '').trim();
+    let last = '';
+    try { last = sessionStorage.getItem('wolf_last_room') || ''; } catch (e) { }
+    const showRoom = bugTargetRoom || last;
+    if ($('bug-room-tip')) $('bug-room-tip').innerText = showRoom ? ('房间 ' + showRoom + '，提交时会自动上传该局日志到服务器 buglog/') : '未指定房间号，将只提交问题描述与服务器现有日志';
+    if ($('bug-modal')) $('bug-modal').style.display = 'flex';
+    wSetMsg('bug-msg', '', false);
+}
+function closeBugModal() { if ($('bug-modal')) $('bug-modal').style.display = 'none'; }
+async function submitBugReport() {
+    const text = $('bug-desc') ? $('bug-desc').value.trim() : '';
+    const d = await postJson('/api/bug/report', { roomId: bugTargetRoom || currentRoomId || '', description: text });
+    wSetMsg('bug-msg', d.msg || (d.ok ? '已提交' : '提交失败'), !d.ok);
+    if (d.ok) { if ($('bug-desc')) $('bug-desc').value = ''; setTimeout(closeBugModal, 1400); }
+}
+
+/* 主持人语音朗读：随机包已由服务端写入 room.voicePack，局内固定 */
+function refreshVoiceBtn() {
+    const b = $('host-voice-btn');
+    if (b) b.innerText = hostVoiceOn ? '主持语音：开' : '主持语音：关';
+}
+function toggleHostVoice() {
+    hostVoiceOn = !hostVoiceOn;
+    try { localStorage.setItem('wolf_host_voice', hostVoiceOn ? '1' : '0'); } catch (e) { }
+    if (!hostVoiceOn) { hvQueue = []; try { if (hvAudio) hvAudio.pause(); } catch (e) { } try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } }
+    refreshVoiceBtn();
+}
+function prepareVoicePack(pack) {
+    if (pack !== 'a' && pack !== 'b') return;
+    if (hvPack !== pack) {
+        hvPack = pack;
+        hvQueue = [];
+        try { if (hvAudio) hvAudio.pause(); } catch (e) { }
+    }
+    if (hvPreloadStarted[pack]) return;
+    hvPreloadStarted[pack] = true;
+    const run = function () {
+        if (!hvManifest) return;
+        const urls = [];
+        Object.keys(hvManifest).forEach(k => { if (hvManifest[k] && hvManifest[k][pack]) urls.push(hvManifest[k][pack]); });
+        let idx = 0;
+        function worker() {
+            if (idx >= urls.length) return;
+            const u = urls[idx++];
+            hvFetchBlob(u).then(worker).catch(worker);
+        }
+        for (let i = 0; i < 5; i++) worker();
+    };
+    run();
+}
+function hvFetchBlob(src) {
+    if (hvBlobUrls[src]) return hvBlobUrls[src];
+    hvBlobUrls[src] = fetch(src).then(r => { if (!r.ok) throw new Error('404'); return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => '');
+    return hvBlobUrls[src];
+}
+function hvSegment(text) {
+    const segs = [];
+    let rest = '', i = 0;
+    const pushRest = function () { const s = rest.replace(/[，。！？、：；,.!?:;\s—-]+/g, ' ').trim(); if (s) segs.push({ text: s }); rest = ''; };
+    while (i < text.length) {
+        let hit = null;
+        for (let k = 0; k < hvKeys.length; k++) {
+            const key = hvKeys[k];
+            if (key.length === 1 && /[A-Za-z0-9]/.test(key) && i + 1 < text.length && /[A-Za-z0-9]/.test(text[i + 1])) continue;
+            if (text.startsWith(key, i)) { hit = key; break; }
+        }
+        if (hit) { pushRest(); segs.push({ phrase: hit }); i += hit.length; }
+        else { rest += text[i]; i++; }
+    }
+    pushRest();
+    return segs.slice(0, 40);
+}
+function hvPush(text, urgent) {
+    if (!hostVoiceOn || !text) return;
+    const clean = String(text).replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    const now = Date.now();
+    if (clean === hvLastText && now - hvLastAt < 1800) return;
+    hvLastText = clean; hvLastAt = now;
+    if (urgent) { hvQueue = []; try { if (hvAudio) hvAudio.pause(); } catch (e) { } }
+    if (!hvManifest) { hvQueue.push({ raw: clean }); }
+    else hvQueue.push({ segs: hvSegment(clean) });
+    if (hvQueue.length > 5) hvQueue = hvQueue.slice(hvQueue.length - 4);
+    hvPump();
+}
+function hvSpeakFallback(text) {
+    return new Promise(resolve => {
+        try {
+            if (!('speechSynthesis' in window)) return setTimeout(resolve, 60);
+            speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'zh-CN'; u.rate = 1.12;
+            let done = false;
+            const fin = function () { if (!done) { done = true; resolve(); } };
+            u.onend = fin; u.onerror = fin;
+            setTimeout(fin, 6500);
+            speechSynthesis.speak(u);
+        } catch (e) { resolve(); }
+    });
+}
+function hvPlayOne(seg) {
+    return new Promise(async resolve => {
+        try {
+            if (seg.phrase && hvManifest && hvManifest[seg.phrase]) {
+                const url = await hvFetchBlob(hvManifest[seg.phrase][hvPack]);
+                if (url) {
+                    if (!hvAudio) hvAudio = new Audio();
+                    const a = hvAudio;
+                    let done = false;
+                    const fin = function () { if (!done) { done = true; a.onended = null; a.onerror = null; resolve(); } };
+                    a.onended = fin; a.onerror = fin;
+                    setTimeout(fin, 9000);
+                    a.src = url;
+                    await a.play();
+                    return;
+                }
+            }
+            await hvSpeakFallback(seg.text || seg.raw || '');
+            resolve();
+        } catch (e) { await hvSpeakFallback(seg.text || seg.raw || ''); resolve(); }
+    });
+}
+async function hvPump() {
+    if (hvPlaying) return;
+    hvPlaying = true;
+    while (hvQueue.length && hostVoiceOn) {
+        const item = hvQueue.shift();
+        if (!hvManifest) {
+            try { const r = await fetch('/voice/manifest.json'); hvManifest = await r.json(); hvKeys = Object.keys(hvManifest).sort((a, b) => b.length - a.length); } catch (e) { }
+        }
+        const segs = item.segs || (hvManifest ? hvSegment(item.raw || '') : [{ text: item.raw || '' }]);
+        for (let i = 0; i < segs.length; i++) {
+            if (!hostVoiceOn) break;
+            await hvPlayOne(segs[i]);
+        }
+    }
+    hvPlaying = false;
+}
+const _origPushHostMsg = pushHostMsg;
+pushHostMsg = function (text, urgent) {
+    const r = _origPushHostMsg(text, urgent);
+    try { prepareVoicePack(hvPack); hvPush(text, urgent); } catch (e) { }
+    return r;
+};
+socket.on('hostMsg', function (d) { if (d && d.voicePack) prepareVoicePack(d.voicePack); });
+
+/* 管理后台分类与专属面板 */
+let admLastAcc = [];
+function admSwitchCat(cat) {
+    const cats = ['overview', 'moderation', 'accounts', 'content', 'system'];
+    if (cats.indexOf(cat) < 0) cat = 'overview';
+    document.querySelectorAll('.adm-cat').forEach(b => b.classList.toggle('on', b.getAttribute('data-cat') === cat));
+    cats.forEach(c => { const p = $('acat-' + c); if (p) p.classList.toggle('active', c === cat); });
+    try { sessionStorage.setItem('wolf_adm_cat', cat); } catch (e) { }
+    if (cat === 'system') { loadMailConfig(); loadGameLogsList(); }
+}
+async function admGet(path) {
+    const sep = path.indexOf('?') >= 0 ? '&' : '?';
+    const r = await fetch(path + sep + 't=' + encodeURIComponent(adminToken), { headers: { 'x-admin-token': adminToken } });
+    return r.json();
+}
+async function openAdminPanel() {
+    if (!adminToken) return admToast('管理状态已失效，请退出后重新登录');
+    hideMainViews('admin-view');
+    $('admin-view').style.display = 'block';
+    loadAdminOverview();
+    admLoadNotice();
+    loadAdminCards();
+    admUpdateRender({ status: 'idle', currentVersion: VERSION });
+    let cat = 'overview';
+    try { cat = sessionStorage.getItem('wolf_adm_cat') || 'overview'; } catch (e) { }
+    admSwitchCat(cat);
+    if (admPollTimer) clearInterval(admPollTimer);
+    admPollTimer = setInterval(function () { const v = $('admin-view'); if (v && v.style.display !== 'none') loadAdminOverview(true); }, 4000);
+}
+const _origLoadAdminOverview = loadAdminOverview;
+loadAdminOverview = async function (silent) {
+    await _origLoadAdminOverview(silent);
+    renderModerationExtras();
+};
+
+function banLeftText(a) {
+    if (!a.banned) return '';
+    if (!a.banUntil) return '永久封禁，可解封';
+    const left = Math.max(0, (a.banUntil || 0) - Date.now());
+    return '剩余 ' + fmtDur(left);
+}
+function renderAdminAccountsFiltered() {
+    const q = ($('adm-acc-search') ? $('adm-acc-search').value.trim().toLowerCase() : '');
+    const list = admLastAcc.filter(a => !q || String(a.username).toLowerCase().includes(q) || String(a.nickname || '').toLowerCase().includes(q));
+    drawAdminAccounts(list);
+}
+function renderAdminAccounts(list) {
+    admLastAcc = list || [];
+    admLockUi();
+    if (document.activeElement && $('adm-accounts') && $('adm-accounts').contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+    renderAdminAccountsFiltered();
+}
+function drawAdminAccounts(list) {
+    const box = $('adm-accounts');
+    if (!box) return;
+    if (!list.length) { box.innerHTML = '<div class="adm-empty">没有匹配的账号</div>'; return; }
+    box.innerHTML = '';
+    list.forEach(function (a) {
+        const row = ce('div');
+        row.className = 'adm-acc' + (a.banned ? ' is-banned-row' : '');
+        const head = ce('div');
+        head.className = 'adm-acc-head';
+        head.innerHTML = '<span class="adm-acc-name' + (a.banned ? ' banned-red' : '') + '">' + admEsc(a.nickname) + '</span>'
+            + '<span class="adm-tag">' + admEsc(a.username) + '</span>'
+            + (a.isAdmin ? '<span class="adm-tag">管理员</span>' : '')
+            + (a.banned ? '<span class="adm-tag bad">已封禁</span><span class="adm-ban-left">' + admEsc(banLeftText(a)) + '</span>' : '')
+            + '<span class="adm-acc-stat">Lv.' + a.level + '  ' + admEsc(a.rank) + '  ' + (a.wins || 0) + '/' + (a.total || 0) + ' 场  金币 ' + (a.gold || 0) + (a.title ? '  称号 ' + admEsc(a.title) : '') + '</span>';
+        row.appendChild(head);
+        const ops = ce('div');
+        ops.className = 'adm-ops';
+        const editBtn = ce('button'); editBtn.className = 'adm-btn'; editBtn.innerText = '资料与 QQ';
+        const edit = ce('div'); edit.className = 'adm-edit'; edit.style.display = 'none';
+        editBtn.onclick = function () { const open = edit.style.display !== 'block'; edit.style.display = open ? 'block' : 'none'; editBtn.innerText = open ? '收起' : '资料与 QQ'; };
+        ops.appendChild(editBtn);
+        if (!a.banned) {
+            const sel = ce('select'); sel.className = 'adm-ban-sel';
+            sel.innerHTML = '<option value="10">封禁10分钟</option><option value="60">封禁1小时</option><option value="1440">封禁24小时</option><option value="0">永久封禁</option>';
+            ops.appendChild(sel);
+            const bBtn = ce('button'); bBtn.className = 'adm-btn danger'; bBtn.innerText = '封禁';
+            bBtn.disabled = !!a.isAdmin;
+            bBtn.onclick = function () {
+                const mins = Number(sel.value) || 0;
+                uiConfirm(mins ? ('封禁 ' + a.username + ' 共 ' + mins + ' 分钟？封禁期间对方仍可登录查看倒计时与申诉，但不能聊天和开局。') : ('永久封禁 ' + a.username + '？永久封禁后对方仍可申诉，管理员可随时解封。'), function () {
+                    admDbAction('ban', a.id, { durationMin: mins, reason: '管理员操作封禁' });
+                });
+            };
+            ops.appendChild(bBtn);
+        } else {
+            const ub = ce('button'); ub.className = 'adm-btn'; ub.innerText = '解除封禁';
+            ub.onclick = function () { admDbAction('unban', a.id); };
+            ops.appendChild(ub);
+        }
+        const delBtn = ce('button'); delBtn.className = 'adm-btn danger'; delBtn.innerText = '删除';
+        delBtn.disabled = !!a.isAdmin;
+        delBtn.onclick = function () { uiConfirm('确定删除账号 ' + a.username + '？不可恢复', function () { admDbAction('delete', a.id); }); };
+        ops.appendChild(delBtn);
+        row.appendChild(ops);
+
+        edit.innerHTML = '<div class="adm-edit-2"><div><div class="adm-edit-label">昵称</div><input type="text" class="e-nick" maxlength="12" value="' + admEsc(a.nickname).replace(/"/g, '&quot;') + '"></div>'
+            + '<div><div class="adm-edit-label">金币</div><input type="number" class="e-gold" value="' + (a.gold || 0) + '"></div></div>'
+            + '<div class="adm-edit-label">个性签名</div><input type="text" class="e-sign" maxlength="60" value="' + admEsc(a.signature || '').replace(/"/g, '&quot;') + '">'
+            + '<div class="adm-edit-label">绑定 QQ（用于邮箱验证码找回与二次验证）</div>';
+        const qqRow = ce('div'); qqRow.className = 'adm-inline';
+        const qqIn = ce('input'); qqIn.type = 'text'; qqIn.value = a.qq || ''; qqIn.placeholder = 'QQ号，留空可清空';
+        const qqBtn = ce('button'); qqBtn.className = 'adm-btn'; qqBtn.innerText = '保存QQ';
+        qqBtn.onclick = function () { admDbAction('setqq', a.id, { qq: qqIn.value.trim() }); };
+        qqRow.appendChild(qqIn); qqRow.appendChild(qqBtn); edit.appendChild(qqRow);
+        edit.appendChild(admLabel('修改密码（需解锁数据库）'));
+        const pRow = ce('div'); pRow.className = 'adm-inline';
+        const pIn = ce('input'); pIn.type = 'text'; pIn.placeholder = '新密码（6-64位）';
+        const pBtn = ce('button'); pBtn.className = 'adm-btn'; pBtn.innerText = '改密';
+        pBtn.onclick = function () { if (pIn.value.length < 6) return admToast('新密码至少 6 位'); admDbAction('password', a.id, { password: pIn.value }); };
+        pRow.appendChild(pIn); pRow.appendChild(pBtn); edit.appendChild(pRow);
+        const sv = ce('button'); sv.className = 'adm-btn'; sv.innerText = '保存资料';
+        sv.onclick = function () { admAction('save', a.id, { nickname: edit.querySelector('.e-nick').value.trim(), gold: edit.querySelector('.e-gold').value, signature: edit.querySelector('.e-sign').value }); };
+        edit.appendChild(sv);
+        row.appendChild(edit);
+        box.appendChild(row);
+    });
+}
+
+function renderModerationExtras() {
+    if (!admOverview) return;
+    const appeals = admOverview.appeals || [], bugs = admOverview.bugs || [];
+    const apBox = $('adm-appeals'), bgBox = $('adm-bugs');
+    if ($('adm-appeal-count')) $('adm-appeal-count').innerText = '[' + appeals.length + ']';
+    if ($('adm-bug-count')) $('adm-bug-count').innerText = '[' + bugs.length + ']';
+    const total = appeals.length + bugs.length + (admOverview.reports || []).length;
+    const badge = $('adm-mod-badge');
+    if (badge) { badge.style.display = total ? 'inline-block' : 'none'; badge.innerText = total; }
+    if (apBox) apBox.innerHTML = appeals.length ? appeals.map(a => '<div class="mod-item"><div class="mod-head"><b>#' + a.id + ' ' + admEsc(a.username) + '</b><span>' + new Date(a.created_at).toLocaleString() + '</span></div><p>' + admEsc(a.reason || '') + '</p><div class="adm-ops"><button class="adm-btn" onclick="admAction(\'appeal_ok\',' + a.id + ')">通过并解封</button><button class="adm-btn" onclick="admAction(\'appeal_no\',' + a.id + ')">驳回申诉</button></div></div>').join('') : '<div class="adm-empty">暂无待处理申诉</div>';
+    if (bgBox) bgBox.innerHTML = bugs.length ? bugs.map(b => '<div class="mod-item bug"><div class="mod-head"><b>#' + b.id + ' ' + admEsc(b.username) + ' 房间 ' + admEsc(b.room_id || '-') + '</b><span>' + new Date(b.created_at).toLocaleString() + '</span></div><p>' + admEsc(b.description || '') + '</p><div class="adm-dim small">日志：buglog/' + admEsc(b.log_name || '') + '</div><div class="adm-ops"><button class="adm-btn" onclick="viewBugLog(' + b.id + ',this)">查看附带日志</button><button class="adm-btn ok-btn" onclick="uiConfirm(\'确认问题属实并给 ' + admEsc(b.username) + ' 发放称号「细心的猎人」？\',function(){admAction(\'bug_ok\',' + b.id + ')})">查实并发称号</button><button class="adm-btn" onclick="admAction(\'bug_no\',' + b.id + ')">关闭</button></div></div>').join('') : '<div class="adm-empty">暂无未处理的问题反馈</div>';
+}
+async function viewBugLog(id, btn) {
+    const d = await admGet('/api/admin/buglog?id=' + id);
+    let pre = btn.parentNode.parentNode.querySelector('.adm-bug-pre');
+    if (!pre) { pre = ce('pre'); pre.className = 'adm-bug-pre'; btn.parentNode.parentNode.appendChild(pre); }
+    pre.style.display = pre.style.display === 'block' ? 'none' : 'block';
+    pre.textContent = d.text || d.msg || '(无内容)';
+}
+async function saveMailConfig() {
+    const body = {
+        domain: $('mc-domain').value.trim(),
+        from_local: $('mc-from-local').value.trim() || 'noreply',
+        smtp_from_name: $('mc-from-name').value.trim() || '狼人杀',
+        smtp_host: $('mc-host').value.trim(),
+        smtp_port: Number($('mc-port').value) || 465,
+        smtp_user: $('mc-user').value.trim(),
+        smtp_secure: $('mc-secure') ? $('mc-secure').value : 'true'
+    };
+    if ($('mc-pass').value.trim()) body.smtp_pass = $('mc-pass').value.trim();
+    if ($('mc-api-key') && $('mc-api-key').value.trim()) body.api_key = $('mc-api-key').value.trim();
+    const d = await admApi('/api/admin/mail', body);
+    admToast(d.msg || '已保存');
+    loadMailConfig();
+}
+async function loadMailConfig() {
+    try {
+        const d = await admGet('/api/admin/mail');
+        if (!d.ok) return;
+        if ($('mc-domain')) $('mc-domain').value = d.domain || (d.config && d.config.domain) || '';
+        if ($('mc-from-local')) $('mc-from-local').value = (d.config && d.config.from_local) || 'noreply';
+        if ($('mc-from-name')) $('mc-from-name').value = (d.config && d.config.smtp_from_name) || '狼人杀';
+        if ($('mc-host')) $('mc-host').value = (d.config && d.config.smtp_host) || '';
+        if ($('mc-port')) $('mc-port').value = (d.config && d.config.smtp_port) || 465;
+        if ($('mc-secure') && d.config) $('mc-secure').value = d.config.smtp_secure ? 'true' : 'false';
+        if ($('mc-api-key')) $('mc-api-key').placeholder = d.config && d.config.hasApiKey ? 'Resend API Key 已保存（留空则不修改）' : '推荐：Resend API Key（re_xxx，填后走 443 接口）';
+        if ($('mc-user')) $('mc-user').value = (d.config && d.config.smtp_user) || '';
+        if ($('mc-pass')) $('mc-pass').value = '';
+        if ($('mc-state')) $('mc-state').innerText = d.configured ? '已配置域名' : '待填写域名';
+        if ($('mc-usage')) $('mc-usage').innerText = d.domain ? ('当前发件地址：' + d.from + '；投递方式：' + (d.config.mode === 'api' ? '443 HTTPS API（推荐）' : d.config.mode === 'relay' ? 'SMTP 中继（' + d.config.smtp_host + '）' : '25 端口 MX 直发（Termux 手机流量慎用）')) : '请先填入域名保存，或直接编辑 data/domian.txt。';
+    } catch (e) { }
+}
+async function loadGameLogsList() {
+    try {
+        const d = await admGet('/api/admin/gamelogs');
+        const sel = $('adm-game-file');
+        if (!d.ok || !sel) return;
+        sel.innerHTML = '<option value="">选择房间日志文件（log/）</option>' + (d.files || []).map(f => '<option value="' + admEsc(f.name) + '">' + admEsc(f.name) + '</option>').join('');
+    } catch (e) { }
+}
+async function readSelectedGameLog() {
+    const sel = $('adm-game-file');
+    const box = $('adm-game-log-box');
+    if (!sel || !sel.value || !box) return;
+    box.textContent = '读取中…';
+    const d = await admGet('/api/admin/gamelogs?file=' + encodeURIComponent(sel.value));
+    box.textContent = d.text || d.msg || '(空日志)';
+}
+
+const _oldWindowOnload = window.onload;
+window.onload = async function () {
+    bindSlider('lg'); bindSlider('fg');
+    refreshVoiceBtn();
+    loadSlider('lg');
+    await _oldWindowOnload();
+    const _sLog = $('settle-log');
+    if (_sLog) { _sLog.onclick = function () { openGameLog(); }; _sLog.innerText = '查看对局日志'; }
+    fetch('/voice/manifest.json').then(r => r.json()).then(m => { hvManifest = m; hvKeys = Object.keys(m).sort((a, b) => b.length - a.length); prepareVoicePack(hvPack); }).catch(() => {});
+    if (userToken) getJson('/api/ban/my').then(d => { if (d && d.ok) applyBanState(d); }).catch(() => {});
+};

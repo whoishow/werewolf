@@ -2,13 +2,13 @@
   "name": "werewolf",
   "version": "1.0.0",
   "private": true,
-  "description": "狼人杀 · 多人实时对局服务端",
+  "description": "狼人杀 · 多人实时对局服务端（sqlite3 或 Node 内置 node:sqlite 自动回退）",
   "main": "wolf.js",
   "scripts": {
     "start": "node wolf.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=18.0.0"
   },
   "license": "MIT",
   "dependencies": {
@@ -16,16 +16,11 @@
     "express": "^4.22.3",
     "socket.io": "^4.7.5"
   },
-  "optionalDependencies": {
-    "bcrypt": "^5.1.1",
-    "sqlite3": "^5.1.7"
-  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/whoishow/werewolf.git"
   },
   "keywords": [],
-  "author": "",
   "type": "commonjs",
   "bugs": {
     "url": "https://github.com/whoishow/werewolf/issues"

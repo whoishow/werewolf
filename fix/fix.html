@@ -23,5 +23,13 @@
 <div class="bar" aria-hidden="true"><i></i></div>
 <div class="foot">感谢耐心等待</div>
 </main>
+<script>
+/* 服务恢复后自动回到大厅；服务仍在维护时静默等待 */
+setInterval(function () {
+    fetch('/api/version', { cache: 'no-store' }).then(function (r) {
+        if (r.ok) location.replace('/');
+    }).catch(function () { });
+}, 15000);
+</script>
 </body>
 </html>
