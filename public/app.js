@@ -4014,6 +4014,11 @@ try { hostVoiceOn = localStorage.getItem('wolf_host_voice') !== '0'; } catch (e)
 let hvManifest = null, hvKeys = [], hvPack = 'a', hvQueue = [], hvPlaying = false, hvPreloadStarted = {}, hvBlobUrls = {}, hvLastText = '', hvLastAt = 0, hvAudio = null;
 let __pfSkipLeft = 5, __pfAutoSkip = false;
 
+function codeSentPopup(text) {
+    if (!text) return;
+    uiAlert(String(text));
+}
+
 function wSetMsg(id, text, isErr) {
     const el = $(id);
     if (!el) return;
@@ -4178,6 +4183,7 @@ async function login() {
             if ($('auth-email-step')) $('auth-email-step').style.display = 'block';
             const tip = $('auth-code-tip');
             if (tip) tip.innerText = (data.reason || '登录环境有变化') + '，已向 ' + (data.maskedQq || '') + '@qq.com 发送 8 位验证码（30 分钟内有效）' + (data.devCode ? '。本机测试码：' + data.devCode : '');
+            codeSentPopup('已向 ' + (data.maskedQq || '') + '@qq.com 发送 8 位验证码，30 分钟内有效，请查收邮件');
             wSetMsg('msg-box', '', false);
             if ($('login-email-code')) $('login-email-code').focus();
             return;
@@ -4206,8 +4212,11 @@ async function submitLoginEmailCode() {
 async function resendLoginEmailCode() {
     if (!lgEmailChallenge) return;
     const d = await postJson('/api/auth/resend-code', { challenge: lgEmailChallenge });
-    showMsg(d.msg || (d.ok ? '已重新发送' : '发送失败'), !d.ok);
-    if (d.devCode) $('login-email-code').value = d.devCode;
+    const ok = !!(d && d.ok);
+    const text = (d && d.msg) || (ok ? '已重新发送' : '发送失败');
+    showMsg(text, !ok);
+    if (d && d.devCode) $('login-email-code').value = d.devCode;
+    if (ok) codeSentPopup(text);
 }
 function cancelEmailStep() { resetEmailStep(); loadSlider('lg'); }
 
@@ -4236,6 +4245,7 @@ async function forgotNext() {
     if ($('forgot-step1')) $('forgot-step1').style.display = 'none';
     if ($('forgot-step2')) $('forgot-step2').style.display = 'block';
     wSetMsg('forgot-msg', d.outbox ? '服务器未配置 SMTP，验证码已写入服务器 data/mail-outbox.log' + (d.devCode ? '（本机测试码：' + d.devCode + '）' : '') : '验证码已发送到 QQ 邮箱，请查收邮件', false);
+    codeSentPopup(d.outbox ? '验证码已生成（服务器未配置 SMTP，已写入 data/mail-outbox.log' + (d.devCode ? '，本机测试码：' + d.devCode : '') + '）' : '验证码已发送到 ' + qq + '@qq.com，30 分钟内有效，请查收邮件');
     loadSlider('fg');
 }
 async function forgotReset() {
@@ -4291,8 +4301,10 @@ async function sendBindCode() {
     const qq = $('pf-qq') ? $('pf-qq').value.trim() : '';
     if (!/^[1-9]\d{4,11}$/.test(qq)) return pfMsg('请先填写 5-12 位 QQ 号', true);
     const d = await postJson('/api/qq/send-bind-code', { qq: qq });
-    pfMsg(d.msg + (d.devCode ? '（本机测试码：' + d.devCode + '）' : ''), !d.ok);
-    if (d.devCode && $('pf-qq-code')) $('pf-qq-code').value = d.devCode;
+    const ok = !!(d && d.ok);
+    pfMsg((d && d.msg || '发送失败') + (d && d.devCode ? '（本机测试码：' + d.devCode + '）' : ''), !ok);
+    if (d && d.devCode && $('pf-qq-code')) $('pf-qq-code').value = d.devCode;
+    if (ok) codeSentPopup((d.msg || '验证码已发送') + (d.devCode ? '（本机测试码：' + d.devCode + '）' : ''));
 }
 
 async function toggleSkipLogin() {
