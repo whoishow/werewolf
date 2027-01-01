@@ -783,7 +783,7 @@
                     </div>
                 </div>
                 <div id="auth-bind-step" style="display:none;">
-                    <p class="auth-code-tip" id="auth-bind-tip">新账号已创建。绑定常用邮箱后可找回密码并在异常登录时用验证码确认</p>
+                    <p class="auth-code-tip" id="auth-bind-tip">注册需要绑定常用邮箱。填写后完成滑块验证，我们会向该邮箱发送 8 位验证码</p>
                     <div id="auth-bind-step1">
                         <input type="text" id="bind-mail" autocomplete="email" maxlength="64" enterkeyhint="send"
                                onkeydown="if(event.key==='Enter'){event.preventDefault();sendBindRegCode();}"
@@ -805,18 +805,17 @@
                         </div>
                         <button class="btn" type="button" id="bind-send-btn" onclick="sendBindRegCode()">发送验证码</button>
                         <div class="auth-two-links">
-                            <button type="button" class="forgot-link" onclick="skipBindReg()">稍后绑定</button>
-                            <button type="button" class="forgot-link" onclick="cancelEmailStep()">返回登录</button>
+                            <button type="button" class="forgot-link" onclick="backToRegForm()">返回上一步</button>
                         </div>
                     </div>
                     <div id="auth-bind-step2" style="display:none;">
                         <p class="auth-code-tip" id="bind-target"></p>
                         <input type="text" id="bind-code" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="go" maxlength="8"
                                onkeydown="if(event.key==='Enter'){event.preventDefault();submitBindRegCode();}" placeholder="8位验证码（30分钟内有效）">
-                        <button class="btn" type="button" id="bind-submit" onclick="submitBindRegCode()">绑定并进入对局</button>
+                        <button class="btn" type="button" id="bind-submit" onclick="submitBindRegCode()">完成注册并进入对局</button>
                         <div class="auth-two-links">
                             <button type="button" class="forgot-link" onclick="backBindStep1()">重新发送</button>
-                            <button type="button" class="forgot-link" onclick="skipBindReg()">稍后绑定</button>
+                            <button type="button" class="forgot-link" onclick="backToRegForm()">返回上一步</button>
                         </div>
                     </div>
                 </div>

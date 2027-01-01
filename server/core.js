@@ -381,7 +381,13 @@ function cleanNick(raw, fallback) {
 
 const emailCodes = new Map();
 const pendingLogins = new Map();
+const pendingRegs = new Map();
 const EMAIL_TTL = 30 * 60 * 1000;
+const REG_TTL = 30 * 60 * 1000;
+function prunePendingRegs() {
+    const now = Date.now();
+    pendingRegs.forEach((v, k) => { if (!v || v.expires < now) pendingRegs.delete(k); });
+}
 
 function randCode8() { return String(crypto.randomInt(10000000, 100000000)); }
 function codeHash(code) { return crypto.createHash('sha256').update(String(code) + '|' + TOKEN_SECRET).digest('hex'); }
@@ -587,18 +593,15 @@ function unifiedAuth(req, res) {
         }
         if (!/^[A-Za-z0-9_\u4e00-\u9fa5]{2,20}$/.test(user)) return res.status(400).json({ ok: false, needCaptcha: true, msg: '新账号需 2–20 位，只能用中文、字母、数字和下划线' });
         if (pwd.length < 6 || pwd.length > 64) return res.status(400).json({ ok: false, needCaptcha: true, msg: '新账号密码需 6–64 位（账号尚不存在，本次将注册）' });
-        bcrypt.hash(pwd, 10).then(hash => {
-            const nick = cleanNick(b.nickname, user);
-            db.run('INSERT INTO users(username, password, nickname, login_skip_left, auto_skip_login) VALUES(?, ?, ?, 5, 0)', [user, hash, nick], function (err2) {
-                if (err2) return res.status(500).json({ ok: false, needCaptcha: true, msg: '注册失败：' + err2.message });
-                db.get('SELECT * FROM users WHERE username = ?', [user], (e3, fresh) => {
-                    if (e3 || !fresh) return res.status(500).json({ ok: false, msg: '注册后读取账号失败' });
-                    log('SIGN', user + ' 通过统一入口自动注册');
-                    recordLoginDevice(user, clientIp(req), fp || '');
-                    res.json(buildLoginPayload(fresh, { registered: true, msg: '新账号已创建并登录' }));
-                });
-            });
-        }).catch(e => res.status(500).json({ ok: false, msg: '密码加密失败：' + e.message }));
+        // 注册流程：先填邮箱 + 滑块验证发码，邮箱验证通过后才写入账号
+        const regToken = crypto.randomBytes(16).toString('hex');
+        pendingRegs.set(regToken, {
+            user: user, pwd: pwd, nick: cleanNick(b.nickname, user),
+            ip: clientIp(req), fp: fp || '', expires: Date.now() + REG_TTL
+        });
+        prunePendingRegs();
+        log('SIGN', user + ' 提交注册，等待邮箱验证');
+        res.json({ ok: true, needRegMail: true, regToken: regToken, username: user, msg: '请填写常用邮箱并完成滑块验证，验证码将发到该邮箱' });
     });
 }
 
@@ -696,34 +699,44 @@ app.post('/api/qq/send-bind-code', rateLimit(60 * 60 * 1000, 20, 'qq-bind'), (re
     sendCodeFlow('bind', me, qq, req, '绑定 QQ 邮箱').then(out => res.json(out));
 });
 
-// 注册后立即绑定邮箱：先过滑块验证再发 8 位验证码，邮箱地址或 5–12 位 QQ 号均可
+// 注册第一步：凭注册令牌 + 滑块验证，向用户填写的邮箱发送 8 位验证码（邮箱地址或 5–12 位 QQ 号均可）
 app.post('/api/qq/reg-send-code', rateLimit(60 * 60 * 1000, 20, 'reg-bind'), (req, res) => {
-    const me = tokenUser(req);
-    if (!me) return res.status(401).json({ ok: false, msg: '请先登录' });
     const b = req.body || {};
+    const token = String(b.regToken || '');
+    const p = pendingRegs.get(token);
+    if (!p || p.expires < Date.now()) { pendingRegs.delete(token); return res.status(400).json({ ok: false, msg: '注册已过期，请返回重新填写账号和密码' }); }
     const cap = slider.verify(b.captchaId, b.captchaPct, b.dragMs);
     if (!cap.ok) return res.status(400).json({ ok: false, needCaptcha: true, msg: cap.msg });
     const mail = normalizeMail(b.email !== undefined && b.email !== '' ? b.email : b.qq);
     if (!mail) return res.status(400).json({ ok: false, msg: '请填写正确的邮箱地址（或 5–12 位 QQ 号）' });
-    db.get('SELECT qq FROM users WHERE username = ? COLLATE NOCASE AND deleted_at = 0', [me], (e, row) => {
-        if (e || !row) return res.status(404).json({ ok: false, msg: '账号不存在' });
-        if (row.qq) return res.status(400).json({ ok: false, msg: '账号已绑定邮箱，可在账号设置里更换' });
-        sendCodeFlow('bind', me, mail.contact, req, '注册绑定邮箱').then(out => res.json(out));
-    });
+    sendCodeFlow('reg', p.user, mail.contact, req, '注册邮箱验证').then(out => res.json(out));
 });
 
+// 注册第二步：校验邮箱验证码，通过后才创建账号并绑定该邮箱
 app.post('/api/qq/reg-bind', rateLimit(60 * 60 * 1000, 30, 'reg-bind'), (req, res) => {
-    const me = tokenUser(req);
-    if (!me) return res.status(401).json({ ok: false, msg: '请先登录' });
     const b = req.body || {};
+    const token = String(b.regToken || '');
+    const p = pendingRegs.get(token);
+    if (!p || p.expires < Date.now()) { pendingRegs.delete(token); return res.status(400).json({ ok: false, msg: '注册已过期，请返回重新填写账号和密码' }); }
     const mail = normalizeMail(b.email !== undefined && b.email !== '' ? b.email : b.qq);
     if (!mail) return res.status(400).json({ ok: false, msg: '请填写正确的邮箱地址（或 5–12 位 QQ 号）' });
     if (!/^\d{8}$/.test(String(b.code || '').trim())) return res.status(400).json({ ok: false, msg: '请输入 8 位数字验证码' });
-    if (!verifyEmailCode('bind', me, b.code, mail.contact)) return res.status(400).json({ ok: false, msg: '邮箱验证码错误或已过期（30 分钟有效）' });
-    db.run('UPDATE users SET qq = ? WHERE username = ? COLLATE NOCASE AND deleted_at = 0', [mail.contact, me], function (e) {
-        if (e) return res.status(500).json({ ok: false, msg: '绑定失败：' + e.message });
-        log('INFO', me + ' 注册后绑定邮箱 ' + maskMail(mail.contact));
-        res.json({ ok: true, msg: '邮箱已绑定', hasQq: true, qqMasked: maskMail(mail.contact) });
+    if (!verifyEmailCode('reg', p.user, b.code, mail.contact)) return res.status(400).json({ ok: false, msg: '邮箱验证码错误或已过期（30 分钟有效）' });
+    db.get('SELECT username FROM users WHERE username = ? COLLATE NOCASE AND deleted_at = 0', [p.user], (e0, dup) => {
+        if (dup) { pendingRegs.delete(token); return res.status(409).json({ ok: false, msg: '账号已被注册，请返回换一个账号名' }); }
+        bcrypt.hash(p.pwd, 10).then(hash => {
+            db.run('INSERT INTO users(username, password, nickname, qq, login_skip_left, auto_skip_login) VALUES(?, ?, ?, ?, 5, 0)',
+                [p.user, hash, p.nick, mail.contact], function (err) {
+                    if (err) return res.status(500).json({ ok: false, msg: '注册失败：' + err.message });
+                    pendingRegs.delete(token);
+                    db.get('SELECT * FROM users WHERE username = ? COLLATE NOCASE', [p.user], (e3, fresh) => {
+                        if (e3 || !fresh) return res.status(500).json({ ok: false, msg: '注册后读取账号失败' });
+                        log('SIGN', p.user + ' 通过邮箱验证完成注册并绑定 ' + maskMail(mail.contact));
+                        recordLoginDevice(p.user, p.ip || clientIp(req), p.fp || '');
+                        res.json(buildLoginPayload(fresh, { registered: true, msg: '注册成功，邮箱已绑定' }));
+                    });
+                });
+        }).catch(() => res.status(500).json({ ok: false, msg: '密码加密失败' }));
     });
 });
 

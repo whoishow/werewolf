@@ -4214,9 +4214,8 @@ async function login() {
             loadSlider('lg');
             return;
         }
-        if (data.registered) {
+        if (data.needRegMail) {
             pendingReg = data;
-            if (data.token) { userToken = data.token; localStorage.setItem('wolf_token', userToken); }
             showBindStep();
             return;
         }
@@ -4291,10 +4290,12 @@ async function sendBindRegCode() {
     if (!mail) return showMsg(bindMailUseQq ? '请填写常用 QQ 号' : '请填写常用邮箱地址', true);
     if (!mailContactValid(mail)) return showMsg(bindMailUseQq ? 'QQ 号需为 5-12 位数字' : '请填写正确的邮箱地址（如 name@example.com）', true);
     if (!SLIDERS.rg.moved) return showMsg('请先拖动滑块完成验证', true);
+    const regToken = (pendingReg && pendingReg.regToken) || '';
+    if (!regToken) { showMsg('注册已过期，请返回重新填写账号和密码', true); resetEmailStep(); return; }
     const btn = $('bind-send-btn');
     if (btn) btn.disabled = true;
     try {
-        const d = await postJson('/api/qq/reg-send-code', Object.assign({ email: mail }, captchaPayload('rg')));
+        const d = await postJson('/api/qq/reg-send-code', Object.assign({ email: mail, regToken: regToken }, captchaPayload('rg')));
         if (!d || !d.ok) {
             showMsg((d && d.msg) || '验证码发送失败', true);
             loadSlider('rg');
@@ -4318,25 +4319,26 @@ async function submitBindRegCode() {
     const code = $('bind-code') ? $('bind-code').value.trim() : '';
     if (!/^\d{8}$/.test(code)) return showMsg('请输入 8 位数字验证码', true);
     const mail = $('bind-mail') ? $('bind-mail').value.trim() : '';
+    const regToken = (pendingReg && pendingReg.regToken) || '';
+    if (!regToken) { showMsg('注册已过期，请返回重新填写账号和密码', true); resetEmailStep(); return; }
     const btn = $('bind-submit');
     if (btn) btn.disabled = true;
     try {
-        const d = await postJson('/api/qq/reg-bind', { email: mail, code: code });
-        if (!d || !d.ok) { showMsg((d && d.msg) || '邮箱绑定失败', true); return; }
-        const data = pendingReg || {};
+        const d = await postJson('/api/qq/reg-bind', { email: mail, code: code, regToken: regToken });
+        if (!d || !d.ok) { showMsg((d && d.msg) || '注册失败', true); return; }
+        const fallback = (pendingReg && pendingReg.username) || '';
         pendingReg = null;
         if ($('auth-bind-step')) $('auth-bind-step').style.display = 'none';
-        finishUiLogin(Object.assign({}, data, { hasQq: true, qqMasked: d.qqMasked || '' }), data.username || '');
-        uiAlert('邮箱已绑定：' + (d.qqMasked || mailAddressOf(mail)));
+        finishUiLogin(d, fallback);
+        uiAlert('注册成功，邮箱已绑定：' + (d.qq || mailAddressOf(mail)));
     } catch (e) { showMsg('网络异常，请稍后重试', true); }
     finally { if (btn) btn.disabled = false; }
 }
 
-function skipBindReg() {
-    const data = pendingReg || {};
+function backToRegForm() {
     pendingReg = null;
-    if ($('auth-bind-step')) $('auth-bind-step').style.display = 'none';
-    finishUiLogin(Object.assign({}, data, { needBindQq: true }), data.username || '');
+    resetEmailStep();
+    loadSlider('lg');
 }
 
 function openForgot() {
