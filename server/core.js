@@ -65,7 +65,19 @@ const io = new Server(server, {
 app.disable('x-powered-by');
 if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
 
-app.get('/favicon.ico', (req, res) => res.status(204).end());
+const FAVICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">'
+    + '<rect width="32" height="32" rx="7" fill="#1b4b8a"/>'
+    + '<g transform="translate(4 4)" fill="none" stroke="#f7fbff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M20.3 14.6A8.8 8.8 0 0 1 9.4 3.7 8.9 8.9 0 1 0 20.3 14.6Z"/>'
+    + '<path d="M17 3.6v3M15.5 5.1h3"/>'
+    + '</g></svg>';
+function sendFavicon(req, res) {
+    res.set('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.send(FAVICON_SVG);
+}
+app.get('/favicon.ico', sendFavicon);
+app.get('/favicon.svg', sendFavicon);
 app.use(express.json({ limit: '3mb' }));
 app.use(express.urlencoded({ extended: true, limit: '32kb' }));
 
