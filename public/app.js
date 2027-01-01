@@ -4044,9 +4044,6 @@ function toggleForgotMailMode() {
 }
 let banUiState = { banned: false, banUntil: 0, banReason: '', offset: 0 };
 let bugTargetRoom = '';
-let hostVoiceOn = true;
-try { hostVoiceOn = localStorage.getItem('wolf_host_voice') !== '0'; } catch (e) { hostVoiceOn = true; }
-let hvManifest = null, hvKeys = [], hvPack = 'a', hvQueue = [], hvPlaying = false, hvPreloadStarted = {}, hvBlobUrls = {}, hvLastText = '', hvLastAt = 0, hvAudio = null;
 let __pfSkipLeft = 5, __pfAutoSkip = false;
 
 function codeSentPopup(text) {
@@ -4497,7 +4494,6 @@ setInterval(function () {
 
 socket.on('banState', function (d) { applyBanState(d); });
 socket.on('roomUpdate', function (r) {
-    if (r && r.voicePack) prepareVoicePack(r.voicePack);
     if (currentRoomId) { try { sessionStorage.setItem('wolf_last_room', currentRoomId); } catch (e) { } }
 });
 
@@ -4544,159 +4540,6 @@ async function submitBugReport() {
     wSetMsg('bug-msg', d.msg || (d.ok ? '已提交' : '提交失败'), !d.ok);
     if (d.ok) { if ($('bug-desc')) $('bug-desc').value = ''; setTimeout(closeBugModal, 1400); }
 }
-
-/* 主持人语音朗读：随机包已由服务端写入 room.voicePack，局内固定 */
-function refreshVoiceBtn() {
-    const b = $('host-voice-btn');
-    if (b) {
-        b.title = hostVoiceOn ? '主持语音：开' : '主持语音：关';
-        b.setAttribute('aria-pressed', hostVoiceOn ? 'true' : 'false');
-        b.classList.toggle('on', hostVoiceOn);
-    }
-}
-/* 房间顶部「更多」下拉：问题反馈 / 对局记录 */
-function closeRoomMore() {
-    const m = $('room-more-menu'), btn = $('room-more-btn');
-    if (m) m.hidden = true;
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-}
-function toggleRoomMore() {
-    const m = $('room-more-menu'), btn = $('room-more-btn');
-    if (!m) return;
-    const open = m.hidden;
-    m.hidden = !open;
-    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) {
-        const off = function (e) {
-            if (!e.target.closest || !e.target.closest('.more-wrap')) { closeRoomMore(); document.removeEventListener('click', off, true); }
-        };
-        setTimeout(function () { document.addEventListener('click', off, true); }, 0);
-    }
-}
-function toggleHostVoice() {
-    hostVoiceOn = !hostVoiceOn;
-    try { localStorage.setItem('wolf_host_voice', hostVoiceOn ? '1' : '0'); } catch (e) { }
-    if (!hostVoiceOn) { hvQueue = []; try { if (hvAudio) hvAudio.pause(); } catch (e) { } try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } }
-    refreshVoiceBtn();
-}
-function prepareVoicePack(pack) {
-    if (pack !== 'a' && pack !== 'b') return;
-    if (hvPack !== pack) {
-        hvPack = pack;
-        hvQueue = [];
-        try { if (hvAudio) hvAudio.pause(); } catch (e) { }
-    }
-    if (hvPreloadStarted[pack]) return;
-    hvPreloadStarted[pack] = true;
-    const run = function () {
-        if (!hvManifest) return;
-        const urls = [];
-        Object.keys(hvManifest).forEach(k => { if (hvManifest[k] && hvManifest[k][pack]) urls.push(hvManifest[k][pack]); });
-        let idx = 0;
-        function worker() {
-            if (idx >= urls.length) return;
-            const u = urls[idx++];
-            hvFetchBlob(u).then(worker).catch(worker);
-        }
-        for (let i = 0; i < 5; i++) worker();
-    };
-    run();
-}
-function hvFetchBlob(src) {
-    if (hvBlobUrls[src]) return hvBlobUrls[src];
-    hvBlobUrls[src] = fetch(src).then(r => { if (!r.ok) throw new Error('404'); return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => '');
-    return hvBlobUrls[src];
-}
-function hvSegment(text) {
-    const segs = [];
-    let rest = '', i = 0;
-    const pushRest = function () { const s = rest.replace(/[，。！？、：；,.!?:;\s—-]+/g, ' ').trim(); if (s) segs.push({ text: s }); rest = ''; };
-    while (i < text.length) {
-        let hit = null;
-        for (let k = 0; k < hvKeys.length; k++) {
-            const key = hvKeys[k];
-            if (key.length === 1 && /[A-Za-z0-9]/.test(key) && i + 1 < text.length && /[A-Za-z0-9]/.test(text[i + 1])) continue;
-            if (text.startsWith(key, i)) { hit = key; break; }
-        }
-        if (hit) { pushRest(); segs.push({ phrase: hit }); i += hit.length; }
-        else { rest += text[i]; i++; }
-    }
-    pushRest();
-    return segs.slice(0, 40);
-}
-function hvPush(text, urgent) {
-    if (!hostVoiceOn || !text) return;
-    const clean = String(text).replace(/\s+/g, ' ').trim();
-    if (!clean) return;
-    const now = Date.now();
-    if (clean === hvLastText && now - hvLastAt < 1800) return;
-    hvLastText = clean; hvLastAt = now;
-    if (urgent) { hvQueue = []; try { if (hvAudio) hvAudio.pause(); } catch (e) { } }
-    if (!hvManifest) { hvQueue.push({ raw: clean }); }
-    else hvQueue.push({ segs: hvSegment(clean) });
-    if (hvQueue.length > 5) hvQueue = hvQueue.slice(hvQueue.length - 4);
-    hvPump();
-}
-function hvSpeakFallback(text) {
-    return new Promise(resolve => {
-        try {
-            if (!('speechSynthesis' in window)) return setTimeout(resolve, 60);
-            speechSynthesis.cancel();
-            const u = new SpeechSynthesisUtterance(text);
-            u.lang = 'zh-CN'; u.rate = 1.12;
-            let done = false;
-            const fin = function () { if (!done) { done = true; resolve(); } };
-            u.onend = fin; u.onerror = fin;
-            setTimeout(fin, 6500);
-            speechSynthesis.speak(u);
-        } catch (e) { resolve(); }
-    });
-}
-function hvPlayOne(seg) {
-    return new Promise(async resolve => {
-        try {
-            if (seg.phrase && hvManifest && hvManifest[seg.phrase]) {
-                const url = await hvFetchBlob(hvManifest[seg.phrase][hvPack]);
-                if (url) {
-                    if (!hvAudio) hvAudio = new Audio();
-                    const a = hvAudio;
-                    let done = false;
-                    const fin = function () { if (!done) { done = true; a.onended = null; a.onerror = null; resolve(); } };
-                    a.onended = fin; a.onerror = fin;
-                    setTimeout(fin, 9000);
-                    a.src = url;
-                    await a.play();
-                    return;
-                }
-            }
-            await hvSpeakFallback(seg.text || seg.raw || '');
-            resolve();
-        } catch (e) { await hvSpeakFallback(seg.text || seg.raw || ''); resolve(); }
-    });
-}
-async function hvPump() {
-    if (hvPlaying) return;
-    hvPlaying = true;
-    while (hvQueue.length && hostVoiceOn) {
-        const item = hvQueue.shift();
-        if (!hvManifest) {
-            try { const r = await fetch('/voice/manifest.json'); hvManifest = await r.json(); hvKeys = Object.keys(hvManifest).sort((a, b) => b.length - a.length); } catch (e) { }
-        }
-        const segs = item.segs || (hvManifest ? hvSegment(item.raw || '') : [{ text: item.raw || '' }]);
-        for (let i = 0; i < segs.length; i++) {
-            if (!hostVoiceOn) break;
-            await hvPlayOne(segs[i]);
-        }
-    }
-    hvPlaying = false;
-}
-const _origPushHostMsg = pushHostMsg;
-pushHostMsg = function (text, urgent) {
-    const r = _origPushHostMsg(text, urgent);
-    try { prepareVoicePack(hvPack); hvPush(text, urgent); } catch (e) { }
-    return r;
-};
-socket.on('hostMsg', function (d) { if (d && d.voicePack) prepareVoicePack(d.voicePack); });
 
 /* 管理后台分类与专属面板 */
 let admLastAcc = [];
@@ -4891,11 +4734,9 @@ async function readSelectedGameLog() {
 const _oldWindowOnload = window.onload;
 window.onload = async function () {
     bindSlider('lg'); bindSlider('fg'); bindSlider('rg');
-    refreshVoiceBtn();
     loadSlider('lg');
     await _oldWindowOnload();
     const _sLog = $('settle-log');
     if (_sLog) { _sLog.onclick = function () { openGameLog(); }; _sLog.innerText = '查看对局日志'; }
-    fetch('/voice/manifest.json').then(r => r.json()).then(m => { hvManifest = m; hvKeys = Object.keys(m).sort((a, b) => b.length - a.length); prepareVoicePack(hvPack); }).catch(() => {});
     if (userToken) getJson('/api/ban/my').then(d => { if (d && d.ok) applyBanState(d); }).catch(() => {});
 };
