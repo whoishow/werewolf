@@ -2100,9 +2100,11 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const art = $('card-art');
         const hasArt = !!c.bg;
         if (sheet) {
-            sheet.className = 'auth-card card-sheet' + (hasArt ? ' has-card-img' : '');
+            sheet.className = 'auth-card card-sheet';
             sheet.dataset.cardUser = c.user || '';
         }
+        const hero = $('card-hero');
+        if (hero) hero.className = 'card-hero' + (hasArt ? ' has-art' : '');
         if (art) {
             if (hasArt) {
                 art.src = c.bg;
@@ -4007,6 +4009,33 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
 const SLIDERS = { lg: { bound: false, pct: 12, moved: false, startT: 0, dragMs: 0, id: '' }, fg: { bound: false, pct: 12, moved: false, startT: 0, dragMs: 0, id: '' } };
 let lgEmailChallenge = '';
 let forgotState = { user: '', qq: '' };
+let pfMailUseQq = false;
+let forgotMailUseQq = false;
+function isQqDigits(s) { return /^[1-9]\d{4,11}$/.test(String(s || '').trim()); }
+function mailContactValid(s) {
+    const v = String(s || '').trim();
+    return isQqDigits(v) || (v.length <= 64 && /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(v));
+}
+function mailAddressOf(s) { const v = String(s || '').trim(); return isQqDigits(v) ? v + '@qq.com' : v; }
+function mailShown(d) { return (d && (d.maskedMail || ((d.maskedQq || '') + '@qq.com'))) || ''; }
+function applyMailMode(useQq, labelEl, inputEl, linkEl) {
+    if (labelEl) labelEl.innerText = useQq ? 'QQ 号' : '邮箱';
+    if (inputEl) {
+        inputEl.value = '';
+        inputEl.placeholder = useQq
+            ? (inputEl.dataset.qqPlaceholder || '常用 QQ 号（5-12 位），验证码发到 QQ号@qq.com')
+            : (inputEl.dataset.mailPlaceholder || '常用邮箱，如 name@example.com');
+    }
+    if (linkEl) linkEl.innerText = useQq ? '我似乎有邮箱，改用邮箱' : '我似乎没有邮箱';
+}
+function togglePfMailMode() {
+    pfMailUseQq = !pfMailUseQq;
+    applyMailMode(pfMailUseQq, $('pf-mail-label'), $('pf-qq'), $('pf-mail-toggle'));
+}
+function toggleForgotMailMode() {
+    forgotMailUseQq = !forgotMailUseQq;
+    applyMailMode(forgotMailUseQq, $('forgot-mail-label'), $('forgot-qq'), $('forgot-mail-toggle'));
+}
 let banUiState = { banned: false, banUntil: 0, banReason: '', offset: 0 };
 let bugTargetRoom = '';
 let hostVoiceOn = true;
@@ -4156,7 +4185,7 @@ function finishUiLogin(data, fallbackUser) {
     if ($('auth-modal')) $('auth-modal').style.display = 'none';
     enterLobby();
     showUpdateNotice();
-    if (data.needBindQq) setTimeout(function () { showMsg('账号尚未绑定 QQ 邮箱，可在账号设置里绑定，便于找回密码与异常登录验证', false); }, 400);
+    if (data.needBindQq) setTimeout(function () { showMsg('账号尚未绑定邮箱，可在账号设置里绑定，便于找回密码与异常登录验证', false); }, 400);
 }
 
 async function login() {
@@ -4182,8 +4211,8 @@ async function login() {
             if ($('auth-main-fields')) $('auth-main-fields').style.display = 'none';
             if ($('auth-email-step')) $('auth-email-step').style.display = 'block';
             const tip = $('auth-code-tip');
-            if (tip) tip.innerText = (data.reason || '登录环境有变化') + '，已向 ' + (data.maskedQq || '') + '@qq.com 发送 8 位验证码（30 分钟内有效）' + (data.devCode ? '。本机测试码：' + data.devCode : '');
-            codeSentPopup('已向 ' + (data.maskedQq || '') + '@qq.com 发送 8 位验证码，30 分钟内有效，请查收邮件');
+            if (tip) tip.innerText = (data.reason || '登录环境有变化') + '，已向 ' + mailShown(data) + ' 发送 8 位验证码（30 分钟内有效）' + (data.devCode ? '。本机测试码：' + data.devCode : '');
+            codeSentPopup('已向 ' + mailShown(data) + ' 发送 8 位验证码，30 分钟内有效，请查收邮件');
             wSetMsg('msg-box', '', false);
             if ($('login-email-code')) $('login-email-code').focus();
             return;
@@ -4225,6 +4254,8 @@ function openForgot() {
     if ($('forgot-modal')) $('forgot-modal').style.display = 'flex';
     forgotState = { user: $('l-user') ? $('l-user').value.trim() : '', qq: '' };
     if ($('forgot-user')) $('forgot-user').value = forgotState.user;
+    forgotMailUseQq = false;
+    applyMailMode(false, $('forgot-mail-label'), $('forgot-qq'), $('forgot-mail-toggle'));
     forgotBack();
     wSetMsg('forgot-msg', '', false);
     loadSlider('fg');
@@ -4236,16 +4267,18 @@ function forgotBack() {
 async function forgotNext() {
     const u = $('forgot-user') ? $('forgot-user').value.trim() : '';
     const qq = $('forgot-qq') ? $('forgot-qq').value.trim() : '';
-    if (!u || !qq) return wSetMsg('forgot-msg', '请填写账号和 QQ 号', true);
+    if (!u || !qq) return wSetMsg('forgot-msg', forgotMailUseQq ? '请填写账号和 QQ 号' : '请填写账号和邮箱', true);
+    if (!mailContactValid(qq)) return wSetMsg('forgot-msg', forgotMailUseQq ? 'QQ 号需为 5-12 位数字' : '请填写正确的邮箱地址', true);
     if (!SLIDERS.fg.moved) return wSetMsg('forgot-msg', '请先拖动滑块完成验证', true);
-    const d = await postJson('/api/forgot/send-code', Object.assign({ user: u, qq: qq }, captchaPayload('fg')));
+    const mail = qq;
+    const d = await postJson('/api/forgot/send-code', Object.assign({ user: u, email: mail }, captchaPayload('fg')));
     if (!d || !d.ok) { wSetMsg('forgot-msg', (d && d.msg) || '发送失败', true); loadSlider('fg'); return; }
-    forgotState = { user: u, qq: qq };
-    if ($('forgot-target')) $('forgot-target').innerText = '验证码已发至 ' + qq + '@qq.com（若账号已绑定其他 QQ 会被拦截），30 分钟内有效，5 分钟内最多发一次';
+    forgotState = { user: u, qq: mail };
+    if ($('forgot-target')) $('forgot-target').innerText = '验证码已发至 ' + mailAddressOf(mail) + '（若账号已绑定其他邮箱会被拦截），30 分钟内有效，5 分钟内最多发一次';
     if ($('forgot-step1')) $('forgot-step1').style.display = 'none';
     if ($('forgot-step2')) $('forgot-step2').style.display = 'block';
-    wSetMsg('forgot-msg', d.outbox ? '服务器未配置 SMTP，验证码已写入服务器 data/mail-outbox.log' + (d.devCode ? '（本机测试码：' + d.devCode + '）' : '') : '验证码已发送到 QQ 邮箱，请查收邮件', false);
-    codeSentPopup(d.outbox ? '验证码已生成（服务器未配置 SMTP，已写入 data/mail-outbox.log' + (d.devCode ? '，本机测试码：' + d.devCode : '') + '）' : '验证码已发送到 ' + qq + '@qq.com，30 分钟内有效，请查收邮件');
+    wSetMsg('forgot-msg', d.outbox ? '服务器未配置 SMTP，验证码已写入服务器 data/mail-outbox.log' + (d.devCode ? '（本机测试码：' + d.devCode + '）' : '') : '验证码已发送到邮箱，请查收邮件', false);
+    codeSentPopup(d.outbox ? '验证码已生成（服务器未配置 SMTP，已写入 data/mail-outbox.log' + (d.devCode ? '，本机测试码：' + d.devCode : '') + '）' : '验证码已发送到 ' + mailAddressOf(mail) + '，30 分钟内有效，请查收邮件');
     loadSlider('fg');
 }
 async function forgotReset() {
@@ -4253,7 +4286,7 @@ async function forgotReset() {
     const pwd = $('forgot-pwd') ? $('forgot-pwd').value : '';
     if (!/^\d{8}$/.test(code)) return wSetMsg('forgot-msg', '请填写邮件里的 8 位验证码', true);
     if (pwd.length < 6) return wSetMsg('forgot-msg', '新密码至少 6 位', true);
-    const d = await postJson('/api/forgot/reset', { user: forgotState.user, qq: forgotState.qq, code: code, newPwd: pwd });
+    const d = await postJson('/api/forgot/reset', { user: forgotState.user, email: forgotState.qq, code: code, newPwd: pwd });
     if (!d || !d.ok) return wSetMsg('forgot-msg', (d && d.msg) || '重置失败', true);
     wSetMsg('forgot-msg', '密码已重置，即将返回登录', false);
     const u = forgotState.user;
@@ -4281,6 +4314,8 @@ function openProfile() {
         const c = d.card;
         if (av && c.avatar) av.src = c.avatar;
         if ($('pf-sign')) $('pf-sign').value = c.signature || '';
+        pfMailUseQq = isQqDigits(c.qq || '');
+        applyMailMode(pfMailUseQq, $('pf-mail-label'), $('pf-qq'), $('pf-mail-toggle'));
         if ($('pf-qq')) $('pf-qq').value = c.qq || '';
         if ($('pf-qq-state')) $('pf-qq-state').innerText = c.qq ? '已绑定 ' + (c.qqMasked || '') : '尚未绑定';
         __pfSkipLeft = c.loginSkipLeft === undefined ? 5 : c.loginSkipLeft;
@@ -4299,8 +4334,8 @@ function openProfile() {
 
 async function sendBindCode() {
     const qq = $('pf-qq') ? $('pf-qq').value.trim() : '';
-    if (!/^[1-9]\d{4,11}$/.test(qq)) return pfMsg('请先填写 5-12 位 QQ 号', true);
-    const d = await postJson('/api/qq/send-bind-code', { qq: qq });
+    if (!mailContactValid(qq)) return pfMsg(pfMailUseQq ? '请先填写 5-12 位 QQ 号' : '请先填写正确的邮箱地址', true);
+    const d = await postJson('/api/qq/send-bind-code', { email: qq });
     const ok = !!(d && d.ok);
     pfMsg((d && d.msg || '发送失败') + (d && d.devCode ? '（本机测试码：' + d.devCode + '）' : ''), !ok);
     if (d && d.devCode && $('pf-qq-code')) $('pf-qq-code').value = d.devCode;
@@ -4318,14 +4353,15 @@ async function saveProfile() {
     const oldPwd = $('pf-old').value, newPwd = $('pf-new').value;
     const qq = $('pf-qq').value.trim(), qqCode = $('pf-qq-code').value.trim();
     if (!nick) return pfMsg('昵称不能为空', true);
-    if (!oldPwd) return pfMsg('请输入当前密码（修改 QQ 或密码时都需要验证）', true);
-    const data = await postJson('/api/profile', { user: currentUser, oldPwd: oldPwd, nickname: nick, newPwd: newPwd, signature: sign, qq: qq, qqCode: qqCode });
+    if (!oldPwd) return pfMsg('请输入当前密码（修改邮箱或密码时都需要验证）', true);
+    if (qq && !mailContactValid(qq)) return pfMsg(pfMailUseQq ? 'QQ 号需为 5-12 位数字' : '请填写正确的邮箱地址', true);
+    const data = await postJson('/api/profile', { user: currentUser, oldPwd: oldPwd, nickname: nick, newPwd: newPwd, signature: sign, email: qq, qqCode: qqCode });
     if (!data || !data.ok) return pfMsg((data && data.msg) || '保存失败', true);
     currentNickname = data.nickname;
     sessionStorage.setItem('wolf_nick', currentNickname);
     if ($('cur-user')) $('cur-user').innerText = currentNickname;
     socket.emit('identify', { token: userToken, nickname: currentNickname });
-    pfMsg('已保存' + (data.hasQq ? '，QQ 邮箱绑定已更新' : ''), false);
+    pfMsg('已保存' + (data.hasQq ? '，邮箱绑定已更新' : ''), false);
     if ($('pf-qq-state') && data.qq) $('pf-qq-state').innerText = '已绑定 ' + qq.slice(0, 2) + '****' + qq.slice(-2);
     setTimeout(closeProfile, 1100);
 }
@@ -4676,11 +4712,11 @@ function drawAdminAccounts(list) {
         edit.innerHTML = '<div class="adm-edit-2"><div><div class="adm-edit-label">昵称</div><input type="text" class="e-nick" maxlength="12" value="' + admEsc(a.nickname).replace(/"/g, '&quot;') + '"></div>'
             + '<div><div class="adm-edit-label">金币</div><input type="number" class="e-gold" value="' + (a.gold || 0) + '"></div></div>'
             + '<div class="adm-edit-label">个性签名</div><input type="text" class="e-sign" maxlength="60" value="' + admEsc(a.signature || '').replace(/"/g, '&quot;') + '">'
-            + '<div class="adm-edit-label">绑定 QQ（用于邮箱验证码找回与二次验证）</div>';
+            + '<div class="adm-edit-label">绑定邮箱（用于邮箱验证码找回与二次验证）</div>';
         const qqRow = ce('div'); qqRow.className = 'adm-inline';
-        const qqIn = ce('input'); qqIn.type = 'text'; qqIn.value = a.qq || ''; qqIn.placeholder = 'QQ号，留空可清空';
+        const qqIn = ce('input'); qqIn.type = 'text'; qqIn.value = a.qq || ''; qqIn.placeholder = '邮箱或 QQ号，留空可清空';
         const qqBtn = ce('button'); qqBtn.className = 'adm-btn'; qqBtn.innerText = '保存QQ';
-        qqBtn.onclick = function () { admDbAction('setqq', a.id, { qq: qqIn.value.trim() }); };
+        qqBtn.onclick = function () { admDbAction('setqq', a.id, { email: qqIn.value.trim() }); };
         qqRow.appendChild(qqIn); qqRow.appendChild(qqBtn); edit.appendChild(qqRow);
         edit.appendChild(admLabel('修改密码（需解锁数据库）'));
         const pRow = ce('div'); pRow.className = 'adm-inline';

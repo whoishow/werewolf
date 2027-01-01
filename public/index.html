@@ -528,50 +528,93 @@
     </div>
 
     <div id="profile-modal">
-        <div class="auth-card">
+        <div class="auth-card pf-panel">
             <button class="close-btn" type="button" onclick="closeProfile()" aria-label="关闭账号设置">×</button>
-            <h2>账号设置</h2>
-            <div id="pf-msg" class="msg"></div>
-            <div id="pf-stats" class="pf-stats"></div>
-            <div class="pf-card-box">
-                <div class="pf-card-head"><span>我的名片</span><span class="pf-card-cur" id="pf-card-cur">默认文字名片</span></div>
-                <div class="pf-card-current" id="pf-card-current"></div>
-                <div class="pf-card-list" id="pf-card-list"></div>
-                <div class="pf-card-links">
-                    <button class="link" type="button" onclick="openCardShop()">去商城选名片</button>
-                    <button class="link" type="button" onclick="resetNamecard()">恢复默认名片</button>
+            <div class="pf-head">
+                <div>
+                    <div class="pf-kicker">ACCOUNT</div>
+                    <h2>账号设置</h2>
                 </div>
+                <div id="pf-stats" class="pf-stats"></div>
             </div>
-            <div class="pf-avatar-row">
-                <img id="pf-avatar" class="avatar-md" alt="">
-                <div class="pf-avatar-side">
-                    <label class="pf-avatar-pick">换 头 像<input type="file" accept="image/*" id="pf-avatar-file"></label>
-                    <span class="pf-avatar-hint">选好图会自动裁成方形</span>
-                </div>
+            <div class="pf-body">
+                <div id="pf-msg" class="msg"></div>
+
+                <section class="pf-sec">
+                    <div class="pf-sec-head"><h3>基本资料</h3><span class="pf-sec-note">对外展示</span></div>
+                    <div class="pf-avatar-row">
+                        <img id="pf-avatar" class="avatar-md" alt="">
+                        <div class="pf-avatar-side">
+                            <label class="pf-avatar-pick">更换头像<input type="file" accept="image/*" id="pf-avatar-file"></label>
+                            <span class="pf-avatar-hint">选好图会自动裁成方形</span>
+                        </div>
+                    </div>
+                    <div class="pf-field">
+                        <label class="pf-label" for="pf-nick">昵称</label>
+                        <input type="text" id="pf-nick" name="nickname" autocomplete="nickname" data-lpignore="true"
+                               placeholder="最多 12 字" maxlength="12">
+                    </div>
+                    <div class="pf-field">
+                        <label class="pf-label" for="pf-sign">个性签名</label>
+                        <textarea id="pf-sign" name="signature" maxlength="60" rows="2"
+                                  placeholder="会显示在名片上，最多 60 字"></textarea>
+                    </div>
+                </section>
+
+                <section class="pf-sec pf-card-box">
+                    <div class="pf-sec-head"><h3>我的名片</h3><span class="pf-sec-note" id="pf-card-cur">默认文字名片</span></div>
+                    <div class="pf-card-current" id="pf-card-current"></div>
+                    <div class="pf-card-list" id="pf-card-list"></div>
+                    <div class="pf-card-links">
+                        <button class="link" type="button" onclick="openCardShop()">去商城选名片</button>
+                        <button class="link" type="button" onclick="resetNamecard()">恢复默认名片</button>
+                    </div>
+                </section>
+
+                <section class="pf-sec">
+                    <div class="pf-sec-head"><h3>邮箱验证</h3><span class="pf-sec-note" id="pf-qq-state">读取中…</span></div>
+                    <div class="pf-field">
+                        <label class="pf-label" for="pf-qq" id="pf-mail-label">邮箱</label>
+                        <input type="text" id="pf-qq" autocomplete="email" enterkeyhint="next" maxlength="64"
+                               data-mail-placeholder="常用邮箱，如 name@example.com"
+                               placeholder="常用邮箱，如 name@example.com">
+                        <div class="pf-link-row"><button type="button" class="forgot-link" id="pf-mail-toggle" onclick="togglePfMailMode()">我似乎没有邮箱</button></div>
+                    </div>
+                    <div class="pf-field">
+                        <label class="pf-label" for="pf-qq-code">邮箱验证码</label>
+                        <div class="pf-qq-row">
+                            <input type="text" id="pf-qq-code" inputmode="numeric" autocomplete="off" maxlength="8"
+                                   placeholder="8 位数字">
+                            <button type="button" class="btn plain pf-mini-btn" onclick="sendBindCode()">发送验证码</button>
+                        </div>
+                    </div>
+                    <div class="pf-sec-hint">修改邮箱才需要填验证码；绑定后可在忘记密码或异地登录时用邮箱验证码确认。没有邮箱可选“我似乎没有邮箱”，改填常用 QQ 号（验证码发到 QQ号@qq.com）。验证码 30 分钟有效，5 分钟最多发一次</div>
+                </section>
+
+                <section class="pf-sec">
+                    <div class="pf-sec-head"><h3>异常登录邮箱验证</h3><span class="pf-sec-note" id="pf-skip-state">读取中…</span></div>
+                    <div class="pf-sec-hint">当 IP 网段或设备指纹差异较大时，会发 8 位邮箱验证码确认。开启后可在前 5 次自动跳过验证，用完即止</div>
+                    <button type="button" class="btn plain" id="pf-skip-btn" onclick="toggleSkipLogin()">切换自动跳过</button>
+                </section>
+
+                <section class="pf-sec">
+                    <div class="pf-sec-head"><h3>修改密码</h3><span class="pf-sec-note">不改就留空</span></div>
+                    <div class="pf-field">
+                        <label class="pf-label" for="pf-old">当前密码</label>
+                        <input type="password" id="pf-old" name="current-password" autocomplete="current-password"
+                               placeholder="修改密码时必填">
+                    </div>
+                    <div class="pf-field">
+                        <label class="pf-label" for="pf-new">新密码</label>
+                        <input type="password" id="pf-new" name="new_password" autocomplete="new-password"
+                               placeholder="不修改就留空">
+                    </div>
+                </section>
             </div>
-            <input type="text" id="pf-nick" name="nickname" autocomplete="nickname" data-lpignore="true"
-                   placeholder="昵称[对外显示]" maxlength="12">
-            <textarea id="pf-sign" name="signature" maxlength="60" rows="2"
-                      placeholder="个性签名[最多60字，会显示在名片上]"></textarea>
-            <div class="pf-card-box pf-sec-box">
-                <div class="pf-card-head"><span>QQ 邮箱验证</span><span class="pf-card-cur" id="pf-qq-state">读取中…</span></div>
-                <input type="tel" id="pf-qq" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="QQ号（5-12位，邮箱自动为 QQ号@qq.com）">
-                <div class="pf-qq-row">
-                    <input type="text" id="pf-qq-code" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="8位邮箱验证码">
-                    <button type="button" class="btn plain pf-mini-btn" onclick="sendBindCode()">发送验证码</button>
-                </div>
-                <div class="pf-sec-hint">修改 QQ 才需要填验证码；绑定后可在忘记密码或异地登录时用邮箱验证码确认，验证码 30 分钟有效、5 分钟最多发一次</div>
+            <div class="pf-foot">
+                <button class="btn plain" type="button" onclick="closeProfile()">取消</button>
+                <button class="btn" type="button" onclick="saveProfile()">保存</button>
             </div>
-            <div class="pf-card-box pf-sec-box">
-                <div class="pf-card-head"><span>异常登录邮箱验证</span><span class="pf-card-cur" id="pf-skip-state">读取中…</span></div>
-                <div class="pf-sec-hint">当 IP 网段或设备指纹差异较大时，会发 8 位邮箱验证码确认。开启下方选项后可在前 5 次自动跳过验证（用完即止）。</div>
-                <button type="button" class="btn plain" id="pf-skip-btn" onclick="toggleSkipLogin()">切换自动跳过</button>
-            </div>
-            <div class="pf-section-title">修改密码（不改就留空）</div>
-            <input type="password" id="pf-old" name="current-password" autocomplete="current-password" placeholder="当前密码[必填]">
-            <input type="password" id="pf-new" name="new_password" autocomplete="new-password" placeholder="新密码[不修改就留空]">
-            <button class="btn" onclick="saveProfile()">保存</button>
-            <div class="link" onclick="closeProfile()">取消</div>
         </div>
     </div>
 
@@ -588,13 +631,15 @@
     <div id="card-modal">
         <div class="auth-card card-sheet" id="card-sheet">
             <button class="close-btn" type="button" onclick="closeCard()" aria-label="关闭玩家名片">×</button>
-            <img id="card-art" class="card-art" alt="玩家名片" style="display:none;">
-            <div class="card-top">
-                <img id="card-avatar" class="avatar-lg" alt="">
-                <div class="card-top-text">
-                    <div class="card-nick-row"><span class="card-nick" id="card-nick">—</span><span class="card-title-tag" id="card-title-tag" style="display:none;"></span></div>
-                    <div class="card-sub" id="card-sub">—</div>
-                    <div class="card-sign" id="card-sign"></div>
+            <div class="card-hero" id="card-hero">
+                <img id="card-art" class="card-art" alt="玩家名片" style="display:none;">
+                <div class="card-top">
+                    <img id="card-avatar" class="avatar-lg" alt="">
+                    <div class="card-top-text">
+                        <div class="card-nick-row"><span class="card-nick" id="card-nick">—</span><span class="card-title-tag" id="card-title-tag" style="display:none;"></span></div>
+                        <div class="card-sub" id="card-sub">—</div>
+                        <div class="card-sign" id="card-sign"></div>
+                    </div>
                 </div>
             </div>
             <div class="card-rpg" id="card-rpg"></div>
@@ -746,11 +791,15 @@
             <button class="close-btn" type="button" onclick="closeForgot()" aria-label="关闭找回密码">×</button>
             <div class="auth-kicker">找回密码</div>
             <h2>邮箱验证码找回</h2>
-            <p class="auth-sub">密保问题已取消，改由绑定的 QQ 邮箱接收 8 位验证码</p>
+            <p class="auth-sub">密保问题已取消，改由绑定的邮箱接收 8 位验证码</p>
             <div id="forgot-msg" class="msg"></div>
             <div id="forgot-step1">
                 <input type="text" id="forgot-user" name="forgot_user" autocomplete="username" maxlength="20" placeholder="账号">
-                <input type="tel" id="forgot-qq" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="绑定的 QQ号（未绑定过可填新 QQ）">
+                <input type="text" id="forgot-qq" autocomplete="email" maxlength="64"
+                       data-mail-placeholder="绑定的邮箱（未绑定过可填新邮箱）"
+                       data-qq-placeholder="绑定的 QQ号（未绑定过可填新 QQ）"
+                       placeholder="绑定的邮箱（未绑定过可填新邮箱）">
+                <div class="auth-link-row"><button type="button" class="forgot-link" id="forgot-mail-toggle" onclick="toggleForgotMailMode()">我似乎没有邮箱</button></div>
                 <div class="slider-widget" id="fg-slider-widget">
                     <div class="slider-track" id="fg-slider-track">
                         <div class="slider-art" id="fg-slider-art"></div>

@@ -387,6 +387,25 @@ function randCode8() { return String(crypto.randomInt(10000000, 100000000)); }
 function codeHash(code) { return crypto.createHash('sha256').update(String(code) + '|' + TOKEN_SECRET).digest('hex'); }
 function normalizeQq(q) { const s = String(q || '').trim(); return /^[1-9][0-9]{4,11}$/.test(s) ? s : ''; }
 function maskQq(q) { const s = String(q || ''); return s.length >= 5 ? s.slice(0, 2) + '****' + s.slice(-2) : s; }
+// 绑定邮箱统一处理：5–12 位 QQ 号按 QQ号@qq.com 处理，其余按邮箱地址处理
+function normalizeMail(v) {
+    const s = String(v || '').trim();
+    const qq = normalizeQq(s);
+    if (qq) return { kind: 'qq', contact: qq, address: qq + '@qq.com' };
+    if (s.length <= 64 && /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(s)) {
+        const mail = s.toLowerCase();
+        return { kind: 'email', contact: mail, address: mail };
+    }
+    return null;
+}
+function maskMail(v) {
+    const m = normalizeMail(v);
+    if (!m) return '';
+    if (m.kind === 'qq') return maskQq(m.contact) + '@qq.com';
+    const at = m.contact.indexOf('@');
+    const local = m.contact.slice(0, at);
+    return local.slice(0, Math.min(2, local.length)) + '****' + m.contact.slice(at);
+}
 function isLocalRequest(req) {
     if (process.env.WOLF_DEV === '1') return true;
     const ip = String((req.socket && req.socket.remoteAddress) || '');
@@ -406,9 +425,11 @@ function verifyEmailCode(purpose, user, code, qq) {
     return ok;
 }
 async function sendCodeFlow(purpose, user, qq, req, label) {
-    qq = normalizeQq(qq);
-    if (!qq) return { ok: false, msg: 'QQ 号需为 5–12 位数字' };
-    const coolKey = 'mail:' + purpose + ':' + qq;
+    const mail = normalizeMail(qq);
+    if (!mail) return { ok: false, msg: '请填写正确的邮箱地址（或 5–12 位 QQ 号）' };
+    qq = mail.contact;
+    const address = mail.address;
+    const coolKey = 'mail:' + purpose + ':' + address;
     const left = mailer.remainingCooldown(coolKey);
     const key = purpose + ':' + user;
     const existing = emailCodes.get(key);
@@ -421,7 +442,7 @@ async function sendCodeFlow(purpose, user, qq, req, label) {
     const code = randCode8();
     let mailRes;
     try {
-        mailRes = await mailer.sendCodeMail(qq + '@qq.com', '【狼人杀】' + (label || '验证码'), code, label || '验证');
+        mailRes = await mailer.sendCodeMail(address, '【狼人杀】' + (label || '验证码'), code, label || '验证');
     } catch (err) {
         log('Error', '邮件发送失败：' + err.message);
         return { ok: false, msg: '邮件发送失败：' + err.message + '（请检查 data/domian.txt 域名是否已填、服务器出站 25 端口是否放行，或查 data/mail-outbox.log）' };
@@ -432,7 +453,7 @@ async function sendCodeFlow(purpose, user, qq, req, label) {
     if (rec) rec.devPlain = mailRes.outbox ? code : '';
     const out = { ok: true, msg: mailRes.msg, cooldown: 120, expiresIn: 1800, outbox: mailRes.outbox };
     if (mailRes.outbox && isLocalRequest(req)) out.devCode = code;
-    log('INFO', user + ' 的' + (label || '验证') + '验证码已生成（发送至 ' + maskQq(qq) + '@qq.com）');
+    log('INFO', user + ' 的' + (label || '验证') + '验证码已生成（发送至 ' + maskMail(qq) + '）');
     return out;
 }
 
@@ -505,7 +526,7 @@ function buildLoginPayload(row, extra) {
     return Object.assign({
         ok: true, msg: '登录成功', username: row.username, nickname: row.nickname || row.username,
         isAdmin: isAdmin, adminToken: adminToken, token: issueUserToken(row.username),
-        hasQq: !!row.qq, qq: maskQq(row.qq || ''), loginSkipLeft: row.login_skip_left === undefined ? 5 : (row.login_skip_left || 0),
+        hasQq: !!row.qq, qq: maskMail(row.qq || ''), loginSkipLeft: row.login_skip_left === undefined ? 5 : (row.login_skip_left || 0),
         autoSkipLogin: !!row.auto_skip_login
     }, banInfo(row), extra || {});
 }
@@ -526,12 +547,12 @@ function finishPasswordLogin(req, res, row, fp, extra) {
                 db.run('UPDATE users SET login_skip_left = ?, auto_skip_login = ? WHERE username = ?', [leftN, leftN > 0 ? 1 : 0, row.username], () => {});
                 return issue({ loginSkipLeft: leftN, autoSkipLogin: leftN > 0, skippedEmailCode: true, msg: '已使用一次免邮箱验证额度，剩余 ' + leftN + ' 次' });
             }
-            if (!row.qq) return issue({ needBindQq: true, msg: '登录成功（未绑定 QQ 邮箱，暂未开启异常邮箱验证）' });
+            if (!row.qq) return issue({ needBindQq: true, msg: '登录成功（未绑定邮箱，暂未开启异常邮箱验证）' });
             const challenge = crypto.randomBytes(16).toString('hex');
             pendingLogins.set(challenge, { username: row.username, ip: ip, fp: fp || '', expires: Date.now() + 5 * 60 * 1000, row: row });
             sendCodeFlow('login', row.username, row.qq, req, '异常登录验证').then(sent => {
                 if (!sent.ok) return res.status(429).json({ ok: false, needEmailCode: false, msg: sent.msg });
-                res.json({ ok: true, needEmailCode: true, challenge: challenge, maskedQq: maskQq(row.qq), reason: reason || '登录环境有变化', expiresIn: 1800, cooldown: sent.cooldown || 300, msg: sent.msg, devCode: sent.devCode });
+                res.json({ ok: true, needEmailCode: true, challenge: challenge, maskedMail: maskMail(row.qq), maskedQq: maskQq(row.qq), reason: reason || '登录环境有变化', expiresIn: 1800, cooldown: sent.cooldown || 300, msg: sent.msg, devCode: sent.devCode });
             });
         });
     });
@@ -632,23 +653,25 @@ app.post('/api/forgot/question', (req, res) => res.status(400).json({ ok: false,
 app.post('/api/forgot/send-code', rateLimit(60 * 60 * 1000, 12, 'forgot-send'), (req, res) => {
     const b = req.body || {};
     const u = String(b.user || '').trim();
-    const qq = normalizeQq(b.qq);
+    const mail = normalizeMail(b.email !== undefined && b.email !== '' ? b.email : b.qq);
     const cap = slider.verify(b.captchaId, b.captchaPct, b.dragMs);
     if (!cap.ok) return res.status(400).json({ ok: false, needCaptcha: true, msg: cap.msg });
-    if (!qq) return res.status(400).json({ ok: false, msg: '请填写正确的 5–12 位 QQ 号' });
+    if (!mail) return res.status(400).json({ ok: false, msg: '请填写正确的邮箱地址（或 5–12 位 QQ 号）' });
     db.get('SELECT username, qq FROM users WHERE username = ? COLLATE NOCASE', [u], (e, row) => {
         if (e || !row) return res.status(404).json({ ok: false, msg: '账号不存在' });
-        if (row.qq && row.qq !== qq) return res.status(400).json({ ok: false, msg: '该 QQ 号与账号绑定的 QQ 不一致' });
-        sendCodeFlow('reset', row.username, qq, req, '重置密码').then(out => res.json(out));
+        const bound = normalizeMail(row.qq);
+        if (row.qq && (!bound || bound.contact !== mail.contact)) return res.status(400).json({ ok: false, msg: '该邮箱与账号绑定的邮箱不一致' });
+        sendCodeFlow('reset', row.username, mail.contact, req, '重置密码').then(out => res.json(out));
     });
 });
 
 app.post('/api/forgot/reset', (req, res) => {
     const b = req.body || {};
     const u = String(b.user || '').trim();
-    const qq = normalizeQq(b.qq);
+    const mail = normalizeMail(b.email !== undefined && b.email !== '' ? b.email : b.qq);
+    const qq = mail ? mail.contact : '';
     const np = String(b.newPwd || '');
-    if (!qq) return res.status(400).json({ ok: false, msg: 'QQ 号格式不正确' });
+    if (!qq) return res.status(400).json({ ok: false, msg: '邮箱地址格式不正确' });
     db.get('SELECT * FROM users WHERE username = ? COLLATE NOCASE', [u], (e, row) => {
         if (e || !row) return res.status(404).json({ ok: false, msg: '账号不存在' });
         const okCode = verifyEmailCode('reset', row.username, b.code, qq);
@@ -667,8 +690,10 @@ app.post('/api/forgot/reset', (req, res) => {
 app.post('/api/qq/send-bind-code', rateLimit(60 * 60 * 1000, 20, 'qq-bind'), (req, res) => {
     const me = tokenUser(req);
     if (!me) return res.status(401).json({ ok: false, msg: '请先登录' });
-    const qq = normalizeQq((req.body || {}).qq);
-    if (!qq) return res.status(400).json({ ok: false, msg: '请填写 5–12 位 QQ 号' });
+    const body = req.body || {};
+    const mail = normalizeMail(body.email !== undefined && body.email !== '' ? body.email : body.qq);
+    const qq = mail ? mail.contact : '';
+    if (!qq) return res.status(400).json({ ok: false, msg: '请填写正确的邮箱地址（或 5–12 位 QQ 号）' });
     sendCodeFlow('bind', me, qq, req, '绑定 QQ 邮箱').then(out => res.json(out));
 });
 
@@ -756,15 +781,15 @@ app.post('/api/profile', (req, res) => {
             const sign = String(signature || '').replace(/\r?\n/g, ' ').trim().slice(0, 60);
             const changingPwd = !!(newPwd && String(newPwd).trim());
             if (changingPwd && String(newPwd).trim().length < 6) return res.status(400).json({ ok: false, msg: '新密码至少要 6 位' });
-            const wantQq = b.qq !== undefined ? String(b.qq).trim() : String(row.qq || '');
+            const rawContact = b.email !== undefined ? b.email : b.qq;
+            const wantMail = rawContact !== undefined ? normalizeMail(rawContact) : normalizeMail(row.qq);
+            const wantQq = wantMail ? wantMail.contact : '';
             const qqChanged = wantQq !== String(row.qq || '');
             let nextQq = String(row.qq || '');
             if (qqChanged) {
-                if (!wantQq) return res.status(400).json({ ok: false, msg: '如需更换请填写新 QQ；解绑请联系管理员' });
-                const q = normalizeQq(wantQq);
-                if (!q) return res.status(400).json({ ok: false, msg: 'QQ 号需为 5–12 位数字' });
-                if (!verifyEmailCode('bind', row.username, b.qqCode, q)) return res.status(400).json({ ok: false, msg: 'QQ 邮箱验证码错误或已过期（30 分钟有效）' });
-                nextQq = q;
+                if (!wantQq) return res.status(400).json({ ok: false, msg: '如需更换请填写新邮箱；解绑请联系管理员' });
+                if (!verifyEmailCode('bind', row.username, b.qqCode, wantQq)) return res.status(400).json({ ok: false, msg: '邮箱验证码错误或已过期（30 分钟有效）' });
+                nextQq = wantQq;
             }
             const apply = (hash) => {
                 db.run('UPDATE users SET nickname = ?, password = ?, signature = ?, qq = ? WHERE username = ?', [nick, hash, sign, nextQq, user], (e2) => {
@@ -1063,7 +1088,7 @@ app.get('/api/card', (req, res) => {
                             friendReq: outReq ? 'out' : (inReq ? 'in' : ''),
                             isMe: row.username === me,
                             qq: row.username === me ? (row.qq || '') : undefined,
-                            qqMasked: maskQq(row.qq || ''),
+                            qqMasked: maskMail(row.qq || ''),
                             loginSkipLeft: row.username === me ? (row.login_skip_left === undefined ? 5 : row.login_skip_left) : undefined,
                             autoSkipLogin: row.username === me ? !!row.auto_skip_login : undefined,
                             banUntil: row.ban_until || 0,
@@ -2167,8 +2192,9 @@ app.post('/api/admin/action', (req, res) => {
     }
 
     if (op === 'setqq' && !isNaN(id)) {
-        const q = String(b.qq || '').trim();
-        if (q && !normalizeQq(q)) return res.status(400).json({ ok: false, msg: 'QQ 号格式不正确（留空可清空绑定）' });
+        const raw = String(b.email || b.qq || '').trim();
+        const q = raw ? (normalizeMail(raw) ? normalizeMail(raw).contact : '') : '';
+        if (raw && !q) return res.status(400).json({ ok: false, msg: '邮箱地址格式不正确（留空可清空绑定）' });
         db.get('SELECT username FROM users WHERE id = ?', [id], (e, row) => {
             if (e || !row) return res.status(404).json({ ok: false, msg: '账号不存在' });
             db.run('UPDATE users SET qq = ? WHERE id = ?', [q, id], (e2) => {

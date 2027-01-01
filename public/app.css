@@ -1950,14 +1950,18 @@ body.night-mode #room-view .room-cta #ready-btn:not(.is-ready),body.night-mode #
 #settle-modal .settle-card[data-result="win"]::before{background-color:var(--ui-accent) !important;}
 .settle-track i{background-color:var(--ui-accent) !important;}
 .toast{background-color:var(--accent) !important;}
-/* ===== 玩家名片：来自 img/ 的自定义图片或 CSS，不再生成名片图 ===== */
-#card-art{display:none;width:100%;height:auto;margin:0 0 4px;border-radius:8px;}
-.card-sheet.has-card-img{width:calc(100% - 32px);max-width:410px;max-height:92dvh;padding:12px 12px 14px;overflow-y:auto;}
-.card-sheet.has-card-img > .card-top,.card-sheet.has-card-img > .card-rpg,.card-sheet.has-card-img > .card-stats,.card-sheet.has-card-img > .card-section-title,.card-sheet.has-card-img > .card-seasons,.card-sheet.has-card-img > .card-ach,.card-sheet.has-card-img > .card-hist-title,.card-sheet.has-card-img > .card-history{display:none !important;}
-.card-sheet.has-card-img > .card-btns{margin-top:10px;}
+/* ===== 玩家名片：名片图片只作为名片上半部分（头像昵称区）的背景 ===== */
+.card-hero{position:relative;border-radius:16px;overflow:hidden;}
+#card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:none;z-index:0;}
+.card-hero.has-art{display:flex;align-items:flex-end;min-height:172px;padding:14px 16px 15px;}
+.card-hero.has-art::after{content:"";position:absolute;inset:0;background-color:rgba(8,12,16,.4);pointer-events:none;}
+.card-hero.has-art .card-top{position:relative;z-index:1;width:100%;margin:0;}
+.card-hero.has-art .card-nick{color:#fff;}
+.card-hero.has-art .card-sub,.card-hero.has-art .card-sign{color:rgba(255,255,255,.88);}
+.card-hero.has-art .card-title-tag{color:#fff;}
+.card-hero.has-art .avatar-lg{border-color:rgba(255,255,255,.62);}
 @media (max-width:600px) {
-  #card-modal{padding:10px;}
-  .card-sheet.has-card-img{width:100%;padding:10px 10px 12px;border-radius:16px;}
+  .card-hero.has-art{min-height:146px;}
 }
 /* ===== 身份牌图片提示 ===== */
 #role-reveal{position:fixed;inset:0;z-index:126;display:none;align-items:center;justify-content:center;padding:20px;background-color:rgba(7,14,19,.78);-webkit-animation:fadeIn .2s ease backwards;}
@@ -2057,6 +2061,7 @@ body.night-mode #room-view .room-cta #ready-btn:not(.is-ready),body.night-mode #
 .pf-section-title{margin:15px 0 7px;color:var(--text-sub);font-size:11.5px;font-weight:600;letter-spacing:.04em;}
 #profile-modal .pf-sec-box{margin-bottom:6px;}
 #profile-modal .pf-sec-hint{margin:2px 0 4px;color:var(--text-dim);font-size:10px;line-height:1.6;}
+#profile-modal .pf-link-row{display:flex;justify-content:flex-end;margin-top:4px;}
 @media (max-width:600px){#forgot-modal{padding:12px;}#forgot-modal .auth-card{padding:26px 20px 20px;}}
 
 /* ===== 管理控制台 · 检查更新 ===== */
@@ -2289,3 +2294,168 @@ body.night-mode {
   --scene-host: #a9bcd8;
   --scene-spectator: #7d90ad;
 }
+
+/* =====================================================================
+   账号设置面板（#profile-modal）排版
+   结构：pf-head 固定头部 + pf-body 滚动区 + pf-foot 固定操作栏
+   ===================================================================== */
+#profile-modal{padding:24px 16px}
+#profile-modal .auth-card.pf-panel{
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  max-width:460px;
+  max-height:calc(100vh - 48px);
+  max-height:calc(100dvh - 48px);
+  margin:auto;
+  padding:0;
+  overflow:hidden;
+  border:1px solid var(--border);
+  border-radius:20px;
+  background:var(--surface);
+  box-shadow:var(--glass-shadow);
+}
+#profile-modal .pf-head{
+  flex:none;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:8px 14px;
+  padding:24px 24px 14px;
+  border-bottom:1px solid var(--hairline);
+}
+#profile-modal .pf-kicker{
+  margin:0 0 6px;
+  color:var(--ui-accent);
+  font-size:8.5px;
+  font-weight:700;
+  letter-spacing:.22em;
+}
+#profile-modal .pf-head h2{
+  margin:0;
+  color:var(--text);
+  font-family:var(--font-display);
+  font-size:23px;
+  font-weight:700;
+  line-height:1.2;
+  letter-spacing:.06em;
+}
+#profile-modal .pf-head .pf-stats{
+  flex:1 1 auto;
+  justify-content:flex-end;
+  gap:5px 6px;
+  margin:0;
+  padding:0 34px 0 0;
+}
+#profile-modal .pf-stats .st{min-height:24px;padding:0 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2);font-size:10.5px;line-height:1;letter-spacing:.02em}
+
+#profile-modal .pf-body{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:16px 24px 4px;
+}
+#profile-modal .pf-body .msg{margin:0 0 12px}
+#profile-modal .pf-body .msg:empty{display:none}
+
+#profile-modal .pf-sec,
+#profile-modal .pf-card-box{
+  margin:0 0 12px;
+  padding:14px 15px;
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:var(--surface-2);
+}
+#profile-modal .pf-sec-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:10px;
+  margin:0 0 11px;
+}
+#profile-modal .pf-sec-head h3{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:0;
+  color:var(--text);
+  font-family:var(--font-display);
+  font-size:14px;
+  font-weight:700;
+  letter-spacing:.04em;
+}
+#profile-modal .pf-sec-head h3::before{
+  content:"";
+  flex:none;
+  width:3px;
+  height:13px;
+  border-radius:999px;
+  background:var(--ui-accent);
+}
+#profile-modal .pf-sec-note{
+  color:var(--text-dim);
+  font-size:10.5px;
+  font-weight:600;
+  line-height:1.5;
+  letter-spacing:.02em;
+  text-align:right;
+}
+#profile-modal .pf-label{
+  display:block;
+  margin:0 0 6px;
+  color:var(--text-sub);
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.06em;
+}
+#profile-modal .pf-field{margin:0 0 10px}
+#profile-modal .pf-field:last-child{margin-bottom:0}
+#profile-modal .pf-field input,
+#profile-modal .pf-field textarea{
+  width:100%;
+  box-sizing:border-box;
+  margin:0;
+}
+#profile-modal .pf-field textarea{min-height:62px;padding:10px 14px;font-size:13px;line-height:1.6}
+#profile-modal .pf-qq-row{margin:0}
+#profile-modal .pf-sec > .btn{
+  width:100%;
+  min-height:44px;
+  margin:0;
+  border-radius:12px !important;
+  font-size:12.5px;
+}
+#profile-modal .pf-sec-hint{margin:8px 0 0}
+#profile-modal .pf-sec > .pf-sec-hint + .btn{margin-top:10px}
+
+#profile-modal .pf-foot{
+  flex:none;
+  display:flex;
+  gap:10px;
+  padding:14px 24px calc(16px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--hairline);
+  background:var(--surface);
+}
+#profile-modal .pf-foot .btn{flex:1 1 0;min-height:46px;margin:0;font-size:13px}
+#profile-modal .pf-foot .btn.plain{flex:0 0 38%}
+
+@media (max-width:520px){
+  #profile-modal{padding:14px 10px}
+  #profile-modal .auth-card.pf-panel{
+    max-height:calc(100vh - 28px);
+    max-height:calc(100dvh - 28px);
+    border-radius:16px;
+  }
+  #profile-modal .pf-head{padding:20px 18px 12px}
+  #profile-modal .pf-head .pf-stats{flex:1 1 100%;justify-content:flex-start;padding:0}
+  #profile-modal .pf-body{padding:14px 18px 4px}
+  #profile-modal .pf-foot{padding:12px 18px calc(14px + env(safe-area-inset-bottom))}
+}
+#profile-modal .pf-sec .pf-avatar-row{margin:0 0 12px}
+#profile-modal .pf-avatar-hint{color:var(--text-dim);font-size:10px;line-height:1.5}
+#profile-modal .pf-sec-hint{color:var(--text-dim);font-size:10.5px;line-height:1.65}
+#profile-modal .pf-card-list{margin:0 0 8px}
+#profile-modal .pf-card-links{margin-top:10px;padding-top:8px;border-top:1px solid var(--hairline)}
+#profile-modal .pf-card-links .link{margin:0;padding:4px 2px}
