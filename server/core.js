@@ -795,7 +795,6 @@ app.get('/click.mp3', (req, res) => {
 
 app.use('/pictures', express.static(path.join(ROOT, 'pictures'), { maxAge: '7d' }));
 app.use('/fix', express.static(path.join(ROOT, 'fix'), { maxAge: '0' }));
-app.use('/voice', express.static(path.join(ROOT, 'voice'), { maxAge: '1h' }));
 
 app.get('/api/leaderboard', (req, res) => {
     db.all(
@@ -1264,7 +1263,6 @@ function makeRoom(roomId) {
         nightStep: null, pendingKill: null, pendingDeathMsg: '', guardTarget: null, lastGuardTarget: null,
         hunterName: null, hunterReturnTo: null, _seerTimerStarted: false, _createdAt: now,
         events: [], useDeepSeek: false, dsMemory: {},
-        voicePack: Math.random() < 0.5 ? 'a' : 'b',
         logName: String(roomId) + '_' + stamp14(now) + '.log'
     };
 }
@@ -2672,7 +2670,7 @@ function botSpeakAsync(roomId, bot) {
 }
 
 function hostPayload(text, roomId) {
-    return { text: text, voicePack: (roomId && rooms[roomId] && rooms[roomId].voicePack) || '' };
+    return { text: text };
 }
 
 function emitHost(roomId, text) {
@@ -4475,7 +4473,6 @@ socket.on('leaveRoom', ({ roomId }) => {
             log('INFO', `房间 ${roomId} 收到重复开局请求[当前 ${room.state}]，已忽略`);
             return socket.emit('errorMsg', '对局已经开始，不能重复开局');
         }
-        room.voicePack = Math.random() < 0.5 ? 'a' : 'b';
         room.state = 'starting';
 
         room.players = room.players.filter(p => !p.away);
