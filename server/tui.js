@@ -462,7 +462,7 @@ function tuiRender() {
         const rowsM = [
             ['1', '网站域名', mc.domain || '(未填，按1设置)'],
             ['2', 'Resend API Key', mc.apiKey ? '已设置 re_****（推荐）' : '(未填，按2设置)'],
-            ['3', '发件前缀', mc.fromLocal || 'noreply'],
+            ['3', '发件前缀', mc.fromLocal || 'admin'],
             ['4', '发件人名称', mc.fromName || '狼人杀'],
             ['5', '备用SMTP中继', mc.relayHost || '(空=不用中继)'],
             ['6', '中继端口/SSL', (mc.relayPort || 465) + ' / ' + (mc.relaySecure ? 'SSL' : 'STARTTLS')],
@@ -932,7 +932,7 @@ function tuiQuickKey(ch) {
         const defs = {
             '1': ['domain', '网站域名（写入 data/domian.txt）', mc.domain],
             '2': ['mail_api_key', 'Resend API Key（输入 re_ 开头密钥，留空清除）', mc.apiKey],
-            '3': ['from_local', '发件前缀（默认 noreply）', mc.fromLocal],
+            '3': ['from_local', '发件前缀（默认 admin）', mc.fromLocal],
             '4': ['smtp_from_name', '发件人显示名称', mc.fromName],
             '5': ['smtp_host', '备用SMTP中继地址（留空清除）', mc.relayHost],
             '6': ['smtp_port', '中继端口（465 SSL 或 587）', String(mc.relayPort || 465)],

@@ -23,6 +23,8 @@
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.3 14.6A8.8 8.8 0 0 1 9.4 3.7 8.9 8.9 0 1 0 20.3 14.6Z"/><path d="M17 3.6v3M15.5 5.1h3"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13 2-8 12h7l-1 8 8-12h-7l1-8Z"/></symbol>
+    <symbol id="i-voice" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
 </svg>
 <div id="scene" aria-hidden="true">
     <div class="sky sky-day"></div>
@@ -153,7 +155,7 @@
                         <span class="side-count" id="rb-online">0 人</span>
                     </div>
                     <div class="rb-online-list" id="rb-online-list">
-                        <div class="rb-empty"><b>大厅暂时很安静</b><small>正在读取在线玩家…</small></div>
+                        <div class="rb-empty"><b>大厅暂无玩家</b><small>正在读取在线列表...</small></div>
                     </div>
                     <div class="side-head side-head-gap">
                         <span>开放中的房间</span>
@@ -193,10 +195,15 @@
                     </div>
                 </div>
                 <div class="header-btns">
-                    <button class="leave-btn ds-head-btn" id="ds-btn" style="display:none;" onclick="toggleDeepSeek()" title="AI 聊天">AI 聊天：关</button>
-                    <button class="leave-btn" id="host-voice-btn" type="button" onclick="toggleHostVoice()">主持语音：开</button>
-                    <button class="leave-btn" onclick="openBugModal(currentRoomId)">问题反馈</button>
-                    <button class="leave-btn" onclick="openGameLog()">对局记录</button>
+                    <button class="icon-btn ds-head-btn" id="ds-btn" style="display:none;" type="button" onclick="toggleDeepSeek()" title="AI 聊天：关" aria-label="AI 聊天" aria-pressed="false"><svg class="nav-ico" aria-hidden="true"><use href="#i-bolt"/></svg></button>
+                    <button class="icon-btn" id="host-voice-btn" type="button" onclick="toggleHostVoice()" title="主持语音：开" aria-label="主持语音" aria-pressed="true"><svg class="nav-ico" aria-hidden="true"><use href="#i-voice"/></svg></button>
+                    <div class="more-wrap">
+                        <button class="icon-btn" id="room-more-btn" type="button" onclick="toggleRoomMore()" title="更多" aria-label="更多" aria-haspopup="true" aria-expanded="false"><svg class="nav-ico" aria-hidden="true"><use href="#i-more"/></svg></button>
+                        <div class="more-menu" id="room-more-menu" hidden>
+                            <button type="button" onclick="closeRoomMore();openBugModal(currentRoomId)">问题反馈</button>
+                            <button type="button" onclick="closeRoomMore();openGameLog()">对局记录</button>
+                        </div>
+                    </div>
                     <button class="leave-btn" onclick="leaveRoom()">离开房间</button>
                 </div>
             </div>
@@ -493,10 +500,10 @@
                 </section>
                 <section class="adm-panel">
                     <div class="adm-h">域名邮件发信（适配 Termux + Cloudflare） <span id="mc-state" class="adm-dim"></span></div>
-                    <div class="mc-hint">发件地址始终为 <b>noreply@你的域名</b>（读 <b>data/domian.txt</b>）。手机流量封 25 端口且 CF 代理下 MX 直发 SPF 对不上，推荐填 Resend API Key 走 443 HTTPS 发信。</div>
+                    <div class="mc-hint">发件地址始终为 <b>admin@你的域名</b>（读 <b>data/domian.txt</b>）。手机流量封 25 端口且 CF 代理下 MX 直发 SPF 对不上，推荐填 Resend API Key 走 443 HTTPS 发信。</div>
                     <div class="mc-grid" style="grid-template-columns:1fr;margin-top:8px">
                         <input type="text" id="mc-domain" placeholder="网站域名（写入 data/domian.txt），如 wolf.example.com" autocomplete="off">
-                        <input type="text" id="mc-from-local" placeholder="发件前缀（默认 noreply）" value="noreply" autocomplete="off">
+                        <input type="text" id="mc-from-local" placeholder="发件前缀（默认 admin）" value="admin" autocomplete="off">
                         <input type="text" id="mc-from-name" placeholder="发件人名称（默认 狼人杀）" autocomplete="off">
                         <input type="password" id="mc-api-key" placeholder="推荐：Resend API Key（re_xxx，已填则留空不改）" autocomplete="new-password">
                     </div>
@@ -680,7 +687,7 @@
         <div class="role-reveal-card">
             <img id="role-reveal-art" alt="">
             <button class="btn" type="button" id="role-reveal-btn" onclick="closeRoleReveal()">知道了</button>
-            <div class="role-reveal-note">仅自己可见 · 稍后自动收起</div>
+            <div class="role-reveal-note">仅自己可见 | 稍后自动收起</div>
         </div>
     </div>
 

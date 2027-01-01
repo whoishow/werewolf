@@ -1794,7 +1794,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             $('rb-online').innerText = (data.online || 0) + ' 人';
             const ol = $('rb-online-list');
             if (!data.onlinePlayers || data.onlinePlayers.length === 0) {
-                ol.innerHTML = '<div class="rb-empty"><b>大厅暂时很安静</b><small>邀请好友，一起开一局吧</small></div>';
+                ol.innerHTML = '<div class="rb-empty"><b>大厅暂无玩家</b><small>邀请好友开始对局</small></div>';
             } else {
                 ol.innerHTML = data.onlinePlayers.map(function (p) {
                     const initial = Array.from(String(p.name || '?').trim())[0] || '?';
@@ -1873,7 +1873,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     function inviteFriend(name) {
         if (!name) return;
         if (!currentRoomId) return uiAlert('先进一个房间，再邀请好友');
-        if (!canInviteToRoom()) return uiAlert('房间已经开始或已经满员，暂时不能邀请');
+        if (!canInviteToRoom()) return uiAlert('房间已开始或已满员，无法邀请');
         socket.emit('inviteFriend', { roomId: currentRoomId, target: name });
     }
 
@@ -2581,7 +2581,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const box = $('pm-body');
         if (!box) return;
         if (!pmMsgs.length) {
-            box.innerHTML = '<div class="pm-empty">还没有聊天，打个招呼吧</div>';
+            box.innerHTML = '<div class="pm-empty">暂无聊天记录</div>';
             return;
         }
         box.innerHTML = (pmMore ? '<div class="pm-more" onclick="loadPm(true)">查看更早的记录</div>' : '')
@@ -2768,7 +2768,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             if (!best || r.players.length > best.players.length) best = r;
         });
         if (!best) {
-            lobbyTip('暂时没有能进的房间，正在给你开一间');
+            lobbyTip('暂无可加入房间，正在为你创建');
             createRoom();
             return;
         }
@@ -3165,11 +3165,11 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     function phaseLabelText() {
         if (currentPhase === 'night') {
             const stepLabels = { guard: '守卫行动', wolf: '狼人行动', witch: '女巫行动', seer: '预言家行动' };
-            return '夜晚 · ' + (stepLabels[currentNightStep] || '天黑请闭眼');
+            return '[NIGHT] ' + (stepLabels[currentNightStep] || '天黑请闭眼');
         }
-        if (currentPhase === 'day_discuss') return '白天 · 发言讨论';
-        if (currentPhase === 'day_vote') return '白天 · 投票放逐';
-        if (currentPhase === 'hunter_shoot') return '猎人 · 选择开枪目标';
+        if (currentPhase === 'day_discuss') return '[DAY] 发言讨论';
+        if (currentPhase === 'day_vote') return '[VOTE] 投票放逐';
+        if (currentPhase === 'hunter_shoot') return '[HUNTER] 选择开枪目标';
         return '对局进行中';
     }
 
@@ -3283,11 +3283,11 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         }
         const dsBtn = $('ds-btn');
         if (dsBtn) {
-            dsBtn.style.display = isHost ? 'inline-block' : 'none';
-            dsBtn.innerText = 'AI 聊天：' + (room.useDeepSeek ? '开' : '关');
+            dsBtn.style.display = isHost ? 'inline-flex' : 'none';
+            dsBtn.setAttribute('aria-pressed', room.useDeepSeek ? 'true' : 'false');
             dsBtn.classList.toggle('on', !!room.useDeepSeek);
             dsBtn.disabled = !room.dsReady;
-            dsBtn.title = room.dsReady ? '房主可随时开关 AI 聊天' : '服务器未配置 AI 服务密钥，暂时无法开启';
+            dsBtn.title = 'AI 聊天 ' + (room.useDeepSeek ? '[ON]' : '[OFF]') + '（' + (room.dsReady ? '房主可随时开关' : '服务器未配置 AI 密钥，暂时无法开启') + '）';
         }
         const voteCounts = {};
         if (room.state === 'day_vote' && room.votes) {
@@ -4413,7 +4413,30 @@ async function submitBugReport() {
 /* 主持人语音朗读：随机包已由服务端写入 room.voicePack，局内固定 */
 function refreshVoiceBtn() {
     const b = $('host-voice-btn');
-    if (b) b.innerText = hostVoiceOn ? '主持语音：开' : '主持语音：关';
+    if (b) {
+        b.title = hostVoiceOn ? '主持语音：开' : '主持语音：关';
+        b.setAttribute('aria-pressed', hostVoiceOn ? 'true' : 'false');
+        b.classList.toggle('on', hostVoiceOn);
+    }
+}
+/* 房间顶部「更多」下拉：问题反馈 / 对局记录 */
+function closeRoomMore() {
+    const m = $('room-more-menu'), btn = $('room-more-btn');
+    if (m) m.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+function toggleRoomMore() {
+    const m = $('room-more-menu'), btn = $('room-more-btn');
+    if (!m) return;
+    const open = m.hidden;
+    m.hidden = !open;
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+        const off = function (e) {
+            if (!e.target.closest || !e.target.closest('.more-wrap')) { closeRoomMore(); document.removeEventListener('click', off, true); }
+        };
+        setTimeout(function () { document.addEventListener('click', off, true); }, 0);
+    }
 }
 function toggleHostVoice() {
     hostVoiceOn = !hostVoiceOn;
@@ -4683,7 +4706,7 @@ async function viewBugLog(id, btn) {
 async function saveMailConfig() {
     const body = {
         domain: $('mc-domain').value.trim(),
-        from_local: $('mc-from-local').value.trim() || 'noreply',
+        from_local: $('mc-from-local').value.trim() || 'admin',
         smtp_from_name: $('mc-from-name').value.trim() || '狼人杀',
         smtp_host: $('mc-host').value.trim(),
         smtp_port: Number($('mc-port').value) || 465,
@@ -4701,7 +4724,7 @@ async function loadMailConfig() {
         const d = await admGet('/api/admin/mail');
         if (!d.ok) return;
         if ($('mc-domain')) $('mc-domain').value = d.domain || (d.config && d.config.domain) || '';
-        if ($('mc-from-local')) $('mc-from-local').value = (d.config && d.config.from_local) || 'noreply';
+        if ($('mc-from-local')) $('mc-from-local').value = (d.config && d.config.from_local) || 'admin';
         if ($('mc-from-name')) $('mc-from-name').value = (d.config && d.config.smtp_from_name) || '狼人杀';
         if ($('mc-host')) $('mc-host').value = (d.config && d.config.smtp_host) || '';
         if ($('mc-port')) $('mc-port').value = (d.config && d.config.smtp_port) || 465;
