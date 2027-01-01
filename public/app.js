@@ -4262,18 +4262,13 @@ async function resendLoginEmailCode() {
 }
 function cancelEmailStep() { pendingReg = null; resetEmailStep(); loadSlider('lg'); }
 
-function toggleBindMailMode() {
-    bindMailUseQq = !bindMailUseQq;
-    applyMailMode(bindMailUseQq, null, $('bind-mail'), $('bind-mail-toggle'));
-}
-
 function showBindStep() {
     if ($('auth-main-fields')) $('auth-main-fields').style.display = 'none';
     if ($('auth-email-step')) $('auth-email-step').style.display = 'none';
     if ($('auth-bind-step')) $('auth-bind-step').style.display = 'block';
     if ($('bind-mail')) $('bind-mail').value = '';
-    bindMailUseQq = false;
-    applyMailMode(false, null, $('bind-mail'), $('bind-mail-toggle'));
+    bindMailUseQq = true;
+    applyMailMode(true, null, $('bind-mail'), null);
     backBindStep1();
 }
 
@@ -4287,8 +4282,8 @@ function backBindStep1() {
 
 async function sendBindRegCode() {
     const mail = $('bind-mail') ? $('bind-mail').value.trim() : '';
-    if (!mail) return showMsg(bindMailUseQq ? '请填写常用 QQ 号' : '请填写常用邮箱地址', true);
-    if (!mailContactValid(mail)) return showMsg(bindMailUseQq ? 'QQ 号需为 5-12 位数字' : '请填写正确的邮箱地址（如 name@example.com）', true);
+    if (!mail) return showMsg('请填写常用 QQ 号', true);
+    if (!isQqDigits(mail)) return showMsg('QQ 号需为 5-12 位数字', true);
     if (!SLIDERS.rg.moved) return showMsg('请先拖动滑块完成验证', true);
     const regToken = (pendingReg && pendingReg.regToken) || '';
     if (!regToken) { showMsg('注册已过期，请返回重新填写账号和密码', true); resetEmailStep(); return; }

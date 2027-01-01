@@ -696,7 +696,7 @@ app.post('/api/qq/send-bind-code', rateLimit(60 * 60 * 1000, 20, 'qq-bind'), (re
     const mail = normalizeMail(body.email !== undefined && body.email !== '' ? body.email : body.qq);
     const qq = mail ? mail.contact : '';
     if (!qq) return res.status(400).json({ ok: false, msg: '请填写正确的邮箱地址（或 5–12 位 QQ 号）' });
-    sendCodeFlow('bind', me, qq, req, '绑定 QQ 邮箱').then(out => res.json(out));
+    sendCodeFlow('bind', me, qq, req, '账号绑定').then(out => res.json(out));
 });
 
 // 注册第一步：凭注册令牌 + 滑块验证，向用户填写的邮箱发送 8 位验证码（邮箱地址或 5–12 位 QQ 号均可）

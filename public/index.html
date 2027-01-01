@@ -783,14 +783,12 @@
                     </div>
                 </div>
                 <div id="auth-bind-step" style="display:none;">
-                    <p class="auth-code-tip" id="auth-bind-tip">注册需要绑定常用邮箱。填写后完成滑块验证，我们会向该邮箱发送 8 位验证码</p>
+                    <p class="auth-code-tip" id="auth-bind-tip">填写常用 QQ 号并完成滑块验证，我们会向该 QQ 邮箱发送 8 位验证码</p>
                     <div id="auth-bind-step1">
-                        <input type="text" id="bind-mail" autocomplete="email" maxlength="64" enterkeyhint="send"
+                        <input type="text" id="bind-mail" inputmode="numeric" maxlength="12" enterkeyhint="send"
                                onkeydown="if(event.key==='Enter'){event.preventDefault();sendBindRegCode();}"
-                               data-mail-placeholder="常用邮箱，如 name@example.com"
-                               data-qq-placeholder="常用 QQ 号（5-12 位），验证码发到 QQ号@qq.com"
-                               placeholder="常用邮箱，如 name@example.com">
-                        <div class="auth-link-row"><button type="button" class="forgot-link" id="bind-mail-toggle" onclick="toggleBindMailMode()">我似乎没有邮箱</button></div>
+                               data-qq-placeholder="常用 QQ 号（5-12 位）"
+                               placeholder="常用 QQ 号（5-12 位）">
                         <div class="slider-widget" id="rg-slider-widget">
                             <div class="slider-track" id="rg-slider-track">
                                 <div class="slider-art" id="rg-slider-art"></div>

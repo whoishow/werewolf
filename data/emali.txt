@@ -10,55 +10,59 @@
   body{margin:0;padding:0;background:#eef4fb;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;}
   img{border:0;outline:none;text-decoration:none;}
   table{border-collapse:collapse;}
+  a{color:#1b4b8a;text-decoration:none;}
   .mail-pre{display:none!important;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;}
   .mail-wrap{width:100%;background:#eef4fb;}
   .mail-card{width:100%;max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #dfe5ee;}
-  .mail-rule{height:3px;background:#9e453b;font-size:0;line-height:0;}
-  .mail-head{background:#1b4b8a;}
-  .mail-brand{font-size:15px;font-weight:700;letter-spacing:4px;color:#ffffff;margin:0;}
-  .mail-brand-tag{font-size:11px;font-weight:500;letter-spacing:2px;color:#cfe0f3;margin:6px 0 0;}
-  .mail-tag{display:inline-block;padding:4px 9px;border:1px solid #4a7cb8;color:#dce8f7;font-size:10.5px;font-weight:600;letter-spacing:.08em;}
-  .mail-kicker{font-size:11px;font-weight:600;letter-spacing:.18em;color:#778ca3;margin:0 0 8px;}
-  .mail-title{font-size:19px;font-weight:600;color:#10243c;letter-spacing:1px;margin:0 0 14px;}
+  .mail-brand{font-size:16px;font-weight:700;letter-spacing:5px;color:#ffffff;margin:0;}
+  .mail-brand-tag{font-size:11px;font-weight:500;letter-spacing:2.5px;color:#c5d8f0;margin:7px 0 0;}
+  .mail-head-tag{display:inline-block;padding:5px 10px;border:1px solid #4f7fba;color:#dbe8f8;font-size:10.5px;font-weight:600;letter-spacing:.1em;}
+  .mail-kicker{font-size:10.5px;font-weight:700;letter-spacing:.22em;color:#778ca3;margin:0 0 9px;}
+  .mail-title{font-size:20px;font-weight:600;color:#10243c;letter-spacing:1.5px;margin:0 0 14px;}
   .mail-chip{display:inline-block;padding:5px 12px;background:#eef4fb;color:#1b4b8a;font-size:12px;font-weight:600;letter-spacing:.04em;border:1px solid #d3e2f4;}
-  .code-box{margin:22px 0 0;border:1px solid #d3e2f4;background:#f8fbff;}
-  .code-text{font-family:"SF Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;font-size:30px;font-weight:700;letter-spacing:10px;color:#10243c;margin:0;}
-  .code-tip{font-size:11.5px;font-weight:600;letter-spacing:.14em;color:#9e453b;margin:12px 0 0;}
-  .mail-note{width:100%;margin:24px 0 0;}
-  .mail-note td{font-size:12.5px;line-height:1.7;color:#4a607a;padding:11px 0;border-top:1px solid #e8eef6;vertical-align:top;}
-  .mail-note td:first-child{width:76px;color:#778ca3;font-weight:600;}
-  .mail-foot{background:#f8fbff;border-top:1px solid #e8eef6;}
-  .mail-foot p{font-size:11.5px;line-height:1.9;color:#778ca3;margin:0;}
-  .mail-foot b{color:#4a607a;font-weight:600;}
+  .code-cell{font-family:"SF Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;font-size:32px;font-weight:700;letter-spacing:11px;color:#10243c;margin:0;line-height:1.2;}
+  .code-tip{font-size:11px;font-weight:600;letter-spacing:.16em;color:#9e453b;margin:14px 0 0;}
+  .step-num{width:22px;height:22px;line-height:22px;text-align:center;background:#eef4fb;color:#1b4b8a;font-size:11.5px;font-weight:700;font-family:"SF Mono",Consolas,monospace;}
+  .step-t{font-size:12.5px;line-height:1.7;color:#4a607a;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+  .mail-foot-t{font-size:11.5px;line-height:1.9;color:#778ca3;margin:0;}
+  .mail-foot-b{color:#4a607a;font-weight:600;}
   @media (max-width:520px){
-    .mail-body{padding:24px 22px 20px;}
-    .mail-head{padding:18px 22px;}
-    .mail-foot{padding:14px 22px 18px;}
-    .mail-title{font-size:17px;}
-    .code-text{font-size:24px;letter-spacing:6px;}
-    .mail-note td:first-child{width:66px;}
+    .mail-head{padding:18px 22px!important;}
+    .mail-body{padding:24px 22px 20px!important;}
+    .mail-foot{padding:15px 22px 18px!important;}
+    .mail-title{font-size:18px;}
+    .code-cell{font-size:25px;letter-spacing:7px;}
   }
 </style>
 </head>
 <body style="margin:0;padding:0;background:#eef4fb;">
-<div class="mail-pre" style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">你的邮箱验证码为 {{code}}，30 分钟内有效。</div>
-<table role="presentation" class="mail-wrap" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#eef4fb;padding:34px 12px;">
+<div class="mail-pre" style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">你的验证码为 {{code}}，30 分钟内有效。</div>
+<table role="presentation" class="mail-wrap" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#eef4fb;padding:36px 12px;">
   <tr>
     <td align="center">
-      <table role="presentation" class="mail-card" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;background:#ffffff;border:1px solid #dfe5ee;border-radius:12px;overflow:hidden;">
-
-        <tr><td class="mail-rule" style="height:3px;background:#9e453b;font-size:0;line-height:0;">&nbsp;</td></tr>
+      <table role="presentation" class="mail-card" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;background:#ffffff;border:1px solid #dfe5ee;border-radius:12px;overflow:hidden;box-shadow:0 24px 54px -40px rgba(16,38,74,.5);">
 
         <tr>
-          <td class="mail-head" style="background:#1b4b8a;padding:22px 32px;">
+          <td style="height:4px;font-size:0;line-height:0;background:#1b4b8a;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+              <tr>
+                <td width="34%" style="height:4px;font-size:0;line-height:0;background:#1b4b8a;">&nbsp;</td>
+                <td width="66%" style="height:4px;font-size:0;line-height:0;background:#9e453b;">&nbsp;</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <tr>
+          <td class="mail-head" style="background:#1b4b8a;padding:24px 32px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
               <tr>
                 <td align="left" style="vertical-align:middle;">
-                  <p class="mail-brand" style="font-size:15px;font-weight:700;letter-spacing:4px;color:#ffffff;margin:0;">WOLF</p>
-                  <p class="mail-brand-tag" style="font-size:11px;font-weight:500;letter-spacing:2px;color:#cfe0f3;margin:6px 0 0;">狼人杀在线对局</p>
+                  <p class="mail-brand" style="font-size:16px;font-weight:700;letter-spacing:5px;color:#ffffff;margin:0;">WOLF</p>
+                  <p class="mail-brand-tag" style="font-size:11px;font-weight:500;letter-spacing:2.5px;color:#c5d8f0;margin:7px 0 0;">狼人杀在线对局</p>
                 </td>
                 <td align="right" style="vertical-align:middle;text-align:right;">
-                  <span class="mail-tag" style="display:inline-block;padding:4px 9px;border:1px solid #4a7cb8;color:#dce8f7;font-size:10.5px;font-weight:600;letter-spacing:.08em;">[VERIFY]</span>
+                  <span class="mail-head-tag" style="display:inline-block;padding:5px 10px;border:1px solid #4f7fba;color:#dbe8f8;font-size:10.5px;font-weight:600;letter-spacing:.1em;">[VERIFY]</span>
                 </td>
               </tr>
             </table>
@@ -66,42 +70,55 @@
         </tr>
 
         <tr>
-          <td class="mail-body" style="padding:30px 32px 26px;">
-            <p class="mail-kicker" style="font-size:11px;font-weight:600;letter-spacing:.18em;color:#778ca3;margin:0 0 8px;">SECURITY CODE</p>
-            <p class="mail-title" style="font-size:19px;font-weight:600;color:#10243c;letter-spacing:1px;margin:0 0 14px;">邮箱验证码</p>
+          <td class="mail-body" style="padding:32px 32px 28px;">
+            <p class="mail-kicker" style="font-size:10.5px;font-weight:700;letter-spacing:.22em;color:#778ca3;margin:0 0 9px;">SECURITY CODE</p>
+            <p class="mail-title" style="font-size:20px;font-weight:600;color:#10243c;letter-spacing:1.5px;margin:0 0 14px;">邮箱验证码</p>
             <span class="mail-chip" style="display:inline-block;padding:5px 12px;background:#eef4fb;color:#1b4b8a;font-size:12px;font-weight:600;letter-spacing:.04em;border:1px solid #d3e2f4;">用途 {{scene}}</span>
 
-            <table role="presentation" class="code-box" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:22px 0 0;border:1px solid #d3e2f4;background:#f8fbff;border-radius:10px;padding:22px 16px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:24px 0 0;background:#f8fbff;border:1px solid #d3e2f4;border-radius:10px;">
               <tr>
-                <td align="center" style="text-align:center;">
-                  <p class="code-text" style="font-family:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;font-size:30px;font-weight:700;letter-spacing:10px;color:#10243c;margin:0;">{{code}}</p>
-                  <p class="code-tip" style="font-size:11.5px;font-weight:600;letter-spacing:.14em;color:#9e453b;margin:12px 0 0;">[VALID 30 MIN]</p>
+                <td width="4" style="width:4px;background:#9e453b;font-size:0;line-height:0;">&nbsp;</td>
+                <td align="center" style="padding:26px 16px;text-align:center;">
+                  <p class="code-cell" style="font-family:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;font-size:32px;font-weight:700;letter-spacing:11px;color:#10243c;margin:0;line-height:1.2;">{{code}}</p>
+                  <p class="code-tip" style="font-size:11px;font-weight:600;letter-spacing:.16em;color:#9e453b;margin:14px 0 0;">[VALID FOR 30 MIN]</p>
                 </td>
               </tr>
             </table>
 
-            <table role="presentation" class="mail-note" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:24px 0 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:26px 0 0;">
               <tr>
-                <td style="font-size:12.5px;line-height:1.7;color:#778ca3;font-weight:600;padding:11px 0;border-top:1px solid #e8eef6;width:76px;vertical-align:top;">有效期</td>
-                <td style="font-size:12.5px;line-height:1.7;color:#4a607a;padding:11px 0;border-top:1px solid #e8eef6;vertical-align:top;">30 分钟，逾期需重新获取</td>
+                <td valign="top" style="width:22px;padding:0 10px 14px 0;">
+                  <div class="step-num" style="width:22px;height:22px;line-height:22px;text-align:center;background:#eef4fb;color:#1b4b8a;font-size:11.5px;font-weight:700;font-family:'SF Mono',Consolas,monospace;">1</div>
+                </td>
+                <td valign="top" class="step-t" style="font-size:12.5px;line-height:1.7;color:#4a607a;padding:0 0 14px 0;font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;">
+                  返回验证页面填入上方 8 位验证码，完成本次{{scene}}。
+                </td>
               </tr>
               <tr>
-                <td style="font-size:12.5px;line-height:1.7;color:#778ca3;font-weight:600;padding:11px 0;border-top:1px solid #e8eef6;width:76px;vertical-align:top;">频率</td>
-                <td style="font-size:12.5px;line-height:1.7;color:#4a607a;padding:11px 0;border-top:1px solid #e8eef6;vertical-align:top;">每个用途每 2 分钟最多发送一次</td>
+                <td valign="top" style="width:22px;padding:0 10px 14px 0;border-top:1px solid #e8eef6;padding-top:14px;">
+                  <div class="step-num" style="width:22px;height:22px;line-height:22px;text-align:center;background:#eef4fb;color:#1b4b8a;font-size:11.5px;font-weight:700;font-family:'SF Mono',Consolas,monospace;">2</div>
+                </td>
+                <td valign="top" class="step-t" style="font-size:12.5px;line-height:1.7;color:#4a607a;padding:14px 0 14px 0;border-top:1px solid #e8eef6;font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;">
+                  验证码 30 分钟内有效，逾期需在页面重新获取；同一用途每 2 分钟可发送一次。
+                </td>
               </tr>
               <tr>
-                <td style="font-size:12.5px;line-height:1.7;color:#778ca3;font-weight:600;padding:11px 0;border-top:1px solid #e8eef6;width:76px;vertical-align:top;">安全</td>
-                <td style="font-size:12.5px;line-height:1.7;color:#4a607a;padding:11px 0;border-top:1px solid #e8eef6;vertical-align:top;">请勿转告他人；非本人操作请忽略本邮件</td>
+                <td valign="top" style="width:22px;padding:0 10px 0 0;border-top:1px solid #e8eef6;padding-top:14px;">
+                  <div class="step-num" style="width:22px;height:22px;line-height:22px;text-align:center;background:#fdf1ef;color:#9e453b;font-size:11.5px;font-weight:700;font-family:'SF Mono',Consolas,monospace;">!</div>
+                </td>
+                <td valign="top" class="step-t" style="font-size:12.5px;line-height:1.7;color:#4a607a;padding:14px 0 0 0;border-top:1px solid #e8eef6;font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;">
+                  请勿将验证码转告他人；若非本人操作，忽略本邮件即可，账号不会发生变化。
+                </td>
               </tr>
             </table>
           </td>
         </tr>
 
         <tr>
-          <td class="mail-foot" style="background:#f8fbff;border-top:1px solid #e8eef6;padding:16px 32px 20px;">
-            <p style="font-size:11.5px;line-height:1.9;color:#778ca3;margin:0;">本邮件由系统自动发送，请勿回复</p>
-            <p style="font-size:11.5px;line-height:1.9;color:#778ca3;margin:0;">发件地址 <b style="color:#4a607a;font-weight:600;">{{from}}</b></p>
-            <p style="font-size:11.5px;line-height:1.9;color:#778ca3;margin:0;">{{domain}}</p>
+          <td class="mail-foot" style="background:#f8fbff;border-top:1px solid #e8eef6;padding:18px 32px 22px;">
+            <p class="mail-foot-t" style="font-size:11.5px;line-height:1.9;color:#778ca3;margin:0;">本邮件由系统自动发送，请勿直接回复</p>
+            <p class="mail-foot-t" style="font-size:11.5px;line-height:1.9;color:#778ca3;margin:0;">发件地址 <b class="mail-foot-b" style="color:#4a607a;font-weight:600;">{{from}}</b></p>
+            <p class="mail-foot-t" style="font-size:11.5px;line-height:1.9;color:#778ca3;margin:0;">{{domain}}</p>
           </td>
         </tr>
 
