@@ -49,11 +49,11 @@
         </tr>
 
         <tr>
-          <td style="height:4px;font-size:0;line-height:0;background:#1d3a5e;">
+          <td style="height:4px;font-size:0;line-height:0;background:#1b3348;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
               <tr>
-                <td width="34%" style="height:4px;font-size:0;line-height:0;background:#1d3a5e;">&nbsp;</td>
-                <td width="66%" style="height:4px;font-size:0;line-height:0;background:#0d1d33;">&nbsp;</td>
+                <td width="34%" style="height:4px;font-size:0;line-height:0;background:#1b3348;">&nbsp;</td>
+                <td width="66%" style="height:4px;font-size:0;line-height:0;background:#1b3348;">&nbsp;</td>
               </tr>
             </table>
           </td>
