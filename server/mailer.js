@@ -243,10 +243,11 @@ function createMailer(rootDir) {
 
     // 邮件正文里的 {{cid}} 图片：从 public/mail-scene.png 读取，作为内嵌附件发送
     const inlineAssets = [
-        { cid: 'wolf-scene@mail', file: 'mail-scene.png', type: 'image/png' }
+        { cid: 'wolf-scene@mail', file: 'mail-scene.png', type: 'image/png' },
+        { cid: 'wolf-moon@mail', file: 'mail-moon.png', type: 'image/png' }
     ];
     function buildInlineParts(html) {
-        if (!html || !/cid:wolf-scene@mail/i.test(html)) return [];
+        if (!html) return [];
         const out = [];
         inlineAssets.forEach(a => {
             if (!new RegExp('cid:' + a.cid.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(html)) return;

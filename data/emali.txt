@@ -49,11 +49,11 @@
         </tr>
 
         <tr>
-          <td style="height:4px;font-size:0;line-height:0;background:#1b4b8a;">
+          <td style="height:4px;font-size:0;line-height:0;background:#1d3a5e;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
               <tr>
-                <td width="34%" style="height:4px;font-size:0;line-height:0;background:#1b4b8a;">&nbsp;</td>
-                <td width="66%" style="height:4px;font-size:0;line-height:0;background:#9e453b;">&nbsp;</td>
+                <td width="34%" style="height:4px;font-size:0;line-height:0;background:#1d3a5e;">&nbsp;</td>
+                <td width="66%" style="height:4px;font-size:0;line-height:0;background:#0d1d33;">&nbsp;</td>
               </tr>
             </table>
           </td>
@@ -64,7 +64,7 @@
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
               <tr>
                 <td align="left" style="vertical-align:middle;">
-                  <p class="mail-brand" style="font-size:17px;font-weight:700;letter-spacing:6px;color:#ffffff;margin:0;"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#e9edf0" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:9px;border:0;"><path d="M20.3 14.6A8.8 8.8 0 0 1 9.4 3.7 8.9 8.9 0 1 0 20.3 14.6Z"/><path d="M17 3.6v3M15.5 5.1h3"/></svg>WOLF</p>
+                  <p class="mail-brand" style="font-size:17px;font-weight:700;letter-spacing:6px;color:#ffffff;margin:0;"><img src="cid:wolf-moon@mail" width="17" height="17" alt="" style="vertical-align:-3px;margin-right:9px;border:0;display:inline-block;">WOLF</p>
                   <p class="mail-brand-tag" style="font-size:11px;font-weight:500;letter-spacing:2.5px;color:#9db4d2;margin:7px 0 0;">狼人杀在线对局</p>
                 </td>
                 <td align="right" style="vertical-align:middle;text-align:right;">
@@ -83,7 +83,7 @@
 
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:24px 0 0;background:#f8fbff;border:1px solid #d3e2f4;border-radius:10px;">
               <tr>
-                <td width="4" style="width:4px;background:#9e453b;font-size:0;line-height:0;">&nbsp;</td>
+                <td width="4" style="width:4px;background:#0d1d33;font-size:0;line-height:0;">&nbsp;</td>
                 <td align="center" style="padding:26px 16px;text-align:center;">
                   <p class="code-cell" style="font-family:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;font-size:32px;font-weight:700;letter-spacing:11px;color:#10243c;margin:0;line-height:1.2;">{{code}}</p>
                   <p class="code-tip" style="font-size:11px;font-weight:600;letter-spacing:.16em;color:#9e453b;margin:14px 0 0;">[VALID FOR 30 MIN]</p>
