@@ -55,7 +55,7 @@ function buildMessage(opts) {
     if (opts.html) {
         // multipart/alternative：纯文本兜底 + HTML 装饰正文
         const boundary = 'wolf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-        tail = [
+        const alt = [
             'Content-Type: multipart/alternative; boundary="' + boundary + '"',
             '',
             '--' + boundary,
@@ -70,6 +70,26 @@ function buildMessage(opts) {
             b64Lines(opts.html),
             '--' + boundary + '--'
         ];
+        const inline = Array.isArray(opts.inline) ? opts.inline.filter(p => p && p.data && p.cid) : [];
+        if (!inline.length) {
+            tail = alt;
+        } else {
+            // multipart/related：HTML 用 cid: 引用内嵌图片（邮件客户端会丢弃内联 SVG）
+            const rbound = 'wolfr-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+            tail = ['Content-Type: multipart/related; type="multipart/alternative"; boundary="' + rbound + '"', ''];
+            tail.push('--' + rbound);
+            tail = tail.concat(alt);
+            inline.forEach(p => {
+                tail.push('--' + rbound);
+                tail.push('Content-Type: ' + (p.type || 'image/png') + '; name="' + (p.name || 'image.png') + '"');
+                tail.push('Content-Transfer-Encoding: base64');
+                tail.push('Content-ID: <' + p.cid + '>');
+                tail.push('Content-Disposition: inline; filename="' + (p.name || 'image.png') + '"');
+                tail.push('');
+                tail.push(Buffer.from(p.data).toString('base64').replace(/(.{76})/g, '$1\r\n'));
+            });
+            tail.push('--' + rbound + '--');
+        }
     } else {
         tail = [
             'Content-Type: text/plain; charset=UTF-8',
@@ -221,6 +241,35 @@ function createMailer(rootDir) {
         return '';
     }
 
+    // 邮件正文里的 {{cid}} 图片：从 public/mail-scene.png 读取，作为内嵌附件发送
+    const inlineAssets = [
+        { cid: 'wolf-scene@mail', file: 'mail-scene.png', type: 'image/png' }
+    ];
+    function buildInlineParts(html) {
+        if (!html || !/cid:wolf-scene@mail/i.test(html)) return [];
+        const out = [];
+        inlineAssets.forEach(a => {
+            if (!new RegExp('cid:' + a.cid.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(html)) return;
+            try {
+                const dirs = [path.join(rootDir, 'public'), path.join(rootDir, 'data')];
+                for (const d of dirs) {
+                    const f = path.join(d, a.file);
+                    if (fs.existsSync(f)) { out.push({ cid: a.cid, type: a.type, name: a.file, data: fs.readFileSync(f) }); break; }
+                }
+            } catch (e) { }
+        });
+        return out;
+    }
+    function inlineToDataUri(html, parts) {
+        if (!html || !parts || !parts.length) return html;
+        let out = html;
+        parts.forEach(p => {
+            const uri = 'data:' + (p.type || 'image/png') + ';base64,' + Buffer.from(p.data).toString('base64');
+            out = out.split('cid:' + p.cid).join(uri);
+        });
+        return out;
+    }
+
     // 用 data/emali.txt 的 HTML 模板渲染正文（{{scene}} / {{code}} / {{domain}}）
     function renderTemplate(scene, code) {
         const tpl = readTemplate();
@@ -313,7 +362,7 @@ function createMailer(rootDir) {
                 await smtpSession({
                     host: h, port: opts.port || 25, secure: false, allowStartTls: true,
                     ehlo: opts.domain, servername: h, from: opts.from, fromName: opts.fromName,
-                    to: opts.to, subject: opts.subject, text: opts.text, html: opts.html, timeout: 20000
+                    to: opts.to, subject: opts.subject, text: opts.text, html: opts.html, inline: opts.inline, timeout: 20000
                 });
                 return { via: h };
             } catch (e) { lastErr = e; }
@@ -327,7 +376,11 @@ function createMailer(rootDir) {
         const body = '你的' + (sceneLabel || '验证') + '验证码是：' + code + '\n\n验证码 30 分钟内有效，每个用途最多每 2 分钟发送一次。\n如果这不是你的操作，请忽略本邮件。';
         const html = renderTemplate(sceneLabel || '验证', code);
         if (html) {
-            try { fs.writeFileSync(path.join(rootDir, 'data', 'mail-preview.html'), html, { mode: 0o644 }); } catch (e) { }
+            try {
+                // 本地预览无法解析 cid:，写成 data URI 便于浏览器直接查看
+                const preview = inlineToDataUri(html, buildInlineParts(html));
+                fs.writeFileSync(path.join(rootDir, 'data', 'mail-preview.html'), preview, { mode: 0o644 });
+            } catch (e) { }
         }
         if (!isConfigured()) {
             const line = '[' + new Date().toISOString() + '] 收件人=' + to + ' 用途=' + (sceneLabel || '验证码') + ' 8位验证码=' + code + '（未在 data/domian.txt 配置域名，写入本地记录）\n';
@@ -335,21 +388,22 @@ function createMailer(rootDir) {
             return { sent: false, outbox: true, msg: '已生成验证码（未在 data/domian.txt 填入网站域名，已暂存到 data/mail-outbox.log）' };
         }
         const mode = c.apiKey ? 'api' : (c.relayHost ? 'relay' : 'domain');
+        const inline = buildInlineParts(html);
         try {
             if (mode === 'api') {
                 await postJsonUrl(c.apiUrl, { Authorization: 'Bearer ' + c.apiKey }, {
                     from: (c.fromName ? c.fromName + ' <' + c.from + '>' : c.from),
-                    to: [to], subject: subject, text: body, html: html || undefined
+                    to: [to], subject: subject, text: body, html: html ? inlineToDataUri(html, inline) : undefined
                 });
             } else if (mode === 'relay') {
                 await smtpSession({
                     host: c.relayHost, port: c.relayPort || 465, secure: c.relaySecure, allowStartTls: !c.relaySecure,
                     ehlo: c.domain, from: c.from, fromName: c.fromName,
                     user: c.relayUser || '', pass: c.relayPass || '',
-                    to: to, subject: subject, text: body, html: html || undefined
+                    to: to, subject: subject, text: body, html: html || undefined, inline: inline
                 });
             } else {
-                await sendDirect({ domain: c.domain, from: c.from, fromName: c.fromName, to: to, subject: subject, text: body, html: html || undefined });
+                await sendDirect({ domain: c.domain, from: c.from, fromName: c.fromName, to: to, subject: subject, text: body, html: html || undefined, inline: inline });
             }
             fs.appendFileSync(outboxFile, '[' + new Date().toISOString() + '] 已发送 收件人=' + to + ' 发件人=' + c.from + ' 通道=' + mode + '\n', { mode: 0o600 });
         } catch (e) {
