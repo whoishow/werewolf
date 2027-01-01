@@ -782,6 +782,44 @@
                         <button type="button" class="forgot-link" onclick="cancelEmailStep()">返回登录</button>
                     </div>
                 </div>
+                <div id="auth-bind-step" style="display:none;">
+                    <p class="auth-code-tip" id="auth-bind-tip">新账号已创建。绑定常用邮箱后可找回密码并在异常登录时用验证码确认</p>
+                    <div id="auth-bind-step1">
+                        <input type="text" id="bind-mail" autocomplete="email" maxlength="64" enterkeyhint="send"
+                               onkeydown="if(event.key==='Enter'){event.preventDefault();sendBindRegCode();}"
+                               data-mail-placeholder="常用邮箱，如 name@example.com"
+                               data-qq-placeholder="常用 QQ 号（5-12 位），验证码发到 QQ号@qq.com"
+                               placeholder="常用邮箱，如 name@example.com">
+                        <div class="auth-link-row"><button type="button" class="forgot-link" id="bind-mail-toggle" onclick="toggleBindMailMode()">我似乎没有邮箱</button></div>
+                        <div class="slider-widget" id="rg-slider-widget">
+                            <div class="slider-track" id="rg-slider-track">
+                                <div class="slider-art" id="rg-slider-art"></div>
+                                <div class="slider-piece" id="rg-slider-piece"><svg viewBox="-1 -6 30 34" preserveAspectRatio="none"><path d="M0 0 H9 C9 -5 19 -5 19 0 H28 V22 H19 C19 27 9 27 9 22 H0 Z"/></svg></div>
+                            </div>
+                            <div class="slider-bar" id="rg-slider-bar">
+                                <div class="slider-fill" id="rg-slider-fill"></div>
+                                <div class="slider-handle" id="rg-slider-handle">»</div>
+                                <span class="slider-tip" id="rg-slider-tip">按住滑块，拖到缺口位置</span>
+                            </div>
+                            <div class="slider-foot"><span id="rg-slider-state">未完成验证</span><button type="button" class="slider-refresh" onclick="loadSlider('rg')">换一张</button></div>
+                        </div>
+                        <button class="btn" type="button" id="bind-send-btn" onclick="sendBindRegCode()">发送验证码</button>
+                        <div class="auth-two-links">
+                            <button type="button" class="forgot-link" onclick="skipBindReg()">稍后绑定</button>
+                            <button type="button" class="forgot-link" onclick="cancelEmailStep()">返回登录</button>
+                        </div>
+                    </div>
+                    <div id="auth-bind-step2" style="display:none;">
+                        <p class="auth-code-tip" id="bind-target"></p>
+                        <input type="text" id="bind-code" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="go" maxlength="8"
+                               onkeydown="if(event.key==='Enter'){event.preventDefault();submitBindRegCode();}" placeholder="8位验证码（30分钟内有效）">
+                        <button class="btn" type="button" id="bind-submit" onclick="submitBindRegCode()">绑定并进入对局</button>
+                        <div class="auth-two-links">
+                            <button type="button" class="forgot-link" onclick="backBindStep1()">重新发送</button>
+                            <button type="button" class="forgot-link" onclick="skipBindReg()">稍后绑定</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

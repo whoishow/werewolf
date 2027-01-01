@@ -4006,11 +4006,17 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
 
 
 /* ── 2026.12.31 更新：统一入口、滑块、QQ邮箱、封禁与申诉、问题反馈、主持语音、后台分类 ── */
-const SLIDERS = { lg: { bound: false, pct: 12, moved: false, startT: 0, dragMs: 0, id: '' }, fg: { bound: false, pct: 12, moved: false, startT: 0, dragMs: 0, id: '' } };
+const SLIDERS = {
+    lg: { bound: false, pct: 12, moved: false, startT: 0, dragMs: 0, id: '' },
+    fg: { bound: false, pct: 12, moved: false, startT: 0, dragMs: 0, id: '' },
+    rg: { bound: false, pct: 12, moved: false, startT: 0, dragMs: 0, id: '' }
+};
 let lgEmailChallenge = '';
 let forgotState = { user: '', qq: '' };
 let pfMailUseQq = false;
 let forgotMailUseQq = false;
+let bindMailUseQq = false;
+let pendingReg = null;
 function isQqDigits(s) { return /^[1-9]\d{4,11}$/.test(String(s || '').trim()); }
 function mailContactValid(s) {
     const v = String(s || '').trim();
@@ -4151,6 +4157,7 @@ function captchaPayload(prefix) {
 function resetEmailStep() {
     lgEmailChallenge = '';
     if ($('auth-email-step')) $('auth-email-step').style.display = 'none';
+    if ($('auth-bind-step')) $('auth-bind-step').style.display = 'none';
     if ($('auth-main-fields')) $('auth-main-fields').style.display = 'block';
     if ($('login-email-code')) $('login-email-code').value = '';
 }
@@ -4167,6 +4174,7 @@ function toggleAuth(type) {
     if ($('auth-title')) $('auth-title').innerText = '登录 / 注册';
     if ($('auth-subtitle')) $('auth-subtitle').innerText = '账号已存在直接登录，不存在则自动创建';
     if ($('auth-kicker')) $('auth-kicker').innerText = '多人对局';
+    pendingReg = null;
     resetEmailStep();
     if (SLIDERS.lg.moved) loadSlider('lg');
 }
@@ -4204,6 +4212,12 @@ async function login() {
         if (!data || data.ok !== true) {
             if (data && data.msg) showMsg(data.msg, true); else showMsg('登录失败，请稍后重试', true);
             loadSlider('lg');
+            return;
+        }
+        if (data.registered) {
+            pendingReg = data;
+            if (data.token) { userToken = data.token; localStorage.setItem('wolf_token', userToken); }
+            showBindStep();
             return;
         }
         if (data.needEmailCode) {
@@ -4247,7 +4261,83 @@ async function resendLoginEmailCode() {
     if (d && d.devCode) $('login-email-code').value = d.devCode;
     if (ok) codeSentPopup(text);
 }
-function cancelEmailStep() { resetEmailStep(); loadSlider('lg'); }
+function cancelEmailStep() { pendingReg = null; resetEmailStep(); loadSlider('lg'); }
+
+function toggleBindMailMode() {
+    bindMailUseQq = !bindMailUseQq;
+    applyMailMode(bindMailUseQq, null, $('bind-mail'), $('bind-mail-toggle'));
+}
+
+function showBindStep() {
+    if ($('auth-main-fields')) $('auth-main-fields').style.display = 'none';
+    if ($('auth-email-step')) $('auth-email-step').style.display = 'none';
+    if ($('auth-bind-step')) $('auth-bind-step').style.display = 'block';
+    if ($('bind-mail')) $('bind-mail').value = '';
+    bindMailUseQq = false;
+    applyMailMode(false, null, $('bind-mail'), $('bind-mail-toggle'));
+    backBindStep1();
+}
+
+function backBindStep1() {
+    if ($('auth-bind-step1')) $('auth-bind-step1').style.display = 'block';
+    if ($('auth-bind-step2')) $('auth-bind-step2').style.display = 'none';
+    if ($('bind-code')) $('bind-code').value = '';
+    wSetMsg('msg-box', '', false);
+    loadSlider('rg');
+}
+
+async function sendBindRegCode() {
+    const mail = $('bind-mail') ? $('bind-mail').value.trim() : '';
+    if (!mail) return showMsg(bindMailUseQq ? '请填写常用 QQ 号' : '请填写常用邮箱地址', true);
+    if (!mailContactValid(mail)) return showMsg(bindMailUseQq ? 'QQ 号需为 5-12 位数字' : '请填写正确的邮箱地址（如 name@example.com）', true);
+    if (!SLIDERS.rg.moved) return showMsg('请先拖动滑块完成验证', true);
+    const btn = $('bind-send-btn');
+    if (btn) btn.disabled = true;
+    try {
+        const d = await postJson('/api/qq/reg-send-code', Object.assign({ email: mail }, captchaPayload('rg')));
+        if (!d || !d.ok) {
+            showMsg((d && d.msg) || '验证码发送失败', true);
+            loadSlider('rg');
+            return;
+        }
+        if ($('bind-target')) $('bind-target').innerText = '验证码已发至 ' + mailAddressOf(mail) + '，30 分钟内有效，请查收邮件';
+        if ($('auth-bind-step1')) $('auth-bind-step1').style.display = 'none';
+        if ($('auth-bind-step2')) $('auth-bind-step2').style.display = 'block';
+        showMsg(d.outbox ? '服务器未配置 SMTP，验证码已写入服务器 data/mail-outbox.log' + (d.devCode ? '（本机测试码：' + d.devCode + '）' : '') : '验证码已发送，请查收邮件', false);
+        codeSentPopup(d.outbox ? '验证码已生成（服务器未配置 SMTP，已写入 data/mail-outbox.log' + (d.devCode ? '，本机测试码：' + d.devCode : '') + '）' : '验证码已发送到 ' + mailAddressOf(mail) + '，30 分钟内有效，请查收邮件');
+        if ($('bind-code')) $('bind-code').focus();
+    } catch (e) {
+        showMsg('网络异常，请稍后重试', true);
+        loadSlider('rg');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function submitBindRegCode() {
+    const code = $('bind-code') ? $('bind-code').value.trim() : '';
+    if (!/^\d{8}$/.test(code)) return showMsg('请输入 8 位数字验证码', true);
+    const mail = $('bind-mail') ? $('bind-mail').value.trim() : '';
+    const btn = $('bind-submit');
+    if (btn) btn.disabled = true;
+    try {
+        const d = await postJson('/api/qq/reg-bind', { email: mail, code: code });
+        if (!d || !d.ok) { showMsg((d && d.msg) || '邮箱绑定失败', true); return; }
+        const data = pendingReg || {};
+        pendingReg = null;
+        if ($('auth-bind-step')) $('auth-bind-step').style.display = 'none';
+        finishUiLogin(Object.assign({}, data, { hasQq: true, qqMasked: d.qqMasked || '' }), data.username || '');
+        uiAlert('邮箱已绑定：' + (d.qqMasked || mailAddressOf(mail)));
+    } catch (e) { showMsg('网络异常，请稍后重试', true); }
+    finally { if (btn) btn.disabled = false; }
+}
+
+function skipBindReg() {
+    const data = pendingReg || {};
+    pendingReg = null;
+    if ($('auth-bind-step')) $('auth-bind-step').style.display = 'none';
+    finishUiLogin(Object.assign({}, data, { needBindQq: true }), data.username || '');
+}
 
 function openForgot() {
     if ($('auth-modal')) $('auth-modal').style.display = 'none';
@@ -4803,7 +4893,7 @@ async function readSelectedGameLog() {
 
 const _oldWindowOnload = window.onload;
 window.onload = async function () {
-    bindSlider('lg'); bindSlider('fg');
+    bindSlider('lg'); bindSlider('fg'); bindSlider('rg');
     refreshVoiceBtn();
     loadSlider('lg');
     await _oldWindowOnload();

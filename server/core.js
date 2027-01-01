@@ -593,7 +593,6 @@ function unifiedAuth(req, res) {
                 if (err2) return res.status(500).json({ ok: false, needCaptcha: true, msg: '注册失败：' + err2.message });
                 db.get('SELECT * FROM users WHERE username = ?', [user], (e3, fresh) => {
                     if (e3 || !fresh) return res.status(500).json({ ok: false, msg: '注册后读取账号失败' });
-                    __userCount = Math.max(0, __userCount) + 1;
                     log('SIGN', user + ' 通过统一入口自动注册');
                     recordLoginDevice(user, clientIp(req), fp || '');
                     res.json(buildLoginPayload(fresh, { registered: true, msg: '新账号已创建并登录' }));
@@ -695,6 +694,37 @@ app.post('/api/qq/send-bind-code', rateLimit(60 * 60 * 1000, 20, 'qq-bind'), (re
     const qq = mail ? mail.contact : '';
     if (!qq) return res.status(400).json({ ok: false, msg: '请填写正确的邮箱地址（或 5–12 位 QQ 号）' });
     sendCodeFlow('bind', me, qq, req, '绑定 QQ 邮箱').then(out => res.json(out));
+});
+
+// 注册后立即绑定邮箱：先过滑块验证再发 8 位验证码，邮箱地址或 5–12 位 QQ 号均可
+app.post('/api/qq/reg-send-code', rateLimit(60 * 60 * 1000, 20, 'reg-bind'), (req, res) => {
+    const me = tokenUser(req);
+    if (!me) return res.status(401).json({ ok: false, msg: '请先登录' });
+    const b = req.body || {};
+    const cap = slider.verify(b.captchaId, b.captchaPct, b.dragMs);
+    if (!cap.ok) return res.status(400).json({ ok: false, needCaptcha: true, msg: cap.msg });
+    const mail = normalizeMail(b.email !== undefined && b.email !== '' ? b.email : b.qq);
+    if (!mail) return res.status(400).json({ ok: false, msg: '请填写正确的邮箱地址（或 5–12 位 QQ 号）' });
+    db.get('SELECT qq FROM users WHERE username = ? COLLATE NOCASE AND deleted_at = 0', [me], (e, row) => {
+        if (e || !row) return res.status(404).json({ ok: false, msg: '账号不存在' });
+        if (row.qq) return res.status(400).json({ ok: false, msg: '账号已绑定邮箱，可在账号设置里更换' });
+        sendCodeFlow('bind', me, mail.contact, req, '注册绑定邮箱').then(out => res.json(out));
+    });
+});
+
+app.post('/api/qq/reg-bind', rateLimit(60 * 60 * 1000, 30, 'reg-bind'), (req, res) => {
+    const me = tokenUser(req);
+    if (!me) return res.status(401).json({ ok: false, msg: '请先登录' });
+    const b = req.body || {};
+    const mail = normalizeMail(b.email !== undefined && b.email !== '' ? b.email : b.qq);
+    if (!mail) return res.status(400).json({ ok: false, msg: '请填写正确的邮箱地址（或 5–12 位 QQ 号）' });
+    if (!/^\d{8}$/.test(String(b.code || '').trim())) return res.status(400).json({ ok: false, msg: '请输入 8 位数字验证码' });
+    if (!verifyEmailCode('bind', me, b.code, mail.contact)) return res.status(400).json({ ok: false, msg: '邮箱验证码错误或已过期（30 分钟有效）' });
+    db.run('UPDATE users SET qq = ? WHERE username = ? COLLATE NOCASE AND deleted_at = 0', [mail.contact, me], function (e) {
+        if (e) return res.status(500).json({ ok: false, msg: '绑定失败：' + e.message });
+        log('INFO', me + ' 注册后绑定邮箱 ' + maskMail(mail.contact));
+        res.json({ ok: true, msg: '邮箱已绑定', hasQq: true, qqMasked: maskMail(mail.contact) });
+    });
 });
 
 const LOG_KEY = crypto.randomBytes(6).toString('hex');
