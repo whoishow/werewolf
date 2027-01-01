@@ -1952,14 +1952,15 @@ body.night-mode #room-view .room-cta #ready-btn:not(.is-ready),body.night-mode #
 .toast{background-color:var(--accent) !important;}
 /* ===== 玩家名片：名片图片只作为名片上半部分（头像昵称区）的背景 ===== */
 .card-hero{position:relative;border-radius:16px;overflow:hidden;}
-#card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:none;z-index:0;}
-.card-hero.has-art{display:flex;align-items:flex-end;min-height:172px;padding:14px 16px 15px;}
+#card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:none;z-index:0;pointer-events:none;}
+.card-hero.has-art{display:flex;align-items:flex-end;min-height:172px;padding:14px 16px 15px;background-color:#16222e;}
 .card-hero.has-art::after{content:"";position:absolute;inset:0;background-color:rgba(8,12,16,.4);pointer-events:none;}
 .card-hero.has-art .card-top{position:relative;z-index:1;width:100%;margin:0;}
 .card-hero.has-art .card-nick{color:#fff;}
 .card-hero.has-art .card-sub,.card-hero.has-art .card-sign{color:rgba(255,255,255,.88);}
 .card-hero.has-art .card-title-tag{color:#fff;}
 .card-hero.has-art .avatar-lg{border-color:rgba(255,255,255,.62);}
+#card-sheet > .close-btn{z-index:3;}
 @media (max-width:600px) {
   .card-hero.has-art{min-height:146px;}
 }
