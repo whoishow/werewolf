@@ -65,10 +65,7 @@
               <tr>
                 <td align="left" style="vertical-align:middle;">
                   <p class="mail-brand" style="font-size:17px;font-weight:700;letter-spacing:6px;color:#ffffff;margin:0;"><img src="cid:wolf-moon@mail" width="17" height="17" alt="" style="vertical-align:-3px;margin-right:9px;border:0;display:inline-block;">狼人杀</p>
-                  <p class="mail-brand-tag" style="font-size:11px;font-weight:500;letter-spacing:2.5px;color:#9db4d2;margin:7px 0 0;">在线对局</p>
-                </td>
-                <td align="right" style="vertical-align:middle;text-align:right;">
-                  <span class="mail-head-tag" style="display:inline-block;padding:5px 10px;border:1px solid #2f4d75;color:#cfe0f5;font-size:10.5px;font-weight:600;letter-spacing:.1em;">[验证]</span>
+                  <p class="mail-brand-tag" style="font-size:11px;font-weight:500;letter-spacing:2.5px;color:#9db4d2;margin:7px 0 0;">狼人杀在线对局</p>
                 </td>
               </tr>
             </table>
@@ -77,7 +74,6 @@
 
         <tr>
           <td class="mail-body" style="padding:32px 32px 28px;">
-            <p class="mail-kicker" style="font-size:10.5px;font-weight:700;letter-spacing:.22em;color:#778ca3;margin:0 0 9px;">安全验证</p>
             <p class="mail-title" style="font-size:20px;font-weight:600;color:#10243c;letter-spacing:1.5px;margin:0 0 14px;">邮箱验证码</p>
             <span class="mail-chip" style="display:inline-block;padding:5px 12px;background:#eef4fb;color:#1b4b8a;font-size:12px;font-weight:600;letter-spacing:.04em;border:1px solid #d3e2f4;">用途 {{scene}}</span>
 
@@ -86,7 +82,6 @@
                 <td width="4" style="width:4px;background:#0d1d33;font-size:0;line-height:0;">&nbsp;</td>
                 <td align="center" style="padding:26px 16px;text-align:center;">
                   <p class="code-cell" style="font-family:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;font-size:32px;font-weight:700;letter-spacing:11px;color:#10243c;margin:0;line-height:1.2;">{{code}}</p>
-                  <p class="code-tip" style="font-size:11px;font-weight:600;letter-spacing:.16em;color:#9e453b;margin:14px 0 0;">[30 分钟内有效]</p>
                 </td>
               </tr>
             </table>
