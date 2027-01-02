@@ -469,12 +469,14 @@ function storeEmailCode(purpose, user, qq, code) {
 function verifyEmailCode(purpose, user, code, qq) {
     const key = purpose + ':' + user;
     const rec = emailCodes.get(key);
+    /* 无论是否有记录都先算一次哈希：避免「没发过码」比「发过码」返回更快，被用来判断账号是否存在 */
+    const h = codeHash(String(code || '').trim());
     if (!rec || rec.expires < Date.now()) { emailCodes.delete(key); return false; }
     /* 先比对邮箱再做耗尽计数：只有真正针对该邮箱的请求才会作废验证码，第三方无法用别人的用户名把码试废 */
     if (qq && rec.qq !== String(qq)) return false;
     rec.attempts++;
     if (rec.attempts > 8) { emailCodes.delete(key); return false; }
-    const ok = sameSecret(rec.hash, codeHash(String(code || '').trim()));
+    const ok = sameSecret(rec.hash, h);
     if (ok) emailCodes.delete(key);
     return ok;
 }
@@ -511,6 +513,11 @@ async function sendCodeFlow(purpose, user, qq, req, label) {
     return out;
 }
 
+/* 账号不存在时用来「空跑」一次 bcrypt，让响应耗时与存在账号时一致，堵住计时枚举 */
+const DUMMY_PWD_HASH = '$2a$10$dyZz4Rssk5zVm4LWJMvXXu7ZXF7/HUQD2iDDuiCXKcTEJjrEcB24y';
+function burnPwdCompare(pwd, cb) {
+    bcrypt.compare(String(pwd || ''), DUMMY_PWD_HASH).then(() => cb()).catch(() => cb());
+}
 function verifyPwdHash(pwd, hash, cb) {
     try {
         if (String(hash || '').startsWith('$2')) {
@@ -642,14 +649,17 @@ function unifiedAuth(req, res) {
         if (!/^[A-Za-z0-9_\u4e00-\u9fa5]{2,20}$/.test(user)) return res.status(400).json({ ok: false, needCaptcha: true, msg: '新账号需 2–20 位，只能用中文、字母、数字和下划线' });
         if (pwd.length < 6 || pwd.length > 64) return res.status(400).json({ ok: false, needCaptcha: true, msg: '新账号密码需 6–64 位（账号尚不存在，本次将注册）' });
         // 注册流程：先填邮箱 + 滑块验证发码，邮箱验证通过后才写入账号
-        const regToken = crypto.randomBytes(16).toString('hex');
-        pendingRegs.set(regToken, {
-            user: user, pwd: pwd, nick: cleanNick(b.nickname, user),
-            ip: clientIp(req), fp: fp || '', expires: Date.now() + REG_TTL
+        // 空跑一次 bcrypt，抹平与「账号已存在」之间的耗时差
+        return burnPwdCompare(pwd, () => {
+            const regToken = crypto.randomBytes(16).toString('hex');
+            pendingRegs.set(regToken, {
+                user: user, pwd: pwd, nick: cleanNick(b.nickname, user),
+                ip: clientIp(req), fp: fp || '', expires: Date.now() + REG_TTL
+            });
+            prunePendingRegs();
+            log('SIGN', user + ' 提交注册，等待邮箱验证');
+            res.json({ ok: true, needRegMail: true, regToken: regToken, username: user, msg: '请填写常用邮箱并完成滑块验证，验证码将发到该邮箱' });
         });
-        prunePendingRegs();
-        log('SIGN', user + ' 提交注册，等待邮箱验证');
-        res.json({ ok: true, needRegMail: true, regToken: regToken, username: user, msg: '请填写常用邮箱并完成滑块验证，验证码将发到该邮箱' });
     });
 }
 
@@ -711,12 +721,13 @@ app.post('/api/forgot/reset', rateLimit(10 * 60 * 1000, 20, 'forgot-reset'), (re
     const qq = mail ? mail.contact : '';
     const np = String(b.newPwd || '');
     if (!qq) return res.status(400).json({ ok: false, msg: '邮箱地址格式不正确' });
+    /* 新密码格式先校验：否则验证码已通过校验却被消费，用户得重新申请 */
+    if (np.length < 6 || np.length > 64) return res.status(400).json({ ok: false, msg: '新密码需要 6–64 位' });
     const badCode = '6 位验证码错误或已过期（有效期 30 分钟）';
     db.get('SELECT * FROM users WHERE username = ? COLLATE NOCASE', [u], (e, row) => {
         if (e || !row) { verifyEmailCode('reset', u, b.code, qq); return res.status(400).json({ ok: false, msg: badCode }); }
         const okCode = verifyEmailCode('reset', row.username, b.code, qq);
         if (!okCode) return res.status(400).json({ ok: false, msg: badCode });
-        if (np.length < 6 || np.length > 64) return res.status(400).json({ ok: false, msg: '新密码需要 6–64 位' });
         bcrypt.hash(np, 10).then(hash => {
             db.run('UPDATE users SET password = ?, qq = ? WHERE id = ?', [hash, row.qq || qq, row.id], (e2) => {
                 if (e2) return res.status(500).json({ ok: false, msg: '密码重置失败' });
