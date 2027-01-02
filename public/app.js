@@ -4083,7 +4083,11 @@ async function loadSlider(prefix) {
         if (!d.ok) return;
         st.id = d.id; st.pct = 10; st.moved = false; st.dragMs = 0;
         const art = $(prefix + '-slider-art');
-        if (art) art.innerHTML = d.pieceSvg;
+        if (art && d.bg) {
+            let img = art.querySelector('img');
+            if (!img) { img = document.createElement('img'); img.alt = ''; img.draggable = false; art.appendChild(img); }
+            img.src = d.bg;
+        }
         const pieceEl = $(prefix + '-slider-piece');
         if (pieceEl) {
             const svg = pieceEl.querySelector('svg');
