@@ -4517,6 +4517,7 @@ function renderBanBanner() {
 setInterval(function () {
     if (!banUiState.banned) return;
     renderBanBanner();
+    if ($('appeal-modal') && $('appeal-modal').style.display === 'flex') renderAppealStatus();
     if (effectiveBanLeft() === 0) {
         getJson('/api/ban/my').then(d => { if (d && d.ok) applyBanState(d); }).catch(() => {});
     }
@@ -4534,16 +4535,50 @@ joinRoom = function () { if (banUiState.banned) return openAppealModal(); return
 const _wSendChat = sendChat;
 sendChat = function () { if (banUiState.banned) return wSetMsg('msg-box', '账号已封禁，不能聊天，请先申诉解封', true); return _wSendChat.apply(this, arguments); };
 
+function appealTimeText(ts) {
+    const n = Number(ts || 0);
+    if (!n) return '';
+    const d = new Date(n), p = v => (v < 10 ? '0' : '') + v;
+    return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function updateAppealCount() {
+    const t = $('appeal-reason'), c = $('appeal-count');
+    if (t && c) c.innerText = t.value.length + ' / 300';
+}
+function renderAppealStatus() {
+    const tag = $('appeal-status-tag'), text = $('appeal-status-text');
+    if (!tag || !text) return;
+    const left = effectiveBanLeft();
+    const reason = banUiState.banReason ? '｜原因：' + banUiState.banReason : '';
+    if (left < 0) { tag.innerText = '[PERMANENT]'; text.innerText = '永久封禁' + reason; }
+    else { tag.innerText = '[BANNED]'; text.innerText = '解封倒计时 ' + fmtDur(left) + reason; }
+}
+function renderAppealHistory(list) {
+    const box = $('appeal-history');
+    if (!box) return;
+    const chips = { open: ['[OPEN]', 'wait'], approved: ['[APPROVED]', 'ok'], rejected: ['[REJECTED]', 'bad'] };
+    if (!(list || []).length) { box.innerHTML = '<div class="adm-empty">还没有提交过申诉</div>'; return; }
+    box.innerHTML = list.map(function (a) {
+        const c = chips[a.status] || ['[UNKNOWN]', 'wait'];
+        return '<div class="ap-row">'
+            + '<div class="ap-row-head"><span class="ap-chip ' + c[1] + '">' + c[0] + '</span>'
+            + '<span class="ap-row-id">#' + escHtml(String(a.id)) + '</span>'
+            + '<span class="ap-row-time">' + escHtml(appealTimeText(a.created_at)) + '</span></div>'
+            + '<p class="ap-row-reason">' + escHtml(a.reason || '') + '</p>'
+            + (a.reply ? '<div class="ap-row-reply"><b>管理员回复</b>　' + escHtml(a.reply) + '</div>' : '')
+            + '</div>';
+    }).join('');
+}
 function openAppealModal() {
     if ($('appeal-modal')) $('appeal-modal').style.display = 'flex';
     wSetMsg('appeal-msg', '', false);
+    updateAppealCount();
+    renderAppealStatus();
     getJson('/api/ban/my').then(function (d) {
         if (!d || !d.ok) return;
         applyBanState(d);
-        const names = { open: '待处理', approved: '已通过并解封', rejected: '已驳回' };
-        if ($('appeal-history')) $('appeal-history').innerHTML = (d.appeals || []).length
-            ? d.appeals.map(a => '<div class="appeal-hist-row"><span>#' + a.id + ' ' + (names[a.status] || a.status) + '</span><p>' + escHtml(a.reason || '') + '</p>' + (a.reply ? '<small>管理员回复：' + escHtml(a.reply) + '</small>' : '') + '</div>').join('')
-            : '<div class="adm-empty">还没有提交过申诉</div>';
+        renderAppealStatus();
+        renderAppealHistory(d.appeals || []);
     }).catch(() => {});
 }
 function closeAppealModal() { if ($('appeal-modal')) $('appeal-modal').style.display = 'none'; }
@@ -4551,7 +4586,7 @@ async function submitAppeal() {
     const t = $('appeal-reason') ? $('appeal-reason').value.trim() : '';
     const d = await postJson('/api/ban/appeal', { reason: t });
     wSetMsg('appeal-msg', d.msg || (d.ok ? '已提交' : '提交失败'), !d.ok);
-    if (d.ok) { if ($('appeal-reason')) $('appeal-reason').value = ''; openAppealModal(); }
+    if (d.ok) { if ($('appeal-reason')) $('appeal-reason').value = ''; updateAppealCount(); openAppealModal(); }
 }
 
 function openBugModal(rid) {
@@ -4769,6 +4804,8 @@ const _oldWindowOnload = window.onload;
 window.onload = async function () {
     document.querySelectorAll('[data-dn]').forEach(function (el) { el.style.display = 'none'; el.removeAttribute('data-dn'); });
     bindSlider('lg'); bindSlider('fg'); bindSlider('rg');
+    const _apReason = $('appeal-reason');
+    if (_apReason) { _apReason.addEventListener('input', updateAppealCount); updateAppealCount(); }
     loadSlider('lg');
     await _oldWindowOnload();
     const _sLog = $('settle-log');

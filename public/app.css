@@ -2116,10 +2116,33 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--f
 .sub-modal { position: fixed; inset: 0; z-index: 2700; background: rgba(12, 13, 12, .52); display: flex; align-items: center; justify-content: center; padding: 18px; }
 .sub-modal .auth-card { position: relative; width: 100%; max-width: 400px; max-height: 86vh; overflow-y: auto; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.24); }
 .sub-modal textarea { width: 100%; box-sizing: border-box; margin: 4px 0 12px; padding: 11px 12px; }
-.appeal-history { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
-.appeal-hist-row { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
-.appeal-hist-row p { margin: 5px 0; color: var(--muted); line-height: 1.5; }
-.appeal-hist-row small { color: var(--text); }
+/* 封禁申诉弹窗 (#appeal-modal)：独立面板，不复用登录卡片样式 */
+#appeal-modal .ap-panel { position: relative; width: 100%; max-width: 420px; max-height: 88vh; display: flex; flex-direction: column; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: 0 24px 60px -26px rgba(16,38,74,.55); overflow: hidden; }
+.ap-head { padding: 16px 20px 14px; border-bottom: 1px solid var(--border); }
+.ap-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: .16em; color: var(--text-dim); }
+.ap-head h2 { margin: 6px 0 0; font-size: 19px; font-weight: 600; letter-spacing: .06em; color: var(--text); }
+.ap-body { padding: 16px 20px 20px; overflow-y: auto; }
+.ap-status { display: flex; align-items: baseline; gap: 9px; padding: 9px 12px; margin-bottom: 12px; border: 1px solid var(--ui-red-line); border-radius: var(--r-sm); background: var(--ui-red-soft); font-size: 12.5px; line-height: 1.5; }
+.ap-status-tag { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--ui-red); }
+.ap-status-text { color: var(--text-sub); word-break: break-word; }
+.ap-field-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 12px; color: var(--text-sub); }
+.ap-count { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+#appeal-modal textarea { height: auto; min-height: 96px; margin: 0 0 12px; padding: 11px 12px; line-height: 1.55; resize: vertical; }
+.ap-submit { width: 100%; }
+.ap-hist-head { display: flex; align-items: center; gap: 9px; margin: 18px 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--text-dim); }
+.ap-hist-head::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.appeal-history { display: flex; flex-direction: column; gap: 8px; }
+.ap-row { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); }
+.ap-row-head { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-dim); }
+.ap-chip { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border: 1px solid transparent; border-radius: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; }
+.ap-chip.wait { color: var(--ui-gold); background: var(--ui-gold-soft); border-color: rgba(184,131,26,.3); }
+.ap-chip.ok { color: var(--success); background: rgba(29,125,107,.12); border-color: rgba(29,125,107,.3); }
+.ap-chip.bad { color: var(--ui-red); background: var(--ui-red-soft); border-color: var(--ui-red-line); }
+.ap-row-id { font-weight: 600; color: var(--text-sub); }
+.ap-row-time { margin-left: auto; font-size: 11px; color: var(--text-dim); }
+.ap-row-reason { margin: 7px 0 0; font-size: 13px; line-height: 1.55; color: var(--text); word-break: break-word; }
+.ap-row-reply { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 12px; line-height: 1.55; color: var(--text-sub); word-break: break-word; }
+.ap-row-reply b { color: var(--text); font-weight: 600; }
 
 #ban-banner[data-dn] { display: none; }
 #ban-banner { position: fixed; left: 0; right: 0; top: 44%; z-index: 2500; background: #c62828; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px 14px 14px; box-shadow: 0 8px 28px rgba(120, 10, 10, .28); border-top: 1px solid rgba(255,255,255,.25); border-bottom: 1px solid rgba(255,255,255,.25); }

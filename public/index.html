@@ -872,15 +872,27 @@
     </div>
 
     <div id="appeal-modal" class="sub-modal" data-dn>
-        <div class="auth-card auth-clean">
+        <div class="ap-panel">
             <button class="close-btn" type="button" data-act="closeAppealModal">×</button>
-            <div class="auth-kicker">封禁申诉</div>
-            <h2>申请解除封禁</h2>
-            <p class="auth-sub" id="appeal-sub">提交后管理员会在终端和后台同时看到</p>
-            <div id="appeal-msg" class="msg"></div>
-            <textarea id="appeal-reason" rows="4" maxlength="300" placeholder="请说明情况或申诉理由（至少 4 个字）"></textarea>
-            <button class="btn" type="button" data-act="submitAppeal">提交申诉</button>
-            <div class="appeal-history" id="appeal-history"></div>
+            <div class="ap-head">
+                <div class="ap-kicker">[APPEAL]</div>
+                <h2>封禁申诉</h2>
+            </div>
+            <div class="ap-body">
+                <div class="ap-status">
+                    <span class="ap-status-tag" id="appeal-status-tag">[BANNED]</span>
+                    <span class="ap-status-text" id="appeal-status-text">账号处于封禁状态</span>
+                </div>
+                <div id="appeal-msg" class="msg"></div>
+                <div class="ap-field-head">
+                    <label for="appeal-reason">申诉理由</label>
+                    <span class="ap-count" id="appeal-count">0 / 300</span>
+                </div>
+                <textarea id="appeal-reason" rows="4" maxlength="300" placeholder="说明具体情况，至少 4 个字"></textarea>
+                <button class="btn ap-submit" type="button" data-act="submitAppeal">提交申诉</button>
+                <div class="ap-hist-head">历史记录</div>
+                <div class="appeal-history" id="appeal-history"></div>
+            </div>
         </div>
     </div>
 
