@@ -4653,7 +4653,7 @@ function drawAdminAccounts(list) {
         pBtn.onclick = function () { if (pIn.value.length < 6) return admToast('新密码至少 6 位'); admDbAction('password', a.id, { password: pIn.value }); };
         pRow.appendChild(pIn); pRow.appendChild(pBtn); edit.appendChild(pRow);
         const sv = ce('button'); sv.className = 'adm-btn'; sv.innerText = '保存资料';
-        sv.onclick = function () { admAction('save', a.id, { nickname: edit.querySelector('.e-nick').value.trim(), gold: edit.querySelector('.e-gold').value, signature: edit.querySelector('.e-sign').value }); };
+        sv.onclick = function () { admDbAction('save', a.id, { nickname: edit.querySelector('.e-nick').value.trim(), gold: edit.querySelector('.e-gold').value, signature: edit.querySelector('.e-sign').value }); };
         edit.appendChild(sv);
         row.appendChild(edit);
         box.appendChild(row);

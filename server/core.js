@@ -2215,6 +2215,7 @@ app.post('/api/admin/action', (req, res) => {
     const id = parseInt(b.id, 10);
 
     if (op === 'save' && !isNaN(id)) {
+        if (!requireDbToken(req, res)) return;
         db.get("SELECT * FROM users WHERE id = ?", [id], (e0, row) => {
             if (e0 || !row) return res.status(404).json({ ok: false, msg: '账号不存在' });
             const CAP = 1000000;
@@ -2285,6 +2286,7 @@ app.post('/api/admin/action', (req, res) => {
     }
 
     if (op === 'setqq' && !isNaN(id)) {
+        if (!requireDbToken(req, res)) return;
         const raw = String(b.email || b.qq || '').trim();
         const q = raw ? (normalizeMail(raw) ? normalizeMail(raw).contact : '') : '';
         if (raw && !q) return res.status(400).json({ ok: false, msg: '邮箱地址格式不正确（留空可清空绑定）' });
