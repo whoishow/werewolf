@@ -600,7 +600,7 @@ function finishPasswordLogin(req, res, row, fp, extra) {
         res.json(buildLoginPayload(safeRow, ex));
     };
     effectiveBan(row, (banned) => {
-        if (banned) return issue({ msg: '账号处于封禁状态，已登录受限模式' });
+        if (banned) return issue({ msg: '账号已被封禁' });
         assessAnomaly(row.username, ip, fp || '', (anomaly, reason) => {
             if (!anomaly) return issue({});
             if (row.auto_skip_login && (row.login_skip_left || 0) > 0) {
@@ -1436,7 +1436,7 @@ app.use('/api/pm/send', (req, res, next) => {
     const me = tokenUser(req);
     if (!me) return next();
     db.get('SELECT banned, ban_until, ban_reason FROM users WHERE username = ?', [me], (e, row) => {
-        if (row && isRowBannedNow(row)) return res.status(403).json({ ok: false, msg: '账号已封禁，不能私聊；请先申诉解封' });
+        if (row && isRowBannedNow(row)) return res.status(403).json({ ok: false, msg: '账号已被封禁' });
         next();
     });
 });
@@ -4058,7 +4058,7 @@ io.on('connection', (socket) => {
                 if (row && isRowBannedNow(row)) {
                     socket.accountBanned = true;
                     socket.emit('banState', banInfo(row));
-                    socket.emit('errorMsg', '账号已封禁，不能聊天或参与对局；请通过页面中的「已封禁」横幅提交申诉');
+                    socket.emit('errorMsg', '账号已被封禁');
                     return;
                 }
                 socket.accountBanned = false;

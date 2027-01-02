@@ -4568,7 +4568,7 @@ function renderBanBanner() {
     document.body.classList.toggle('account-banned', !!banUiState.banned);
     if (banUiState.banned) {
         const left = effectiveBanLeft();
-        const sub = left < 0 ? ('永久封禁，仍可提交申诉请求解封' + (banUiState.banReason ? '（原因：' + banUiState.banReason + '）' : '')) : ('解封倒计时 ' + fmtDur(left) + '，期间不能聊天或参与对局');
+        const sub = left < 0 ? '永久封禁' : fmtDur(left);
         if ($('ban-banner-sub')) $('ban-banner-sub').innerText = sub;
     }
     const cu = $('cur-user');
@@ -4594,7 +4594,7 @@ createRoom = function () { if (banUiState.banned) return openAppealModal(); retu
 const _wJoinRoom = joinRoom;
 joinRoom = function () { if (banUiState.banned) return openAppealModal(); return _wJoinRoom.apply(this, arguments); };
 const _wSendChat = sendChat;
-sendChat = function () { if (banUiState.banned) return wSetMsg('msg-box', '账号已封禁，不能聊天，请先申诉解封', true); return _wSendChat.apply(this, arguments); };
+sendChat = function () { if (banUiState.banned) return wSetMsg('msg-box', '账号已被封禁', true); return _wSendChat.apply(this, arguments); };
 
 function appealTimeText(ts) {
     const n = Number(ts || 0);
@@ -4610,9 +4610,8 @@ function renderAppealStatus() {
     const tag = $('appeal-status-tag'), text = $('appeal-status-text');
     if (!tag || !text) return;
     const left = effectiveBanLeft();
-    const reason = banUiState.banReason ? '｜原因：' + banUiState.banReason : '';
-    if (left < 0) { tag.innerText = '[PERMANENT]'; text.innerText = '永久封禁' + reason; }
-    else { tag.innerText = '[BANNED]'; text.innerText = '解封倒计时 ' + fmtDur(left) + reason; }
+    if (left < 0) { tag.innerText = '[PERMANENT]'; text.innerText = '永久封禁'; }
+    else { tag.innerText = '[BANNED]'; text.innerText = fmtDur(left); }
 }
 function renderAppealHistory(list) {
     const box = $('appeal-history');
