@@ -827,14 +827,14 @@
             <button class="close-btn" type="button" data-act="closeForgot" aria-label="关闭找回密码">×</button>
             <div class="auth-kicker">找回密码</div>
             <h2>邮箱验证码找回</h2>
-            <p class="auth-sub">密保问题已取消，改由绑定的邮箱接收 6 位验证码</p>
+            <p class="auth-sub">仅支持账号已绑定邮箱/QQ 的找回，未绑定请先登录后在账号设置里绑定</p>
             <div id="forgot-msg" class="msg"></div>
             <div id="forgot-step1">
                 <input type="text" id="forgot-user" name="forgot_user" autocomplete="username" maxlength="20" placeholder="账号">
                 <input type="text" id="forgot-qq" autocomplete="email" maxlength="64"
-                       data-mail-placeholder="绑定的邮箱（未绑定过可填新邮箱）"
-                       data-qq-placeholder="绑定的 QQ号（未绑定过可填新 QQ）"
-                       placeholder="绑定的邮箱（未绑定过可填新邮箱）">
+                       data-mail-placeholder="账号已绑定的邮箱"
+                       data-qq-placeholder="账号已绑定的 QQ 号"
+                       placeholder="账号已绑定的邮箱">
                 <div class="auth-link-row"><button type="button" class="forgot-link" id="forgot-mail-toggle" data-act="toggleForgotMailMode">我似乎没有邮箱</button></div>
                 <div class="slider-widget" id="fg-slider-widget">
                     <div class="slider-track" id="fg-slider-track">

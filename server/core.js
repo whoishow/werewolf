@@ -708,8 +708,9 @@ app.post('/api/forgot/send-code', rateLimit(60 * 60 * 1000, 12, 'forgot-send'), 
         /* 账号不存在与邮箱不匹配返回同一条错误：避免通过「账号不存在」枚举已注册账号 */
         const mismatch = { ok: false, msg: '该邮箱与账号绑定的邮箱不一致' };
         if (e || !row) return res.status(400).json(mismatch);
+        /* 账号未绑定邮箱 / QQ 时一律不发码：否则任何人都能把验证码发到自己邮箱并重置他人密码 */
         const bound = normalizeMail(row.qq);
-        if (row.qq && (!bound || bound.contact !== mail.contact)) return res.status(400).json(mismatch);
+        if (!row.qq || !bound || bound.contact !== mail.contact) return res.status(400).json(mismatch);
         sendCodeFlow('reset', row.username, mail.contact, req, '重置密码').then(out => res.json(out));
     });
 });
@@ -725,11 +726,11 @@ app.post('/api/forgot/reset', rateLimit(10 * 60 * 1000, 20, 'forgot-reset'), (re
     if (np.length < 6 || np.length > 64) return res.status(400).json({ ok: false, msg: '新密码需要 6–64 位' });
     const badCode = '6 位验证码错误或已过期（有效期 30 分钟）';
     db.get('SELECT * FROM users WHERE username = ? COLLATE NOCASE', [u], (e, row) => {
-        if (e || !row) { verifyEmailCode('reset', u, b.code, qq); return res.status(400).json({ ok: false, msg: badCode }); }
+        if (e || !row || !row.qq) { verifyEmailCode('reset', u, b.code, qq); return res.status(400).json({ ok: false, msg: badCode }); }
         const okCode = verifyEmailCode('reset', row.username, b.code, qq);
         if (!okCode) return res.status(400).json({ ok: false, msg: badCode });
         bcrypt.hash(np, 10).then(hash => {
-            db.run('UPDATE users SET password = ?, qq = ? WHERE id = ?', [hash, row.qq || qq, row.id], (e2) => {
+            db.run('UPDATE users SET password = ? WHERE id = ?', [hash, row.id], (e2) => {
                 if (e2) return res.status(500).json({ ok: false, msg: '密码重置失败' });
                 revokeUserTokens(row.username);
                 log('SIGN', row.username + ' 通过 QQ 邮箱验证码重置了密码（旧令牌已作废）');
