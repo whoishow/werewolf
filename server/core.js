@@ -1423,7 +1423,8 @@ app.post('/api/bug/report', rateLimit(10 * 60 * 1000, 15, 'bug-report'), (req, r
     const bodyText = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '(未找到该局日志文件)';
     const content = '问题反馈时间：' + new Date(ts).toISOString() + '\n提交账号：' + me + '\n房间号：' + (roomId || '(未提供)') + '\n问题描述：' + description + '\n版本：' + VERSION + '\n\n================ 该局完整日志 ================\n' + bodyText;
     try { fs.writeFileSync(path.join(BUG_LOG_DIR, fileName), content, { mode: 0o600 }); } catch (err) {
-        return res.status(500).json({ ok: false, msg: '日志写入失败：' + err.message });
+        log('Error', '写入问题反馈日志失败：' + (err.stack || err.message));
+        return res.status(500).json({ ok: false, msg: '日志保存失败，请稍后重试' });
     }
     sdb.run('INSERT INTO bug_reports(username, nickname, room_id, description, log_name, status, created_at) VALUES (?, ?, ?, ?, ?, \'open\', ?)',
         [me, liveRoom && (dn(roomId, me)) || me, roomId, description, fileName, ts], function (e2) {
@@ -1982,7 +1983,7 @@ function deleteUserByName(username, cb) {
         if (e || !row) return cb(false, '账号不存在');
         if (row.is_admin) return cb(false, '管理员账号不能删除');
         db.run("UPDATE users SET deleted_at = ? WHERE id = ?", [Date.now(), row.id], (e2) => {
-            if (e2) return cb(false, '删除失败：' + e2.message);
+            if (e2) { log('Error', '删除账号失败：' + (e2.stack || e2.message)); return cb(false, '删除失败，请稍后重试'); }
             kickUserSockets(row.username, '账号已被管理员删除');
             cleanUserLeftovers(row.username, function () {
                 db.run("DELETE FROM users WHERE id = ?", [row.id], (e3) => {
@@ -2027,7 +2028,7 @@ function setUserBanned(username, banned, cb, durationMinutes, reason) {
         const until = banned && dur > 0 ? Date.now() + Math.round(dur * 60000) : 0;
         const bReason = banned ? clipText(reason || '违反游戏规则', 120) : '';
         db.run('UPDATE users SET banned = ?, ban_until = ?, ban_reason = ? WHERE username = ?', [banned ? 1 : 0, until, bReason, row.username], (e2) => {
-            if (e2) return cb(false, '操作失败：' + e2.message);
+            if (e2) { log('Error', '封禁操作失败：' + (e2.stack || e2.message)); return cb(false, '操作失败，请稍后重试'); }
             try {
                 io.sockets.sockets.forEach(sc => {
                     if (sc.userName !== row.username) return;
@@ -2049,11 +2050,11 @@ function setUserPassword(username, pwd, cb) {
         if (e || !row) return cb(false, '账号不存在');
         bcrypt.hash(pwd, 10).then(function (hash) {
             db.run("UPDATE users SET password = ? WHERE username = ?", [hash, row.username], (e2) => {
-                if (e2) return cb(false, '改密码失败：' + e2.message);
+                if (e2) { log('Error', '管理员改密码失败：' + (e2.stack || e2.message)); return cb(false, '改密码失败，请稍后重试'); }
                 log('INFO', '管理员修改了账号 ' + row.username + ' 的密码');
                 cb(true, '密码已修改');
             });
-        }).catch(function (e2) { cb(false, '改密码失败：' + e2.message); });
+        }).catch(function (e2) { log('Error', '管理员改密码异常：' + (e2.stack || e2.message)); cb(false, '改密码失败，请稍后重试'); });
     });
 }
 
@@ -2403,7 +2404,7 @@ app.get('/api/admin/notice', (req, res) => {
 app.post('/api/admin/notice', (req, res) => {
     if (!adminAuthed(req)) return res.status(401).json({ ok: false, msg: '登录状态已失效，请重新登录' });
     const text = String((req.body || {}).text == null ? '' : (req.body || {}).text);
-    try { fs.writeFileSync(NOTICE_FILE, text); } catch (e) { return res.status(500).json({ ok: false, msg: '保存失败：' + e.message }); }
+    try { fs.writeFileSync(NOTICE_FILE, text); } catch (e) { log('Error', '保存公告失败：' + (e.stack || e.message)); return res.status(500).json({ ok: false, msg: '公告保存失败，请稍后重试' }); }
     log('INFO', '管理员修改了公告文件 notice.txt');
     res.json({ ok: true, msg: '公告已保存' });
 });
@@ -2438,7 +2439,7 @@ app.post('/api/admin/cards/save', (req, res) => {
     if (v.err) return res.status(400).json({ ok: false, msg: v.err });
     const meta = cardMetaRead();
     meta[file] = { name: v.name, price: v.price, desc: v.desc };
-    try { cardMetaWrite(meta); } catch (e) { return res.status(500).json({ ok: false, msg: '保存失败：' + e.message }); }
+    try { cardMetaWrite(meta); } catch (e) { log('Error', '保存名片信息失败：' + (e.stack || e.message)); return res.status(500).json({ ok: false, msg: '名片保存失败，请稍后重试' }); }
     log('INFO', `管理员修改了商城名片「${v.name}」[${v.price} 金币]`);
     res.json({ ok: true, msg: '名片已保存', card: cardCatalog().find(x => x.file === file) });
 });
@@ -2455,13 +2456,14 @@ app.post('/api/admin/cards/upload', (req, res) => {
         fileName = 'c' + Date.now().toString(36) + crypto.randomBytes(4).toString('hex') + '.' + decoded.ext;
     } while (fs.existsSync(path.join(CARD_SUB_DIR, fileName)));
     try { fs.writeFileSync(path.join(CARD_SUB_DIR, fileName), decoded.buf); }
-    catch (e) { return res.status(500).json({ ok: false, msg: '保存图片失败：' + e.message }); }
+    catch (e) { log('Error', '保存名片图片失败：' + (e.stack || e.message)); return res.status(500).json({ ok: false, msg: '图片保存失败，请稍后重试' }); }
     const meta = cardMetaRead();
     meta[fileName] = { name: v.name, price: v.price, desc: v.desc };
     try { cardMetaWrite(meta); }
     catch (e) {
         try { fs.unlinkSync(path.join(CARD_SUB_DIR, fileName)); } catch (e2) { }
-        return res.status(500).json({ ok: false, msg: '保存名片信息失败：' + e.message });
+        log('Error', '保存名片信息失败：' + (e.stack || e.message));
+        return res.status(500).json({ ok: false, msg: '名片信息保存失败，请稍后重试' });
     }
     log('INFO', `管理员上架了商城名片「${v.name}」[${v.price} 金币]`);
     res.json({ ok: true, msg: '名片已上架', card: cardCatalog().find(x => x.file === fileName) });
@@ -2478,10 +2480,10 @@ app.post('/api/admin/cards/delete', (req, res) => {
             if (e) { log('Error', '检查购买记录失败：' + (e.stack || e.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
             if (row && row.n > 0) return res.status(409).json({ ok: false, msg: '已经有人拥有或正在使用这张名片，不能删除，可以改名称或价格' });
             try { fs.unlinkSync(path.join(CARD_SUB_DIR, file)); }
-            catch (e2) { if (e2.code !== 'ENOENT') return res.status(500).json({ ok: false, msg: '删除图片失败：' + e2.message }); }
+            catch (e2) { if (e2.code !== 'ENOENT') { log('Error', '删除名片图片失败：' + (e2.stack || e2.message)); return res.status(500).json({ ok: false, msg: '图片删除失败，请稍后重试' }); } }
             const meta = cardMetaRead();
             delete meta[file];
-            try { cardMetaWrite(meta); } catch (e3) { return res.status(500).json({ ok: false, msg: '保存失败：' + e3.message }); }
+            try { cardMetaWrite(meta); } catch (e3) { log('Error', '保存名片信息失败：' + (e3.stack || e3.message)); return res.status(500).json({ ok: false, msg: '名片保存失败，请稍后重试' }); }
             log('INFO', `管理员删除了商城名片「${item.name}」`);
             res.json({ ok: true, msg: '名片已删除' });
         });
