@@ -700,17 +700,18 @@ app.post('/api/forgot/send-code', rateLimit(60 * 60 * 1000, 12, 'forgot-send'), 
     });
 });
 
-app.post('/api/forgot/reset', (req, res) => {
+app.post('/api/forgot/reset', rateLimit(10 * 60 * 1000, 20, 'forgot-reset'), (req, res) => {
     const b = req.body || {};
     const u = String(b.user || '').trim();
     const mail = normalizeMail(b.email !== undefined && b.email !== '' ? b.email : b.qq);
     const qq = mail ? mail.contact : '';
     const np = String(b.newPwd || '');
     if (!qq) return res.status(400).json({ ok: false, msg: '邮箱地址格式不正确' });
+    const badCode = '6 位验证码错误或已过期（有效期 30 分钟）';
     db.get('SELECT * FROM users WHERE username = ? COLLATE NOCASE', [u], (e, row) => {
-        if (e || !row) return res.status(404).json({ ok: false, msg: '账号不存在' });
+        if (e || !row) { verifyEmailCode('reset', u, b.code, qq); return res.status(400).json({ ok: false, msg: badCode }); }
         const okCode = verifyEmailCode('reset', row.username, b.code, qq);
-        if (!okCode) return res.status(400).json({ ok: false, msg: '6 位验证码错误或已过期（有效期 30 分钟）' });
+        if (!okCode) return res.status(400).json({ ok: false, msg: badCode });
         if (np.length < 6 || np.length > 64) return res.status(400).json({ ok: false, msg: '新密码需要 6–64 位' });
         bcrypt.hash(np, 10).then(hash => {
             db.run('UPDATE users SET password = ?, qq = ? WHERE id = ?', [hash, row.qq || qq, row.id], (e2) => {
