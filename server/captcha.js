@@ -92,8 +92,8 @@ function ringPixels(shape, w, h) {
 function drawShapeBlock(put, shape, w, h, dx, dy, fill) {
     const ring = ringPixels(shape, w, h);
     const ringSet = new Set(ring.map(function (p) { return p[1] * w + p[0]; }));
-    const totalDark = 1800 + crypto.randomInt(3000);
-    const contrast = Math.max(18, Math.min(96, Math.round(totalDark / Math.max(ring.length, 1))));
+    const totalDark = 1400 + crypto.randomInt(2200);
+    const contrast = Math.max(16, Math.min(52, Math.round(totalDark / Math.max(ring.length, 1))));
     const edge = edgeColor(contrast);
     for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
         if (!insideShape(shape, px + 0.5, py + 0.5, w, h)) continue;
@@ -140,14 +140,14 @@ function drawBoard(shape, w, h, x, y, decoys) {
 /* 干扰块：与缺口同尺寸同描边，形状取缺口以外的三种（同尺寸让按窗口均值/暗度挑不出来） */
 function buildDecoys(shape, w, h, holeX) {
     const out = [];
-    const count = 3 + crypto.randomInt(2);
+    const count = 5 + crypto.randomInt(3);
     const others = SHAPE_NAMES.filter(function (s) { return s !== shape; });
     const taken = [{ x: holeX, w: w }];
     for (let i = 0; i < count; i++) {
-        for (let attempt = 0; attempt < 60; attempt++) {
+        for (let attempt = 0; attempt < 200; attempt++) {
             const dShape = others[crypto.randomInt(others.length)];
             const dx = 2 + crypto.randomInt(IMG_W - w - 4);
-            const clash = taken.some(function (t) { return Math.abs(dx - t.x) < (w + t.w) / 2 + 10; });
+            const clash = taken.some(function (t) { return Math.abs(dx - t.x) < (w + t.w) / 2 + 7; });
             if (clash) continue;
             taken.push({ x: dx, w: w });
             out.push({ shape: dShape, w: w, h: h, x: dx, y: Math.round((44 - h) / 2) });
