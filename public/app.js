@@ -4001,9 +4001,9 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
 
 /* ── 2026.12.31 更新：统一入口、滑块、QQ邮箱、封禁与申诉、问题反馈、主持语音、后台分类 ── */
 const SLIDERS = {
-    lg: { bound: false, pct: 12, moved: false, startT: 0, dragMs: 0, id: '' },
-    fg: { bound: false, pct: 12, moved: false, startT: 0, dragMs: 0, id: '' },
-    rg: { bound: false, pct: 12, moved: false, startT: 0, dragMs: 0, id: '' }
+    lg: { bound: false, pct: 12, moved: false, startT: 0, dragMs: 0, id: '', track: [] },
+    fg: { bound: false, pct: 12, moved: false, startT: 0, dragMs: 0, id: '', track: [] },
+    rg: { bound: false, pct: 12, moved: false, startT: 0, dragMs: 0, id: '', track: [] }
 };
 let lgEmailChallenge = '';
 let forgotState = { user: '', qq: '' };
@@ -4081,7 +4081,7 @@ async function loadSlider(prefix) {
         const res = await fetch('/api/captcha/slider', { cache: 'no-store' });
         const d = await res.json();
         if (!d.ok) return;
-        st.id = d.id; st.pct = 10; st.moved = false; st.dragMs = 0;
+        st.id = d.id; st.pct = 10; st.moved = false; st.dragMs = 0; st.track = [];
         const art = $(prefix + '-slider-art');
         if (art && d.bg) {
             let img = art.querySelector('img');
@@ -4123,10 +4123,24 @@ function bindSlider(prefix) {
     if (!st || st.bound) return;
     st.bound = true;
     let dragging = false, trackRect = null;
+    /* 轨迹点 [t(ms), x(pct)]：服务端用它判断这是不是一次真实拖动 */
+    const pushPoint = function (t) {
+        const last = st.track[st.track.length - 1];
+        if (last && t < last[0]) return;
+        if (last && last[0] === t && last[1] === st.pct) return;
+        st.track.push([t, st.pct]);
+        if (st.track.length > 150) {
+            const keep = [st.track[0]];
+            for (let i = 1; i < st.track.length - 1; i += 2) keep.push(st.track[i]);
+            keep.push(st.track[st.track.length - 1]);
+            st.track = keep;
+        }
+    };
     const move = function (clientX) {
         if (!trackRect || !trackRect.width) return;
         st.pct = Math.max(2, Math.min(98, Math.round((clientX - trackRect.left) / trackRect.width * 1000) / 10));
         st.moved = true;
+        pushPoint(Math.max(0, Date.now() - st.startT));
         paintSlider(prefix);
         const tip = $(prefix + '-slider-tip');
         if (tip) tip.innerText = '松开即可';
@@ -4136,6 +4150,8 @@ function bindSlider(prefix) {
         if (!dragging) return;
         dragging = false;
         st.dragMs = Math.max(200, Date.now() - st.startT);
+        /* 补一个抬手指的点，使轨迹终点时刻与服务端看到的 dragMs 一致 */
+        if (st.track.length) pushPoint(st.dragMs);
         const state = $(prefix + '-slider-state');
         if (state && st.moved) { state.innerText = '滑块已就位（提交时校验）'; state.classList.add('ok'); }
         document.removeEventListener('pointermove', onMove);
@@ -4148,6 +4164,7 @@ function bindSlider(prefix) {
         trackRect = track.getBoundingClientRect();
         dragging = true;
         st.startT = Date.now();
+        st.track = [];
         move(e.clientX);
         document.addEventListener('pointermove', onMove);
         document.addEventListener('pointerup', onUp);
@@ -4160,7 +4177,7 @@ function bindSlider(prefix) {
 
 function captchaPayload(prefix) {
     const st = SLIDERS[prefix];
-    return { captchaId: st.id, captchaPct: st.pct, dragMs: st.dragMs || (st.moved ? 800 : 0) };
+    return { captchaId: st.id, captchaPct: st.pct, dragMs: st.dragMs || 0, captchaTrack: st.track || [] };
 }
 
 function resetEmailStep() {

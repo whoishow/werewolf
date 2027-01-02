@@ -193,7 +193,70 @@ function createSliderCaptcha() {
         };
     }
 
-    function verify(id, pct, dragMs) {
+    /* 轨迹校验：前端上报 [[t(ms), x(pct)], ...]，服务端判断这是不是一次真实拖动 */
+    function checkTrack(track, pct, dragMs) {
+        let pts = track;
+        if (typeof pts === 'string') { try { pts = JSON.parse(pts); } catch (e) { return false; } }
+        if (!Array.isArray(pts) || pts.length < 5 || pts.length > 300) return false;
+        const ts = [], xs = [];
+        for (let i = 0; i < pts.length; i++) {
+            const raw = pts[i];
+            if (!Array.isArray(raw) || raw.length < 2) return false;
+            const t = Number(raw[0]), x = Number(raw[1]);
+            if (!Number.isFinite(t) || !Number.isFinite(x)) return false;
+            if (t < 0 || t > 60000 || x < 0 || x > 100) return false;
+            ts.push(t); xs.push(x);
+        }
+        for (let i = 1; i < pts.length; i++) { if (ts[i] < ts[i - 1]) return false; }
+        /* 起点必须贴着按下时刻，总时长必须与 dragMs 对得上 */
+        if (ts[0] > 60) return false;
+        if (Math.abs(ts[ts.length - 1] - ts[0] - Number(dragMs)) > 250) return false;
+        /* 终点必须就是提交的位置 */
+        if (Math.abs(xs[xs.length - 1] - pct) > 1.5) return false;
+        /* 至少要有 4 个不同位置：一次性跳到终点的轨迹会被这里拦下 */
+        const distinct = new Set(xs.map(function (x) { return Math.round(x * 2); })).size;
+        if (distinct < 4) return false;
+        /* 采样间隔中位数：排除瞬间提交与极慢的手写轨迹 */
+        const dts = [];
+        for (let i = 1; i < ts.length; i++) dts.push(ts[i] - ts[i - 1]);
+        const sorted = dts.slice().sort(function (a, b) { return a - b; });
+        const med = sorted[Math.floor(sorted.length / 2)];
+        if (med < 4 || med > 150) return false;
+        /* 单步位移过大 = 瞬移，不是拖动 */
+        let maxStep = 0;
+        for (let i = 1; i < xs.length; i++) maxStep = Math.max(maxStep, Math.abs(xs[i] - xs[i - 1]));
+        if (maxStep > 60) return false;
+        /* 速度要有一点点波动（人手必然有加减速），同时位置不能精确落在一条直线上。
+           只有两条同时满足才算脚本：能同时精确成直线又匀速的轨迹，真人画不出来 */
+        const speeds = [];
+        for (let i = 1; i < xs.length; i++) {
+            const dt = ts[i] - ts[i - 1];
+            if (dt > 0) speeds.push(Math.abs(xs[i] - xs[i - 1]) / dt);
+        }
+        if (speeds.length < 3) return false;
+        const mean = speeds.reduce(function (a, b) { return a + b; }, 0) / speeds.length;
+        if (!(mean > 0)) return false;
+        const variance = speeds.reduce(function (a, b) { return a + (b - mean) * (b - mean); }, 0) / speeds.length;
+        const speedCv = Math.sqrt(variance) / mean;
+        if (speedCv < 0.15) {
+            /* 最小二乘拟合 x = a + b*t，看最大偏离 */
+            const n = ts.length;
+            let st = 0, sx = 0, stt = 0, stx = 0;
+            for (let i = 0; i < n; i++) { st += ts[i]; sx += xs[i]; stt += ts[i] * ts[i]; stx += ts[i] * xs[i]; }
+            const denom = n * stt - st * st;
+            const b = denom === 0 ? 0 : (n * stx - st * sx) / denom;
+            const a = (sx - b * st) / n;
+            let maxResid = 0;
+            for (let i = 0; i < n; i++) {
+                const r = Math.abs(xs[i] - (a + b * ts[i]));
+                if (r > maxResid) maxResid = r;
+            }
+            if (maxResid < 0.15) return false;
+        }
+        return true;
+    }
+
+    function verify(id, pct, dragMs, track) {
         const key = String(id || '');
         const rec = items.get(key);
         if (!rec || rec.expires < Date.now()) {
@@ -206,6 +269,9 @@ function createSliderCaptcha() {
         const elapsed = Number(dragMs) || (Date.now() - rec.created);
         if (!Number.isFinite(p) || Math.abs(p - rec.target) > 3 || elapsed < 160) {
             return { ok: false, msg: '请把滑块拖到缺口位置' };
+        }
+        if (!checkTrack(track, p, elapsed)) {
+            return { ok: false, msg: '滑动轨迹异常，请重新拖动滑块' };
         }
         return { ok: true };
     }

@@ -625,7 +625,7 @@ function unifiedAuth(req, res) {
     const pwd = String(b.pwd || '');
     const fp = clipText(b.fp, 128);
     if (!user || !pwd) return res.status(400).json({ ok: false, needCaptcha: true, msg: '请填写账号和密码' });
-    const cap = slider.verify(b.captchaId, b.captchaPct, b.dragMs);
+    const cap = slider.verify(b.captchaId, b.captchaPct, b.dragMs, b.captchaTrack);
     if (!cap.ok) return res.status(400).json({ ok: false, needCaptcha: true, msg: cap.msg });
     const fwdKey = clientIp(req) + '|' + user.toLowerCase();
     if (!loginAllowed(fwdKey)) return res.status(429).json({ ok: false, msg: '尝试次数太多了，请 5 分钟后再试' });
@@ -701,7 +701,7 @@ app.post('/api/forgot/send-code', rateLimit(60 * 60 * 1000, 12, 'forgot-send'), 
     const b = req.body || {};
     const u = String(b.user || '').trim();
     const mail = normalizeMail(b.email !== undefined && b.email !== '' ? b.email : b.qq);
-    const cap = slider.verify(b.captchaId, b.captchaPct, b.dragMs);
+    const cap = slider.verify(b.captchaId, b.captchaPct, b.dragMs, b.captchaTrack);
     if (!cap.ok) return res.status(400).json({ ok: false, needCaptcha: true, msg: cap.msg });
     if (!mail) return res.status(400).json({ ok: false, msg: '请填写正确的邮箱地址（或 5–12 位 QQ 号）' });
     db.get('SELECT username, qq FROM users WHERE username = ? COLLATE NOCASE', [u], (e, row) => {
@@ -756,7 +756,7 @@ app.post('/api/qq/reg-send-code', rateLimit(60 * 60 * 1000, 20, 'reg-bind'), (re
     const token = String(b.regToken || '');
     const p = pendingRegs.get(token);
     if (!p || p.expires < Date.now()) { pendingRegs.delete(token); return res.status(400).json({ ok: false, msg: '注册已过期，请返回重新填写账号和密码' }); }
-    const cap = slider.verify(b.captchaId, b.captchaPct, b.dragMs);
+    const cap = slider.verify(b.captchaId, b.captchaPct, b.dragMs, b.captchaTrack);
     if (!cap.ok) return res.status(400).json({ ok: false, needCaptcha: true, msg: cap.msg });
     const mail = normalizeMail(b.email !== undefined && b.email !== '' ? b.email : b.qq);
     if (!mail) return res.status(400).json({ ok: false, msg: '请填写正确的邮箱地址（或 5–12 位 QQ 号）' });
