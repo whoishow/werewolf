@@ -2310,13 +2310,16 @@ app.post('/api/admin/action', (req, res) => {
     }
 
     if ((op === 'appeal_ok' || op === 'appeal_no') && !isNaN(id)) {
+        if (!requireDbToken(req, res)) return;
         return handleAppeal(id, op === 'appeal_ok', String(b.reply || ''), (ok, msg) => res.json({ ok: ok, msg: msg }));
     }
     if ((op === 'bug_ok' || op === 'bug_no') && !isNaN(id)) {
+        if (!requireDbToken(req, res)) return;
         return resolveBugReport(id, op === 'bug_ok', (ok, msg) => res.json({ ok: ok, msg: msg }));
     }
 
     if (op === 'report_done' && !isNaN(id)) {
+        if (!requireDbToken(req, res)) return;
         sdb.run("UPDATE reports SET status = 'closed' WHERE id = ?", [id], (e) => {
             if (e) { log('Error', '操作失败：' + (e.stack || e.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
             log('INFO', '管理员处理了举报 #' + id);

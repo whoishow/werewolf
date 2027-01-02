@@ -1497,7 +1497,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             btn.innerText = '标记已处理';
             btn.onclick = function () {
                 uiConfirm('把举报 #' + r.id + ' 标记为已处理？', function () {
-                    admAction('report_done', r.id);
+                    admDbAction('report_done', r.id);
                 });
             };
             row.appendChild(btn);
@@ -4669,8 +4669,8 @@ function renderModerationExtras() {
     const total = appeals.length + bugs.length + (admOverview.reports || []).length;
     const badge = $('adm-mod-badge');
     if (badge) { badge.style.display = total ? 'inline-block' : 'none'; badge.innerText = total; }
-    if (apBox) apBox.innerHTML = appeals.length ? appeals.map(a => '<div class="mod-item"><div class="mod-head"><b>#' + a.id + ' ' + admEsc(a.username) + '</b><span>' + new Date(a.created_at).toLocaleString() + '</span></div><p>' + admEsc(a.reason || '') + '</p><div class="adm-ops"><button class="adm-btn" data-act="admAction" data-arg="appeal_ok" data-id="' + a.id + '">通过并解封</button><button class="adm-btn" data-act="admAction" data-arg="appeal_no" data-id="' + a.id + '">驳回申诉</button></div></div>').join('') : '<div class="adm-empty">暂无待处理申诉</div>';
-    if (bgBox) bgBox.innerHTML = bugs.length ? bugs.map(b => '<div class="mod-item bug"><div class="mod-head"><b>#' + b.id + ' ' + admEsc(b.username) + ' 房间 ' + admEsc(b.room_id || '-') + '</b><span>' + new Date(b.created_at).toLocaleString() + '</span></div><p>' + admEsc(b.description || '') + '</p><div class="adm-dim small">日志：buglog/' + admEsc(b.log_name || '') + '</div><div class="adm-ops"><button class="adm-btn" data-act="viewBugLog" data-id="' + b.id + '">查看附带日志</button><button class="adm-btn ok-btn" data-act="admBugOk" data-id="' + b.id + '" data-user="' + admEsc(b.username) + '">查实并发称号</button><button class="adm-btn" data-act="admAction" data-arg="bug_no" data-id="' + b.id + '">关闭</button></div></div>').join('') : '<div class="adm-empty">暂无未处理的问题反馈</div>';
+    if (apBox) apBox.innerHTML = appeals.length ? appeals.map(a => '<div class="mod-item"><div class="mod-head"><b>#' + a.id + ' ' + admEsc(a.username) + '</b><span>' + new Date(a.created_at).toLocaleString() + '</span></div><p>' + admEsc(a.reason || '') + '</p><div class="adm-ops"><button class="adm-btn" data-act="admDbAct" data-arg="appeal_ok" data-id="' + a.id + '">通过并解封</button><button class="adm-btn" data-act="admDbAct" data-arg="appeal_no" data-id="' + a.id + '">驳回申诉</button></div></div>').join('') : '<div class="adm-empty">暂无待处理申诉</div>';
+    if (bgBox) bgBox.innerHTML = bugs.length ? bugs.map(b => '<div class="mod-item bug"><div class="mod-head"><b>#' + b.id + ' ' + admEsc(b.username) + ' 房间 ' + admEsc(b.room_id || '-') + '</b><span>' + new Date(b.created_at).toLocaleString() + '</span></div><p>' + admEsc(b.description || '') + '</p><div class="adm-dim small">日志：buglog/' + admEsc(b.log_name || '') + '</div><div class="adm-ops"><button class="adm-btn" data-act="viewBugLog" data-id="' + b.id + '">查看附带日志</button><button class="adm-btn ok-btn" data-act="admBugOk" data-id="' + b.id + '" data-user="' + admEsc(b.username) + '">查实并发称号</button><button class="adm-btn" data-act="admDbAct" data-arg="bug_no" data-id="' + b.id + '">关闭</button></div></div>').join('') : '<div class="adm-empty">暂无未处理的问题反馈</div>';
 }
 async function viewBugLog(id, btn) {
     const d = await admGet('/api/admin/buglog?id=' + id);
@@ -4776,9 +4776,10 @@ const UI_ACTS = {
     backdropClose: (el, e) => { if (e.target === el) uiDispatch(el.dataset.arg, el, e); },
     loadPm: (el) => loadPm(el.dataset.arg === '1'),
     admAction: (el) => admAction(el.dataset.arg, Number(el.dataset.id)),
+    admDbAct: (el) => admDbAction(el.dataset.arg, Number(el.dataset.id)),
     viewBugLog: (el) => viewBugLog(Number(el.dataset.id), el),
     admBugOk: (el) => uiConfirm('确认问题属实并给 ' + (el.dataset.user || '') + ' 发放称号「细心的猎人」？',
-        function () { admAction('bug_ok', Number(el.dataset.id)); })
+        function () { admDbAction('bug_ok', Number(el.dataset.id)); })
 };
 
 function uiCall(name, el, e) {
