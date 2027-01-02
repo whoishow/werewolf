@@ -1,6 +1,5 @@
 node_modules/
 data/*
-!data/emali.txt
 pictures/
 source/
 run.ini
