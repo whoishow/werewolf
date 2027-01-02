@@ -1112,11 +1112,13 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         } finally { clearTimeout(timer); }
     }
     async function getJson(url) {
-        if (userToken) url += (url.indexOf('?') >= 0 ? '&' : '?') + 'token=' + encodeURIComponent(userToken);
         const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
         const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, 10000);
         try {
-            const res = await fetch(url, { signal: ctrl ? ctrl.signal : undefined });
+            const res = await fetch(url, {
+                headers: userToken ? { 'x-auth-token': userToken } : {},
+                signal: ctrl ? ctrl.signal : undefined
+            });
             const text = await res.text();
             let parsed = null;
             try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
@@ -1132,7 +1134,11 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     async function authRequest(path, params) {
         let firstErr = null;
         try { return await postJson(path, params); } catch (e) { firstErr = e; }
-        try { return await getJson(path + '?' + new URLSearchParams(params).toString()); }
+        try {
+            const q = Object.assign({}, params);
+            delete q.token;
+            return await getJson(path + '?' + new URLSearchParams(q).toString());
+        }
         catch (e) { throw firstErr; }
     }
     function showMsg(text, isErr) {
