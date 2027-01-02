@@ -2548,4 +2548,11 @@ body.night-mode {
   .adm-fold-body{padding:10px 0 2px}
   .adm-ops-wrap{gap:6px}
   #admin-view .adm-ops-wrap .adm-btn{flex:1 1 calc(50% - 3px);height:36px;font-size:12px}
+  /* 账号行操作改为两列，封禁时长独占一行 */
+  #admin-view .adm-ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #admin-view .adm-ops > *{width:100%;min-width:0}
+  #admin-view .adm-ops .adm-ban-sel{grid-column:1 / -1;height:36px}
+  /* 列表跟着页面滚动，不再嵌套内滚 */
+  #admin-view .adm-body,#admin-view .adm-cards{max-height:none}
+  #admin-view .adm-log,#admin-view .adm-db{max-height:60vh}
 }
