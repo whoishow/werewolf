@@ -13,7 +13,7 @@ const SECURITY_HEADERS = {
 
 const CONTENT_SECURITY_POLICY = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https:",
     "media-src 'self' blob:",
@@ -162,6 +162,14 @@ body.idx-page{align-items:flex-start;padding:34px 20px 56px}
 @media (max-width:560px){.idx-top{flex-direction:column;align-items:flex-start;gap:8px}.idx-title{font-size:19px}body.idx-page{padding:20px 14px 40px}.card.idx{padding:26px 18px 20px;border-radius:12px}.idx-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:7px}.idx-item{padding:9px 11px}}
 `;
 
+const STATUS_JS = [
+    "(function(){",
+    "var b=document.getElementById('back-btn');",
+    "if(b)b.addEventListener('click',function(){if(history.length>1){history.back();}else{location.href='/';}});",
+    "(function(){var a=document.getElementById('fb-link');if(!a)return;var qq='3693257606',ua=navigator.userAgent||'',win=/Windows/i.test(ua),mob=/Android|iPhone|iPad|iPod|Mobile/i.test(ua);if(!win&&!mob)return;var web=a.href;a.removeAttribute('target');a.removeAttribute('rel');a.href=win?('tencent://message/?uin='+qq+'&Site=qq&Menu=yes'):('mqq://im/chat?chat_type=wpa&uin='+qq+'&version=1&src_type=web');a.title='直接拉起 QQ';var fell=false,t=0;a.addEventListener('click',function(){fell=false;clearTimeout(t);var ob=function(){fell=true;clearTimeout(t);window.removeEventListener('blur',ob);};window.addEventListener('blur',ob);t=setTimeout(function(){window.removeEventListener('blur',ob);if(!fell&&!document.hidden)window.location.href=web;},2400);});})();",
+    "})();"
+].join('');
+
 function escapeHtml(text) {
     return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -224,12 +232,10 @@ ${en ? '<div class="en">' + en + '</div>' : ''}
 <p>${safeDesc}</p>
 <div class="actions">
 <a class="btn primary" href="/">返回游戏</a>
-<button class="btn ghost" type="button" onclick="if(history.length>1){history.back()}else{location.href='/'}">返回上一页</button>
+<button class="btn ghost" type="button" id="back-btn">返回上一页</button>
 </div>
 <div class="foot"><a href="https://wpa.qq.com/msgrd?v=3&uin=3693257606&site=qq&menu=yes" id="fb-link" target="_blank" rel="noopener">意见反馈</a></div>
-<script>
-(function(){var a=document.getElementById('fb-link');if(!a)return;var qq='3693257606',ua=navigator.userAgent||'',win=/Windows/i.test(ua),mob=/Android|iPhone|iPad|iPod|Mobile/i.test(ua);if(!win&&!mob)return;var web=a.href;a.removeAttribute('target');a.removeAttribute('rel');a.href=win?('tencent://message/?uin='+qq+'&Site=qq&Menu=yes'):('mqq://im/chat?chat_type=wpa&uin='+qq+'&version=1&src_type=web');a.title='直接拉起 QQ';var fell=false,t=0;a.addEventListener('click',function(){fell=false;clearTimeout(t);var ob=function(){fell=true;clearTimeout(t);window.removeEventListener('blur',ob);};window.addEventListener('blur',ob);t=setTimeout(function(){window.removeEventListener('blur',ob);if(!fell&&!document.hidden)window.location.href=web;},2400);});})();
-</script>
+<script src="/status.js"></script>
 </main>
 </body>
 </html>`;
@@ -272,9 +278,7 @@ function renderStatusIndex() {
 </div>
 ${sections}
 <div class="foot"><a href="https://wpa.qq.com/msgrd?v=3&uin=3693257606&site=qq&menu=yes" id="fb-link" target="_blank" rel="noopener">意见反馈</a></div>
-<script>
-(function(){var a=document.getElementById('fb-link');if(!a)return;var qq='3693257606',ua=navigator.userAgent||'',win=/Windows/i.test(ua),mob=/Android|iPhone|iPad|iPod|Mobile/i.test(ua);if(!win&&!mob)return;var web=a.href;a.removeAttribute('target');a.removeAttribute('rel');a.href=win?('tencent://message/?uin='+qq+'&Site=qq&Menu=yes'):('mqq://im/chat?chat_type=wpa&uin='+qq+'&version=1&src_type=web');a.title='直接拉起 QQ';var fell=false,t=0;a.addEventListener('click',function(){fell=false;clearTimeout(t);var ob=function(){fell=true;clearTimeout(t);window.removeEventListener('blur',ob);};window.addEventListener('blur',ob);t=setTimeout(function(){window.removeEventListener('blur',ob);if(!fell&&!document.hidden)window.location.href=web;},2400);});})();
-</script>
+<script src="/status.js"></script>
 </main>
 </body>
 </html>`;
@@ -371,6 +375,12 @@ app.get('/', (req, res) => {
 
     app.use('/assets', express.static(path.join(ROOT, 'assets')));
     app.use('/img', express.static(path.join(ROOT, 'img'), { maxAge: '0' }));
+
+    app.get('/status.js', (req, res) => {
+        res.set('Content-Type', 'application/javascript; charset=utf-8');
+        res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        res.send(STATUS_JS);
+    });
 
     const STATUS_DIR = path.join(ROOT, 'status');
     ensureStatusPages(STATUS_DIR);
