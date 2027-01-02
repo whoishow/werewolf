@@ -2043,7 +2043,6 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
 
     async function openCard(name) {
         if (!name) return;
-        if (name === currentUser) return openProfile();
         const d = await getJson('/api/card?user=' + encodeURIComponent(name));
         if (!d || !d.ok) return uiAlert((d && d.msg) || '读取失败');
         const c = d.card;
@@ -2118,7 +2117,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         }
         applyCardCss(Array.isArray(c.cardCss) ? c.cardCss : []);
         const btn = $('card-fri-btn');
-        btn.style.display = 'block';
+        btn.style.display = c.isMe ? 'none' : 'block';
         btn.disabled = false;
         if (c.isFriend) {
             btn.dataset.mode = 'remove'; btn.innerText = '移除好友';
@@ -2129,8 +2128,8 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         } else {
             btn.dataset.mode = 'add'; btn.innerText = '加为好友';
         }
-        $('card-pm-btn').style.display = c.isFriend ? 'block' : 'none';
-        $('card-invite-btn').style.display = (c.isFriend && canInviteToRoom()) ? 'block' : 'none';
+        $('card-pm-btn').style.display = (!c.isMe && c.isFriend) ? 'block' : 'none';
+        $('card-invite-btn').style.display = (!c.isMe && c.isFriend && canInviteToRoom()) ? 'block' : 'none';
         const rbtn = $('card-report-btn');
         if (rbtn) { rbtn.style.display = c.isMe ? 'none' : 'block'; rbtn.disabled = false; }
         $('card-modal').style.display = 'flex';
@@ -2328,10 +2327,12 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         if (curName) curName.innerText = cur ? cur.name : '默认文字名片';
         if (curBox) {
             curBox.innerHTML = cur && cur.image
-                ? '<button type="button" class="pf-card-view" title="点击查看大图"><img src="' + escHtml(cur.image) + '" alt="' + escHtml(cur.name) + ' 名片预览"></button>'
+                ? '<button type="button" class="pf-card-view" title="点击查看我的名片"><img src="' + escHtml(cur.image) + '" alt="' + escHtml(cur.name) + ' 名片预览"></button>'
                 : '<div class="pf-card-default">当前使用默认文字名片</div>';
             const view = curBox.querySelector('.pf-card-view');
-            if (view) view.onclick = function () { openCardPreview(cur); };
+            if (view) view.onclick = function () { openCard(currentUser); };
+            const defBox = curBox.querySelector('.pf-card-default');
+            if (defBox) defBox.onclick = function () { openCard(currentUser); };
         }
         const list = $('pf-card-list');
         if (!list) return;
@@ -2406,6 +2407,18 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const mode = btn.dataset.mode;
         if (mode === 'pending') return uiAlert('申请已经发出去了，等对方确认');
         if (mode === 'confirm') { closeCard(); return showFriends(); }
+        if (mode === 'remove') {
+            const who = $('card-nick').innerText || cardTarget;
+            return uiConfirm('确定把「' + who + '」从好友中移除吗？\n移除后需要重新申请才能再加为好友', function () {
+                doCardFriendAction('remove');
+            });
+        }
+        doCardFriendAction('add');
+    }
+
+    async function doCardFriendAction(mode) {
+        const btn = $('card-fri-btn');
+        if (!cardTarget) return;
         const d = await postJson('/api/friend/' + (mode === 'remove' ? 'remove' : 'add'), { user: currentUser, target: cardTarget });
         if (!d || !d.ok) return uiAlert((d && d.msg) || '操作失败');
         if (mode === 'remove') {
