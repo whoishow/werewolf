@@ -2637,7 +2637,8 @@ try {
 
 function setDeepSeekKey(key) {
     const k = String(key || '').trim();
-    try { fs.writeFileSync(DS_KEY_FILE, 'DEEPSEEK_API_KEY=' + k + '\n'); } catch (e) { return false; }
+    try { fs.writeFileSync(DS_KEY_FILE, 'DEEPSEEK_API_KEY=' + k + '\n', { mode: 0o600 }); } catch (e) { return false; }
+    try { fs.chmodSync(DS_KEY_FILE, 0o600); } catch (e) { }
     DS_KEY = k;
     log('INFO', k ? 'DeepSeek API Key 已更新' : 'DeepSeek API Key 已清空');
     return true;
