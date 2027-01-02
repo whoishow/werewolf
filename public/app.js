@@ -4090,6 +4090,13 @@ async function loadSlider(prefix) {
             const path = pieceEl.querySelector('path');
             if (svg && d.pieceViewBox) svg.setAttribute('viewBox', d.pieceViewBox);
             if (path && d.piecePath) path.setAttribute('d', d.piecePath);
+            /* 尺寸用服务端给的百分比，缺口与滑块来自同一组数字 */
+            if (d.pieceBox) {
+                st.halfPct = d.pieceBox.halfPct;
+                pieceEl.style.width = d.pieceBox.widthPct + '%';
+                pieceEl.style.height = d.pieceBox.heightPct + '%';
+                pieceEl.style.top = d.pieceBox.topPct + '%';
+            }
         }
         paintSlider(prefix);
         const state = $(prefix + '-slider-state');
@@ -4102,7 +4109,7 @@ async function loadSlider(prefix) {
 function paintSlider(prefix) {
     const st = SLIDERS[prefix];
     const piece = $(prefix + '-slider-piece'), fill = $(prefix + '-slider-fill'), handle = $(prefix + '-slider-handle');
-    if (piece) piece.style.left = 'calc(' + st.pct + '% - 4.6667%)';
+    if (piece) piece.style.left = 'calc(' + st.pct + '% - ' + (st.halfPct || 4.6667) + '%)';
     if (fill) fill.style.width = st.pct + '%';
     if (handle) handle.style.left = 'calc(' + st.pct + '% - 20px)';
 }
