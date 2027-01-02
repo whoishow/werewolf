@@ -87,9 +87,9 @@
             <span class="brand-word"><b>Werewolf</b><small>多人对局</small></span>
         </div>
         <div class="top-actions">
-            <button class="login-btn" id="admin-btn" type="button" onclick="openAdminPanel()" style="display:none">管理</button>
-            <button class="sound-btn on" id="sound-btn" type="button" onclick="toggleSound()" aria-label="声音"></button>
-            <button class="login-btn" id="top-login-btn" onclick="openAuth()">登录 / 注册</button>
+            <button class="login-btn" id="admin-btn" type="button" data-act="openAdminPanel" style="display:none">管理</button>
+            <button class="sound-btn on" id="sound-btn" type="button" data-act="toggleSound" aria-label="声音"></button>
+            <button class="login-btn" id="top-login-btn" data-act="openAuth">登录 / 注册</button>
         </div>
     </div>
 
@@ -99,7 +99,7 @@
             <div class="intro-title">狼人杀</div>
             <div class="intro-meta"><span>4–12 人</span><i></i><span>实时对局</span><i></i><span>赛季排位</span></div>
             <div class="intro-text">夜色落下，狼人藏在好人之中<br>听发言、辨真假，在黎明前找出他们</div>
-            <button class="btn intro-cta" onclick="openAuth()"><span>进入游戏</span><span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow"/></svg></span></button>
+            <button class="btn intro-cta" data-act="openAuth"><span>进入游戏</span><span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow"/></svg></span></button>
         </div>
         <div class="intro-showcase" aria-hidden="true">
             <span class="showcase-kicker">第一夜</span>
@@ -128,12 +128,12 @@
 
                     <div class="lobby-block-title" id="lobby-card-title">开始一局</div>
                     <div class="lobby-actions">
-                        <button class="btn lobby-create" onclick="createRoom()">
+                        <button class="btn lobby-create" data-act="createRoom">
                             <span class="act-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-plus"/></svg></span>
                             <span class="act-copy"><b>创建新房间</b><small>成为房主，自定对局人数</small></span>
                             <svg class="act-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow"/></svg>
                         </button>
-                        <button class="btn btn-ghost lobby-quick" onclick="quickJoin()">
+                        <button class="btn btn-ghost lobby-quick" data-act="quickJoin">
                             <span class="act-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bolt"/></svg></span>
                             <span class="act-copy"><b>快速匹配</b><small>加入一场正在等待的对局</small></span>
                             <svg class="act-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow"/></svg>
@@ -146,7 +146,7 @@
                                inputmode="numeric" pattern="[0-9]*" maxlength="6" aria-label="六位房间码"
                                autocomplete="off" data-lpignore="true" data-1p-ignore
                                placeholder="输入 6 位房间码">
-                        <button class="btn btn-ghost" onclick="joinRoom()">加入</button>
+                        <button class="btn btn-ghost" data-act="joinRoom">加入</button>
                     </div>
                 </section>
 
@@ -170,16 +170,16 @@
 
             <footer class="lobby-footer">
                 <nav class="lobby-links" aria-label="大厅功能">
-                    <button class="link" type="button" onclick="showRank()"><svg class="nav-ico" aria-hidden="true"><use href="#i-trophy"/></svg><span>排行榜</span></button>
-                    <button class="link" type="button" onclick="showSeason()"><svg class="nav-ico" aria-hidden="true"><use href="#i-season"/></svg><span>赛季战绩</span></button>
-                    <button class="link" type="button" onclick="showShop()"><svg class="nav-ico" aria-hidden="true"><use href="#i-shop"/></svg><span>商城</span></button>
-                    <button class="link" type="button" onclick="showFriends()"><svg class="nav-ico" aria-hidden="true"><use href="#i-users"/></svg><span>好友</span></button>
-                    <button class="link" type="button" onclick="showUpdateNotice()"><svg class="nav-ico" aria-hidden="true"><use href="#i-notice"/></svg><span>公告</span></button>
+                    <button class="link" type="button" data-act="showRank"><svg class="nav-ico" aria-hidden="true"><use href="#i-trophy"/></svg><span>排行榜</span></button>
+                    <button class="link" type="button" data-act="showSeason"><svg class="nav-ico" aria-hidden="true"><use href="#i-season"/></svg><span>赛季战绩</span></button>
+                    <button class="link" type="button" data-act="showShop"><svg class="nav-ico" aria-hidden="true"><use href="#i-shop"/></svg><span>商城</span></button>
+                    <button class="link" type="button" data-act="showFriends"><svg class="nav-ico" aria-hidden="true"><use href="#i-users"/></svg><span>好友</span></button>
+                    <button class="link" type="button" data-act="showUpdateNotice"><svg class="nav-ico" aria-hidden="true"><use href="#i-notice"/></svg><span>公告</span></button>
                     <a class="link" href="https://github.com/whoishow/werewolf" target="_blank" rel="noopener"><svg class="nav-ico" aria-hidden="true"><use href="#i-code"/></svg><span>下载源码</span></a>
-                    <button class="link" type="button" onclick="openProfile()"><svg class="nav-ico" aria-hidden="true"><use href="#i-settings"/></svg><span>账号设置</span></button>
-                    <button class="link" type="button" onclick="openQQ()"><svg class="nav-ico" aria-hidden="true"><use href="#i-chat"/></svg><span>意见反馈</span></button>
+                    <button class="link" type="button" data-act="openProfile"><svg class="nav-ico" aria-hidden="true"><use href="#i-settings"/></svg><span>账号设置</span></button>
+                    <button class="link" type="button" data-act="openQQ"><svg class="nav-ico" aria-hidden="true"><use href="#i-chat"/></svg><span>意见反馈</span></button>
                 </nav>
-                <button class="link danger" type="button" onclick="logout()"><svg class="nav-ico" aria-hidden="true"><use href="#i-logout"/></svg><span>退出登录</span></button>
+                <button class="link danger" type="button" data-act="logout"><svg class="nav-ico" aria-hidden="true"><use href="#i-logout"/></svg><span>退出登录</span></button>
             </footer>
         </div>
 
@@ -191,26 +191,26 @@
                         <span class="room-label">房间码</span>
                     </div>
                     <div class="room-code-row">
-                        <span class="room-code" id="show-room-id" onclick="copyRoomCode()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();copyRoomCode();}" title="点击复制房间码" role="button" tabindex="0"></span>
+                        <span class="room-code" id="show-room-id" data-act="copyRoomCode" data-key="copyRoomCode" title="点击复制房间码" role="button" tabindex="0"></span>
                         <span class="room-code-hint">点击复制，分享给好友</span>
                     </div>
                 </div>
                 <div class="header-btns">
-                    <button class="icon-btn ds-head-btn" id="ds-btn" style="display:none;" type="button" onclick="toggleDeepSeek()" title="AI 聊天：关" aria-label="AI 聊天" aria-pressed="false"><svg class="nav-ico" aria-hidden="true"><use href="#i-bolt"/></svg></button>
+                    <button class="icon-btn ds-head-btn" id="ds-btn" style="display:none;" type="button" data-act="toggleDeepSeek" title="AI 聊天：关" aria-label="AI 聊天" aria-pressed="false"><svg class="nav-ico" aria-hidden="true"><use href="#i-bolt"/></svg></button>
                     <div class="more-wrap">
-                        <button class="icon-btn" id="room-more-btn" type="button" onclick="toggleRoomMore()" title="更多" aria-label="更多" aria-haspopup="true" aria-expanded="false"><svg class="nav-ico" aria-hidden="true"><use href="#i-more"/></svg></button>
+                        <button class="icon-btn" id="room-more-btn" type="button" data-act="toggleRoomMore" title="更多" aria-label="更多" aria-haspopup="true" aria-expanded="false"><svg class="nav-ico" aria-hidden="true"><use href="#i-more"/></svg></button>
                         <div class="more-menu" id="room-more-menu" hidden>
-                            <button type="button" onclick="closeRoomMore();openBugModal(currentRoomId)">问题反馈</button>
-                            <button type="button" onclick="closeRoomMore();openGameLog()">对局记录</button>
+                            <button type="button" data-act="roomMoreBugReport">问题反馈</button>
+                            <button type="button" data-act="roomMoreGameLog">对局记录</button>
                         </div>
                     </div>
-                    <button class="leave-btn" onclick="leaveRoom()">离开房间</button>
+                    <button class="leave-btn" data-act="leaveRoom">离开房间</button>
                 </div>
             </div>
 
             <div class="room-tabs" id="room-tabs">
-                <button class="room-tab on" type="button" data-tab="main" onclick="setRoomTab('main')">对局</button>
-                <button class="room-tab" type="button" data-tab="chat" onclick="setRoomTab('chat')">聊天</button>
+                <button class="room-tab on" type="button" data-tab="main" data-act="setRoomTab" data-arg="main">对局</button>
+                <button class="room-tab" type="button" data-tab="chat" data-act="setRoomTab" data-arg="chat">聊天</button>
             </div>
             <div id="phase-line"><span id="phase-label" class="phase-label"></span><div id="phase-bar"><i></i></div><span id="phase-count"></span></div>
 
@@ -228,9 +228,9 @@
                         <div class="host-settings" id="host-settings" style="display:none;">
                             <span>对局人数</span>
                             <div class="mp-step">
-                                <button type="button" class="mp-btn" onclick="stepMaxPlayers(-1)">-</button>
+                                <button type="button" class="mp-btn" data-act="stepMaxPlayers" data-arg="-1">-</button>
                                 <span class="mp-val" id="max-players-val">6 人</span>
-                                <button type="button" class="mp-btn" onclick="stepMaxPlayers(1)">+</button>
+                                <button type="button" class="mp-btn" data-act="stepMaxPlayers" data-arg="1">+</button>
                             </div>
                             <div class="room-lineup" id="room-lineup"></div>
                         </div>
@@ -245,40 +245,40 @@
 
                     <div id="action-panel">
                         <div class="action-row" id="wolf-actions" style="display:none;">
-                            <button class="action-btn" onclick="setAction('kill', this)">杀</button>
-                            <button class="action-btn" onclick="setAction('skip', this)">不杀</button>
+                            <button class="action-btn" data-act="setAction" data-arg="kill">杀</button>
+                            <button class="action-btn" data-act="setAction" data-arg="skip">不杀</button>
                         </div>
                         <div class="action-row" id="guard-actions" style="display:none;">
-                            <button class="action-btn" onclick="setAction('guard', this)">守护</button>
-                            <button class="action-btn" onclick="setAction('skip', this)">跳过</button>
+                            <button class="action-btn" data-act="setAction" data-arg="guard">守护</button>
+                            <button class="action-btn" data-act="setAction" data-arg="skip">跳过</button>
                         </div>
                         <div class="action-row" id="seer-actions" style="display:none;">
-                            <button class="action-btn" onclick="setAction('check', this)">查验</button>
+                            <button class="action-btn" data-act="setAction" data-arg="check">查验</button>
                         </div>
                         <div class="action-row" id="witch-actions" style="display:none;">
-                            <button class="action-btn" id="witch-save-btn" onclick="setAction('save', this)">用解药</button>
-                            <button class="action-btn" id="witch-poison-btn" onclick="setAction('poison', this)">用毒药</button>
-                            <button class="action-btn" onclick="setAction('skip', this)">跳过</button>
+                            <button class="action-btn" id="witch-save-btn" data-act="setAction" data-arg="save">用解药</button>
+                            <button class="action-btn" id="witch-poison-btn" data-act="setAction" data-arg="poison">用毒药</button>
+                            <button class="action-btn" data-act="setAction" data-arg="skip">跳过</button>
                         </div>
                         <div class="action-row" id="hunter-actions" style="display:none;">
-                            <button class="action-btn" onclick="setAction('shoot', this)">开枪</button>
-                            <button class="action-btn" onclick="setAction('skip', this)">放弃</button>
+                            <button class="action-btn" data-act="setAction" data-arg="shoot">开枪</button>
+                            <button class="action-btn" data-act="setAction" data-arg="skip">放弃</button>
                         </div>
                         <div class="action-row" id="day-actions" style="display:none;">
-                            <button class="action-btn action-blue" onclick="endDiscussion()">结束发言，准备投票</button>
+                            <button class="action-btn action-blue" data-act="endDiscussion">结束发言，准备投票</button>
                         </div>
                     </div>
 
                     <div id="action-dock" style="display:none;"></div>
 
                     <div class="room-cta">
-                        <button class="btn btn-blue" id="ready-btn" style="display:none;" onclick="toggleReady()">准备就绪</button>
-                        <button class="btn" id="start-btn" style="display:none;" onclick="startGame()">开始游戏</button>
+                        <button class="btn btn-blue" id="ready-btn" style="display:none;" data-act="toggleReady">准备就绪</button>
+                        <button class="btn" id="start-btn" style="display:none;" data-act="startGame">开始游戏</button>
                     </div>
                     <div class="room-tools">
-                        <button class="btn btn-quiet" id="nudge-btn" style="display:none;" onclick="nudgeReady()">催促准备</button>
-                        <button class="btn btn-quiet" id="fill-btn" style="display:none;" onclick="fillBots()">填充机器人</button>
-                        <button class="btn btn-quiet" id="end-btn" style="display:none;" onclick="endGame()">强制结束</button>
+                        <button class="btn btn-quiet" id="nudge-btn" style="display:none;" data-act="nudgeReady">催促准备</button>
+                        <button class="btn btn-quiet" id="fill-btn" style="display:none;" data-act="fillBots">填充机器人</button>
+                        <button class="btn btn-quiet" id="end-btn" style="display:none;" data-act="endGame">强制结束</button>
                     </div>
                 </div>
 
@@ -293,13 +293,13 @@
                             <div class="chat-empty"><span class="chat-empty-mark" aria-hidden="true">✦</span><b>还没有人说话</b><small>发送消息，等待玩家加入</small></div>
                         </div>
                         <div id="typing-hint" style="display:none;"></div>
-                        <form class="chat-input-area" autocomplete="off" onsubmit="return false;">
-                            <button class="sound-btn mic-btn" type="button" id="mic-btn" onclick="toggleMic()" aria-label="开麦" title="开麦"></button>
+                        <form class="chat-input-area" autocomplete="off" data-submit="off">
+                            <button class="sound-btn mic-btn" type="button" id="mic-btn" data-act="toggleMic" aria-label="开麦" title="开麦"></button>
                             <input type="text" id="chat-input" name="chat_message" placeholder="说点什么"
                                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                                    enterkeyhint="send" data-lpignore="true" data-1p-ignore
-                                   onkeypress="if(event.key==='Enter') sendChat()">
-                            <button class="btn" type="button" id="send-btn" onclick="sendChat()">发送</button>
+                                   data-key="sendChat">
+                            <button class="btn" type="button" id="send-btn" data-act="sendChat">发送</button>
                         </form>
                         <div id="voice-audios" style="display:none;"></div>
                     </div>
@@ -313,10 +313,10 @@
                     <div class="room-label">荣誉榜</div>
                     <h2 class="rank-title">胜率排行榜</h2>
                 </div>
-                <button class="leave-btn" onclick="backToLobby()">返回大厅</button>
+                <button class="leave-btn" data-act="backToLobby">返回大厅</button>
             </div>
             <p class="view-desc">胜率与出场次数来自已完成的对局，点击玩家可查看名片</p>
-            <div class="score-tool-row"><span>赛季与成绩查询</span><button type="button" class="leave-btn" onclick="openBugModal(currentRoomId || sessionStorage.getItem('wolf_last_room') || '')">问题反馈</button></div>
+            <div class="score-tool-row"><span>赛季与成绩查询</span><button type="button" class="leave-btn" data-act="bugReportAuto">问题反馈</button></div>
             <ul class="rank-list" id="rank-list"></ul>
         </div>
 
@@ -326,11 +326,11 @@
                     <div class="room-label">赛 季 战 绩</div>
                     <span class="room-code" id="season-sub" style="font-size:15px;cursor:default">M1</span>
                 </div>
-                <button class="leave-btn" onclick="backToLobby()">返回大厅</button>
+                <button class="leave-btn" data-act="backToLobby">返回大厅</button>
             </div>
             <div class="season-hero" id="season-hero"></div>
             <div class="season-total" id="season-total"></div>
-            <div class="score-tool-row"><span>过往赛季总战绩</span><button type="button" class="leave-btn" onclick="openBugModal(currentRoomId || sessionStorage.getItem('wolf_last_room') || '')">问题反馈</button></div>
+            <div class="score-tool-row"><span>过往赛季总战绩</span><button type="button" class="leave-btn" data-act="bugReportAuto">问题反馈</button></div>
             <div class="season-list" id="season-list"></div>
             <div class="season-tip">每个30天为一个赛季，自服务器首次启动起计算</div>
         </div>
@@ -343,13 +343,13 @@
                 </div>
                 <div class="view-head-actions">
                     <span class="shop-gold" id="shop-gold" title="我的金币"><svg class="coin-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.8" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.2" opacity=".55"/></svg><b id="shop-gold-num">0</b></span>
-                    <button class="leave-btn" onclick="backToLobby()">返回大厅</button>
+                    <button class="leave-btn" data-act="backToLobby">返回大厅</button>
                 </div>
             </div>
             <p class="view-desc" id="shop-desc">挑一个称号，显示在你的名片上</p>
             <div class="shop-tabs" role="tablist" aria-label="商城分类">
-                <button type="button" class="shop-tab on" data-kind="title" role="tab" aria-selected="true" onclick="setShopKind('title')">称号</button>
-                <button type="button" class="shop-tab" data-kind="card" role="tab" aria-selected="false" onclick="setShopKind('card')">名片</button>
+                <button type="button" class="shop-tab on" data-kind="title" role="tab" aria-selected="true" data-act="setShopKind" data-arg="title">称号</button>
+                <button type="button" class="shop-tab" data-kind="card" role="tab" aria-selected="false" data-act="setShopKind" data-arg="card">名片</button>
             </div>
             <div class="shop-grid" id="shop-list"></div>
             <div class="shop-tip">对局金币按等级结算：胜利 +等级 × 10，失败 -等级 × 1（余额不够就扣到 0）；经验仍是胜利 +40 / 失败 +15，每 100 经验一级；名片图片放在 img/cards/，购买后可以穿戴</div>
@@ -363,14 +363,14 @@
                 </div>
                 <div class="view-head-actions">
                     <span class="fri-count-badge" id="fri-count">0 位</span>
-                    <button class="leave-btn" onclick="backToLobby()">返回大厅</button>
+                    <button class="leave-btn" data-act="backToLobby">返回大厅</button>
                 </div>
             </div>
             <p class="view-desc">输入账号名添加好友，也可以邀请在线好友进入房间</p>
             <div class="fri-search-row">
                 <input type="text" id="fri-search" maxlength="16" autocomplete="off"
                        placeholder="输入对方的账号名">
-                <button class="btn btn-ghost" onclick="addFriendByName()">发送好友申请</button>
+                <button class="btn btn-ghost" data-act="addFriendByName">发送好友申请</button>
             </div>
             <div class="adm-block-title" id="fri-req-title" style="display:none;">好友申请</div>
             <div id="fri-req-list" style="display:none;"></div>
@@ -385,19 +385,19 @@
                 </div>
                 <div class="adm-top-right">
                     <span class="adm-meta" id="adm-meta"></span>
-                    <button class="leave-btn" onclick="closeAdminPanel()">返回大厅</button>
+                    <button class="leave-btn" data-act="closeAdminPanel">返回大厅</button>
                 </div>
             </div>
             <div class="adm-cats" role="tablist" aria-label="后台功能分类">
-                <button type="button" role="tab" aria-selected="true" class="adm-cat on" data-cat="overview" onclick="admSwitchCat('overview')">总览</button>
-                <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="moderation" onclick="admSwitchCat('moderation')">安全与反馈 <span class="adm-cat-badge" id="adm-mod-badge" style="display:none"></span></button>
-                <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="accounts" onclick="admSwitchCat('accounts')">账号管理</button>
-                <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="content" onclick="admSwitchCat('content')">运营内容</button>
-                <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="system" onclick="admSwitchCat('system')">系统与数据</button>
+                <button type="button" role="tab" aria-selected="true" class="adm-cat on" data-cat="overview" data-act="admSwitchCat" data-arg="overview">总览</button>
+                <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="moderation" data-act="admSwitchCat" data-arg="moderation">安全与反馈 <span class="adm-cat-badge" id="adm-mod-badge" style="display:none"></span></button>
+                <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="accounts" data-act="admSwitchCat" data-arg="accounts">账号管理</button>
+                <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="content" data-act="admSwitchCat" data-arg="content">运营内容</button>
+                <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="system" data-act="admSwitchCat" data-arg="system">系统与数据</button>
             </div>
             <div class="adm-cat-pane active" id="acat-overview">
                 <div class="adm-shutdown" id="adm-shutdown" style="display:none;"></div>
-                <div class="adm-pane-bar"><span class="adm-dim">只展示实时概况，详细处理请到对应分类</span><button class="adm-btn" onclick="loadAdminOverview()">刷新</button></div>
+                <div class="adm-pane-bar"><span class="adm-dim">只展示实时概况，详细处理请到对应分类</span><button class="adm-btn" data-act="loadAdminOverview">刷新</button></div>
                 <div class="adm-grid">
                     <section class="adm-panel">
                     <div class="adm-h">在线用户 <span id="adm-online-count"></span></div>
@@ -430,11 +430,11 @@
                     <div class="adm-h">账号管理 <span class="adm-lock" id="adm-db-lock">数据库编辑未解锁</span></div>
                     <div class="adm-db-auth" id="adm-db-auth">
                         <input type="password" id="adm-db-pwd" autocomplete="off" placeholder="输入管理员密码以解锁改密、封禁与删除">
-                        <button class="adm-btn" type="button" onclick="admDbAuth()">验证</button>
+                        <button class="adm-btn" type="button" data-act="admDbAuth">验证</button>
                     </div>
                     <div class="adm-pane-bar">
-                        <input type="text" id="adm-acc-search" class="adm-search" placeholder="搜索账号或昵称" oninput="renderAdminAccountsFiltered()">
-                        <button class="adm-btn" type="button" onclick="loadAdminOverview()">刷新</button>
+                        <input type="text" id="adm-acc-search" class="adm-search" placeholder="搜索账号或昵称" data-input="renderAdminAccountsFiltered">
+                        <button class="adm-btn" type="button" data-act="loadAdminOverview">刷新</button>
                     </div>
                     <div class="adm-body" id="adm-accounts"></div>
                 </section>
@@ -446,12 +446,12 @@
                 <p class="adm-card-tip adm-card-ratio-tip"><span class="adm-ratio-tag">2.1 : 1</span>图片比例固定 2.1 : 1（建议 1260×600），其他比例会被裁切；左下角是头像、昵称、签名区并有 40% 深色蒙层，主体内容请放在上半部或右侧</p>
                 <div class="adm-card-form">
                     <div class="adm-card-new-fields">
-                        <label class="adm-btn adm-card-file-label">选择图片<input type="file" id="adm-card-file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="admCardPickFile(this.files[0])"></label>
+                        <label class="adm-btn adm-card-file-label">选择图片<input type="file" id="adm-card-file" accept="image/png,image/jpeg,image/webp,image/gif" data-change="admCardPickFile"></label>
                         <span class="adm-card-file-name" id="adm-card-file-name">还没有选择图片</span>
                         <input class="adm-card-input" type="text" id="adm-card-name" maxlength="40" placeholder="名称，例如：月夜">
                         <input class="adm-card-input" type="number" id="adm-card-price" min="0" max="1000000" step="1" value="300" placeholder="金币价格">
                         <input class="adm-card-input" type="text" id="adm-card-desc" maxlength="80" placeholder="描述，可不填">
-                        <button class="adm-btn" type="button" id="adm-card-upload-btn" onclick="admCardUpload()">上传并上架</button>
+                        <button class="adm-btn" type="button" id="adm-card-upload-btn" data-act="admCardUpload">上传并上架</button>
                     </div>
                     <img class="adm-card-new-preview" id="adm-card-new-preview" alt="" style="display:none;">
                 </div>
@@ -462,13 +462,13 @@
                     <div class="adm-h">DeepSeek API Key <span id="adm-ds-state"></span></div>
                     <div class="adm-inline">
                         <input type="text" id="adm-ds-key" autocomplete="off" placeholder="sk-..." >
-                        <button class="adm-btn" type="button" onclick="admSaveDs()">保存</button>
+                        <button class="adm-btn" type="button" data-act="admSaveDs">保存</button>
                     </div>
                 </section>
                     <section class="adm-panel">
                     <div class="adm-h">公告文件 notice.txt</div>
                     <textarea id="adm-notice" rows="5" spellcheck="false"></textarea>
-                    <button class="adm-btn" type="button" onclick="admSaveNotice()">保存公告</button>
+                    <button class="adm-btn" type="button" data-act="admSaveNotice">保存公告</button>
                 </section>
                 </div>
             </div>
@@ -476,26 +476,26 @@
                 <div class="adm-panel">
                     <div class="adm-h">数据与维护</div>
                     <div class="adm-ops-wrap">
-                        <button class="adm-btn" onclick="admBackup()">备份数据库</button>
-                        <button class="adm-btn" onclick="admLoadLogs()">读取运行日志</button>
-                        <button class="adm-btn" onclick="admLoadDb()">查看数据库内容</button>
-                        <button class="adm-btn" onclick="window.open('/status/?t='+encodeURIComponent(adminToken),'_blank')">HTTP 状态页</button>
-                        <button class="adm-btn" onclick="loadGameLogsList()">刷新对局日志列表</button>
+                        <button class="adm-btn" data-act="admBackup">备份数据库</button>
+                        <button class="adm-btn" data-act="admLoadLogs">读取运行日志</button>
+                        <button class="adm-btn" data-act="admLoadDb">查看数据库内容</button>
+                        <button class="adm-btn" data-act="openStatusPage">HTTP 状态页</button>
+                        <button class="adm-btn" data-act="loadGameLogsList">刷新对局日志列表</button>
                     </div>
                 </div>
                 <section class="adm-panel" id="adm-log-panel" style="display:none;">
-                <div class="adm-h">运行日志 <button class="adm-mini" type="button" onclick="document.getElementById('adm-log-panel').style.display='none'">收起</button></div>
+                <div class="adm-h">运行日志 <button class="adm-mini" type="button" data-act="panelHide" data-arg="adm-log-panel">收起</button></div>
                 <div class="adm-log" id="adm-log-box"></div>
             </section>
                 <section class="adm-panel" id="adm-db-panel" style="display:none;">
-                <div class="adm-h">数据库内容 <button class="adm-mini" type="button" onclick="document.getElementById('adm-db-panel').style.display='none'">收起</button></div>
+                <div class="adm-h">数据库内容 <button class="adm-mini" type="button" data-act="panelHide" data-arg="adm-db-panel">收起</button></div>
                 <div class="adm-db" id="adm-db-box"></div>
             </section>
                 <section class="adm-panel">
                     <div class="adm-h">对局日志（log/）</div>
                     <div class="adm-inline">
-                        <select id="adm-game-file" class="adm-select" onchange="readSelectedGameLog()"></select>
-                        <button class="adm-btn" type="button" onclick="loadGameLogsList()">刷新列表</button>
+                        <select id="adm-game-file" class="adm-select" data-change="readSelectedGameLog"></select>
+                        <button class="adm-btn" type="button" data-act="loadGameLogsList">刷新列表</button>
                     </div>
                     <pre class="adm-game-log" id="adm-game-log-box">选择房间日志文件即可查看可读文本</pre>
                 </section>
@@ -519,7 +519,7 @@
                         </div>
                     </details>
                     <div class="adm-ops-wrap" style="margin-top:8px">
-                        <button class="adm-btn" type="button" onclick="saveMailConfig()">保存邮件设置</button>
+                        <button class="adm-btn" type="button" data-act="saveMailConfig">保存邮件设置</button>
                     </div>
                     <div class="adm-dim small" id="mc-usage" style="margin-top:6px"></div>
                 </section>
@@ -530,7 +530,7 @@
 
     <div id="profile-modal">
         <div class="auth-card pf-panel">
-            <button class="close-btn" type="button" onclick="closeProfile()" aria-label="关闭账号设置">×</button>
+            <button class="close-btn" type="button" data-act="closeProfile" aria-label="关闭账号设置">×</button>
             <div class="pf-head">
                 <div>
                     <div class="pf-kicker">ACCOUNT</div>
@@ -567,8 +567,8 @@
                     <div class="pf-card-current" id="pf-card-current"></div>
                     <div class="pf-card-list" id="pf-card-list"></div>
                     <div class="pf-card-links">
-                        <button class="link" type="button" onclick="openCardShop()">去商城选名片</button>
-                        <button class="link" type="button" onclick="resetNamecard()">恢复默认名片</button>
+                        <button class="link" type="button" data-act="openCardShop">去商城选名片</button>
+                        <button class="link" type="button" data-act="resetNamecard">恢复默认名片</button>
                     </div>
                 </section>
 
@@ -579,14 +579,14 @@
                         <input type="text" id="pf-qq" autocomplete="email" enterkeyhint="next" maxlength="64"
                                data-mail-placeholder="常用邮箱，如 name@example.com"
                                placeholder="常用邮箱，如 name@example.com">
-                        <div class="pf-link-row"><button type="button" class="forgot-link" id="pf-mail-toggle" onclick="togglePfMailMode()">我似乎没有邮箱</button></div>
+                        <div class="pf-link-row"><button type="button" class="forgot-link" id="pf-mail-toggle" data-act="togglePfMailMode">我似乎没有邮箱</button></div>
                     </div>
                     <div class="pf-field">
                         <label class="pf-label" for="pf-qq-code">邮箱验证码</label>
                         <div class="pf-qq-row">
                             <input type="text" id="pf-qq-code" inputmode="numeric" autocomplete="off" maxlength="6"
                                    placeholder="6 位数字">
-                            <button type="button" class="btn plain pf-mini-btn" onclick="sendBindCode()">发送验证码</button>
+                            <button type="button" class="btn plain pf-mini-btn" data-act="sendBindCode">发送验证码</button>
                         </div>
                     </div>
                     <div class="pf-sec-hint">修改邮箱才需要填验证码；绑定后可在忘记密码或异地登录时用邮箱验证码确认。没有邮箱可选“我似乎没有邮箱”，改填常用 QQ 号（验证码发到 QQ号@qq.com）。验证码 30 分钟有效，5 分钟最多发一次</div>
@@ -595,7 +595,7 @@
                 <section class="pf-sec">
                     <div class="pf-sec-head"><h3>异常登录邮箱验证</h3><span class="pf-sec-note" id="pf-skip-state">读取中…</span></div>
                     <div class="pf-sec-hint">当 IP 网段或设备指纹差异较大时，会发 6 位邮箱验证码确认。开启后可在前 5 次自动跳过验证，用完即止</div>
-                    <button type="button" class="btn plain" id="pf-skip-btn" onclick="toggleSkipLogin()">切换自动跳过</button>
+                    <button type="button" class="btn plain" id="pf-skip-btn" data-act="toggleSkipLogin">切换自动跳过</button>
                 </section>
 
                 <section class="pf-sec">
@@ -613,25 +613,25 @@
                 </section>
             </div>
             <div class="pf-foot">
-                <button class="btn plain" type="button" onclick="closeProfile()">取消</button>
-                <button class="btn" type="button" onclick="saveProfile()">保存</button>
+                <button class="btn plain" type="button" data-act="closeProfile">取消</button>
+                <button class="btn" type="button" data-act="saveProfile">保存</button>
             </div>
         </div>
     </div>
 
-    <div id="card-preview-modal" style="display:none;" onclick="if(event.target===this)closeCardPreview()">
+    <div id="card-preview-modal" style="display:none;" data-act="backdropClose" data-arg="closeCardPreview">
         <div class="card-preview-sheet">
-            <button class="close-btn" type="button" onclick="closeCardPreview()" aria-label="关闭名片预览">×</button>
+            <button class="close-btn" type="button" data-act="closeCardPreview" aria-label="关闭名片预览">×</button>
             <img id="card-preview-img" alt="名片预览">
             <div class="card-preview-name" id="card-preview-name"></div>
             <div class="card-preview-desc" id="card-preview-desc"></div>
-            <button class="btn" type="button" onclick="closeCardPreview()">关闭预览</button>
+            <button class="btn" type="button" data-act="closeCardPreview">关闭预览</button>
         </div>
     </div>
 
     <div id="card-modal">
         <div class="auth-card card-sheet" id="card-sheet">
-            <button class="close-btn" type="button" onclick="closeCard()" aria-label="关闭玩家名片">×</button>
+            <button class="close-btn" type="button" data-act="closeCard" aria-label="关闭玩家名片">×</button>
             <div class="card-hero" id="card-hero">
                 <img id="card-art" class="card-art" alt="玩家名片" style="display:none;">
                 <div class="card-top">
@@ -652,17 +652,17 @@
             <div class="card-hist-title">近 10 场战绩</div>
             <div class="card-history" id="card-history"></div>
             <div class="card-btns">
-                <button class="btn btn-ghost" id="card-pm-btn" style="display:none" onclick="openPm(cardTarget, document.getElementById('card-nick').innerText)">聊 天</button>
-                <button class="btn btn-ghost" id="card-invite-btn" style="display:none" onclick="cardInvite()">邀请加入</button>
-                <button class="btn" id="card-fri-btn" style="display:none" onclick="cardFriendAction()">加好友</button>
-                <button class="btn btn-ghost" id="card-report-btn" style="display:none" onclick="openReport()">举 报</button>
+                <button class="btn btn-ghost" id="card-pm-btn" style="display:none" data-act="openPmFromCard">聊 天</button>
+                <button class="btn btn-ghost" id="card-invite-btn" style="display:none" data-act="cardInvite">邀请加入</button>
+                <button class="btn" id="card-fri-btn" style="display:none" data-act="cardFriendAction">加好友</button>
+                <button class="btn btn-ghost" id="card-report-btn" style="display:none" data-act="openReport">举 报</button>
             </div>
         </div>
     </div>
 
     <div id="pm-modal">
         <div class="card-sheet pm-sheet">
-            <button class="close-btn" type="button" onclick="closePm()" aria-label="关闭私聊">×</button>
+            <button class="close-btn" type="button" data-act="closePm" aria-label="关闭私聊">×</button>
             <div class="pm-head">
                 <span id="pm-peer">—</span>
                 <span class="pm-tag">私聊</span>
@@ -670,27 +670,27 @@
             <div class="pm-body" id="pm-body"></div>
             <div class="pm-input">
                 <input type="text" id="pm-text" maxlength="200" autocomplete="off" placeholder="说点什么">
-                <button class="btn" onclick="sendPm()">发送</button>
+                <button class="btn" data-act="sendPm">发送</button>
             </div>
         </div>
     </div>
 
     <div id="report-modal">
         <div class="auth-card">
-            <button class="close-btn" type="button" onclick="closeReport()" aria-label="关闭举报">×</button>
+            <button class="close-btn" type="button" data-act="closeReport" aria-label="关闭举报">×</button>
             <h3>举报玩家</h3>
             <div class="report-target" id="report-target">—</div>
             <textarea id="report-reason" maxlength="200" rows="3" placeholder="请描述举报原因"></textarea>
             <div class="dlg-btns">
-                <button class="btn plain" type="button" onclick="closeReport()">取消</button>
-                <button class="btn" type="button" id="report-submit" onclick="submitReport()">提交举报</button>
+                <button class="btn plain" type="button" data-act="closeReport">取消</button>
+                <button class="btn" type="button" id="report-submit" data-act="submitReport">提交举报</button>
             </div>
         </div>
     </div>
 
     <div id="log-modal">
         <div class="card-sheet log-sheet">
-            <button class="close-btn" type="button" onclick="closeGameLog()" aria-label="关闭对局记录">×</button>
+            <button class="close-btn" type="button" data-act="closeGameLog" aria-label="关闭对局记录">×</button>
             <div class="log-head">对局记录 <span id="log-room-id"></span></div>
             <div class="log-list" id="log-list"></div>
         </div>
@@ -701,8 +701,8 @@
             <h3 id="ui-dialog-title">提示</h3>
             <div class="dlg-text" id="ui-dialog-text"></div>
             <div class="dlg-btns">
-                <button class="btn plain" type="button" id="ui-dialog-cancel" onclick="uiDialogClose(false)">取消</button>
-                <button class="btn" type="button" id="ui-dialog-ok" onclick="uiDialogClose(true)">确定</button>
+                <button class="btn plain" type="button" id="ui-dialog-cancel" data-act="uiDialogClose" data-arg="false">取消</button>
+                <button class="btn" type="button" id="ui-dialog-ok" data-act="uiDialogClose" data-arg="true">确定</button>
             </div>
         </div>
     </div>
@@ -722,17 +722,17 @@
             <div class="settle-note" id="settle-note">正在结算…</div>
             <div class="settle-acts">
                 <button class="btn plain" type="button" id="settle-log">查看对局日志</button>
-                <button class="btn plain" type="button" onclick="openBugModal(currentRoomId)">问题反馈</button>
+                <button class="btn plain" type="button" data-act="bugReportHere">问题反馈</button>
                 <button class="btn" type="button" id="settle-hall">回大厅</button>
             </div>
             <button class="settle-stay" type="button" id="settle-stay">留在房间</button>
         </div>
     </div>
 
-    <div id="role-reveal" style="display:none;" onclick="if(event.target===this)closeRoleReveal()">
+    <div id="role-reveal" style="display:none;" data-act="backdropClose" data-arg="closeRoleReveal">
         <div class="role-reveal-card">
             <img id="role-reveal-art" alt="">
-            <button class="btn" type="button" id="role-reveal-btn" onclick="closeRoleReveal()">知道了</button>
+            <button class="btn" type="button" id="role-reveal-btn" data-act="closeRoleReveal">知道了</button>
             <div class="role-reveal-note">仅自己可见 | 稍后自动收起</div>
         </div>
     </div>
@@ -742,14 +742,14 @@
             <h3 id="notice-title">更新公告</h3>
             <div id="notice-body"></div>
             <div class="dlg-btns">
-                <button class="btn" type="button" onclick="closeUpdateNotice()">知道了</button>
+                <button class="btn" type="button" data-act="closeUpdateNotice">知道了</button>
             </div>
         </div>
     </div>
 
     <div id="auth-modal">
         <div class="auth-card auth-clean">
-            <button class="close-btn" type="button" onclick="closeAuth()" aria-label="关闭登录">×</button>
+            <button class="close-btn" type="button" data-act="closeAuth" aria-label="关闭登录">×</button>
             <div class="auth-kicker" id="auth-kicker">多人对局</div>
             <h2 id="auth-title">登录 / 注册</h2>
             <p class="auth-sub" id="auth-subtitle">账号已存在直接登录，不存在则自动创建</p>
@@ -758,8 +758,8 @@
                 <div id="auth-main-fields">
                     <input type="text" id="l-user" name="username" autocomplete="username" enterkeyhint="next" placeholder="账号（2-20位，已存在即登录）" maxlength="20">
                     <input type="password" id="l-pwd" name="password" autocomplete="current-password" enterkeyhint="go"
-                           onkeydown="if(event.key==='Enter'){event.preventDefault();login();}" placeholder="密码（新账号需 6-64 位）" maxlength="64">
-                    <div class="auth-link-row"><button type="button" class="forgot-link" onclick="openForgot()">忘记密码</button></div>
+                           data-key="login" placeholder="密码（新账号需 6-64 位）" maxlength="64">
+                    <div class="auth-link-row"><button type="button" class="forgot-link" data-act="openForgot">忘记密码</button></div>
                     <div class="slider-widget" id="lg-slider-widget">
                     <div class="slider-track" id="lg-slider-track">
                         <div class="slider-art" id="lg-slider-art"></div>
@@ -770,24 +770,24 @@
                         <div class="slider-handle" id="lg-slider-handle">»</div>
                         <span class="slider-tip" id="lg-slider-tip">按住滑块，拖到缺口位置</span>
                     </div>
-                    <div class="slider-foot"><span id="lg-slider-state">未完成验证</span><button type="button" class="slider-refresh" onclick="loadSlider('lg')">换一张</button></div>
+                    <div class="slider-foot"><span id="lg-slider-state">未完成验证</span><button type="button" class="slider-refresh" data-act="loadSlider" data-arg="lg">换一张</button></div>
                 </div>
-                    <button class="btn" type="button" id="login-submit" onclick="login()">进入对局</button>
+                    <button class="btn" type="button" id="login-submit" data-act="login">进入对局</button>
                 </div>
                 <div id="auth-email-step" style="display:none;">
                     <p class="auth-code-tip" id="auth-code-tip">请输入 QQ 邮箱收到的 6 位验证码</p>
                     <input type="text" id="login-email-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6位验证码（30分钟内有效）">
-                    <button class="btn" type="button" id="login-code-submit" onclick="submitLoginEmailCode()">验证并登录</button>
+                    <button class="btn" type="button" id="login-code-submit" data-act="submitLoginEmailCode">验证并登录</button>
                     <div class="auth-two-links">
-                        <button type="button" class="forgot-link" onclick="resendLoginEmailCode()">重新发送</button>
-                        <button type="button" class="forgot-link" onclick="cancelEmailStep()">返回登录</button>
+                        <button type="button" class="forgot-link" data-act="resendLoginEmailCode">重新发送</button>
+                        <button type="button" class="forgot-link" data-act="cancelEmailStep">返回登录</button>
                     </div>
                 </div>
                 <div id="auth-bind-step" style="display:none;">
                     <p class="auth-code-tip" id="auth-bind-tip">填写常用 QQ 号并完成滑块验证，我们会向该 QQ 邮箱发送 6 位验证码</p>
                     <div id="auth-bind-step1">
                         <input type="text" id="bind-mail" inputmode="numeric" maxlength="12" enterkeyhint="send"
-                               onkeydown="if(event.key==='Enter'){event.preventDefault();sendBindRegCode();}"
+                               data-key="sendBindRegCode"
                                data-qq-placeholder="常用 QQ 号（5-12 位）"
                                placeholder="常用 QQ 号（5-12 位）">
                         <div class="slider-widget" id="rg-slider-widget">
@@ -800,21 +800,21 @@
                                 <div class="slider-handle" id="rg-slider-handle">»</div>
                                 <span class="slider-tip" id="rg-slider-tip">按住滑块，拖到缺口位置</span>
                             </div>
-                            <div class="slider-foot"><span id="rg-slider-state">未完成验证</span><button type="button" class="slider-refresh" onclick="loadSlider('rg')">换一张</button></div>
+                            <div class="slider-foot"><span id="rg-slider-state">未完成验证</span><button type="button" class="slider-refresh" data-act="loadSlider" data-arg="rg">换一张</button></div>
                         </div>
-                        <button class="btn" type="button" id="bind-send-btn" onclick="sendBindRegCode()">发送验证码</button>
+                        <button class="btn" type="button" id="bind-send-btn" data-act="sendBindRegCode">发送验证码</button>
                         <div class="auth-two-links">
-                            <button type="button" class="forgot-link" onclick="backToRegForm()">返回上一步</button>
+                            <button type="button" class="forgot-link" data-act="backToRegForm">返回上一步</button>
                         </div>
                     </div>
                     <div id="auth-bind-step2" style="display:none;">
                         <p class="auth-code-tip" id="bind-target"></p>
                         <input type="text" id="bind-code" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="go" maxlength="6"
-                               onkeydown="if(event.key==='Enter'){event.preventDefault();submitBindRegCode();}" placeholder="6位验证码（30分钟内有效）">
-                        <button class="btn" type="button" id="bind-submit" onclick="submitBindRegCode()">完成注册并进入对局</button>
+                               data-key="submitBindRegCode" placeholder="6位验证码（30分钟内有效）">
+                        <button class="btn" type="button" id="bind-submit" data-act="submitBindRegCode">完成注册并进入对局</button>
                         <div class="auth-two-links">
-                            <button type="button" class="forgot-link" onclick="backBindStep1()">重新发送</button>
-                            <button type="button" class="forgot-link" onclick="backToRegForm()">返回上一步</button>
+                            <button type="button" class="forgot-link" data-act="backBindStep1">重新发送</button>
+                            <button type="button" class="forgot-link" data-act="backToRegForm">返回上一步</button>
                         </div>
                     </div>
                 </div>
@@ -824,7 +824,7 @@
 
     <div id="forgot-modal">
         <div class="auth-card auth-clean">
-            <button class="close-btn" type="button" onclick="closeForgot()" aria-label="关闭找回密码">×</button>
+            <button class="close-btn" type="button" data-act="closeForgot" aria-label="关闭找回密码">×</button>
             <div class="auth-kicker">找回密码</div>
             <h2>邮箱验证码找回</h2>
             <p class="auth-sub">密保问题已取消，改由绑定的邮箱接收 6 位验证码</p>
@@ -835,7 +835,7 @@
                        data-mail-placeholder="绑定的邮箱（未绑定过可填新邮箱）"
                        data-qq-placeholder="绑定的 QQ号（未绑定过可填新 QQ）"
                        placeholder="绑定的邮箱（未绑定过可填新邮箱）">
-                <div class="auth-link-row"><button type="button" class="forgot-link" id="forgot-mail-toggle" onclick="toggleForgotMailMode()">我似乎没有邮箱</button></div>
+                <div class="auth-link-row"><button type="button" class="forgot-link" id="forgot-mail-toggle" data-act="toggleForgotMailMode">我似乎没有邮箱</button></div>
                 <div class="slider-widget" id="fg-slider-widget">
                     <div class="slider-track" id="fg-slider-track">
                         <div class="slider-art" id="fg-slider-art"></div>
@@ -846,20 +846,20 @@
                         <div class="slider-handle" id="fg-slider-handle">»</div>
                         <span class="slider-tip" id="fg-slider-tip">按住滑块，拖到缺口位置</span>
                     </div>
-                    <div class="slider-foot"><span id="fg-slider-state">未完成验证</span><button type="button" class="slider-refresh" onclick="loadSlider('fg')">换一张</button></div>
+                    <div class="slider-foot"><span id="fg-slider-state">未完成验证</span><button type="button" class="slider-refresh" data-act="loadSlider" data-arg="fg">换一张</button></div>
                 </div>
-                <button class="btn" type="button" onclick="forgotNext()">发送 6 位验证码</button>
-                <div class="auth-two-links"><button type="button" class="forgot-link" onclick="closeForgot()">返回登录</button></div>
+                <button class="btn" type="button" data-act="forgotNext">发送 6 位验证码</button>
+                <div class="auth-two-links"><button type="button" class="forgot-link" data-act="closeForgot">返回登录</button></div>
             </div>
             <div id="forgot-step2" style="display:none;">
                 <p class="auth-code-tip" id="forgot-target"></p>
                 <input type="text" id="forgot-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="邮件里的 6 位验证码（30 分钟内有效）">
                 <input type="password" id="forgot-pwd" name="forgot_new_password" autocomplete="new-password" maxlength="64" placeholder="新密码（6-64 位）"
-                       onkeydown="if(event.key==='Enter'){event.preventDefault();forgotReset();}">
-                <button class="btn" type="button" onclick="forgotReset()">重置密码</button>
+                       data-key="forgotReset">
+                <button class="btn" type="button" data-act="forgotReset">重置密码</button>
                 <div class="auth-two-links">
-                    <button type="button" class="forgot-link" onclick="forgotNext()">重新发送</button>
-                    <button type="button" class="forgot-link" onclick="forgotBack()">换个账号</button>
+                    <button type="button" class="forgot-link" data-act="forgotNext">重新发送</button>
+                    <button type="button" class="forgot-link" data-act="forgotBack">换个账号</button>
                 </div>
             </div>
         </div>
@@ -868,31 +868,31 @@
     <div id="ban-banner" style="display:none;" role="alert">
         <div class="ban-banner-main">已封禁</div>
         <div class="ban-banner-sub" id="ban-banner-sub">账号处于封禁状态</div>
-        <button type="button" class="ban-appeal-btn" onclick="openAppealModal()">我要申诉</button>
+        <button type="button" class="ban-appeal-btn" data-act="openAppealModal">我要申诉</button>
     </div>
 
     <div id="appeal-modal" class="sub-modal" style="display:none;">
         <div class="auth-card auth-clean">
-            <button class="close-btn" type="button" onclick="closeAppealModal()">×</button>
+            <button class="close-btn" type="button" data-act="closeAppealModal">×</button>
             <div class="auth-kicker">封禁申诉</div>
             <h2>申请解除封禁</h2>
             <p class="auth-sub" id="appeal-sub">提交后管理员会在终端和后台同时看到</p>
             <div id="appeal-msg" class="msg"></div>
             <textarea id="appeal-reason" rows="4" maxlength="300" placeholder="请说明情况或申诉理由（至少 4 个字）"></textarea>
-            <button class="btn" type="button" onclick="submitAppeal()">提交申诉</button>
+            <button class="btn" type="button" data-act="submitAppeal">提交申诉</button>
             <div class="appeal-history" id="appeal-history"></div>
         </div>
     </div>
 
     <div id="bug-modal" class="sub-modal" style="display:none;">
         <div class="auth-card auth-clean">
-            <button class="close-btn" type="button" onclick="closeBugModal()">×</button>
+            <button class="close-btn" type="button" data-act="closeBugModal">×</button>
             <div class="auth-kicker">问题反馈</div>
             <h2>反馈对局问题</h2>
             <p class="auth-sub" id="bug-room-tip">将自动附带该房间的完整对局日志上传到服务器 buglog/</p>
             <div id="bug-msg" class="msg"></div>
             <textarea id="bug-desc" rows="4" maxlength="500" placeholder="请简要描述遇到的问题（4-500 字）"></textarea>
-            <button class="btn" type="button" onclick="submitBugReport()">提交并上传日志</button>
+            <button class="btn" type="button" data-act="submitBugReport">提交并上传日志</button>
         </div>
     </div>
 

@@ -471,46 +471,6 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         }
     }
 
-    async function autoLoginFromUrl() {
-        const params = new URLSearchParams(location.search);
-        const as = params.get('as');
-        if (!as) return;
-        if (sessionStorage.getItem('wolf_user') === as) return;
-
-        sessionStorage.removeItem('wolf_room');
-        sessionStorage.removeItem('wolf_user');
-        currentRoomId = '';
-
-        const pwd = params.get('pwd') || '123456';
-        const headers = { 'Content-Type': 'application/json' };
-        const body = JSON.stringify({ user: as, pwd, nickname: as });
-
-        try {
-            let res = await fetch('/api/login', { method: 'POST', headers, body });
-            let data = await res.json();
-            if (!data.ok) {
-                await fetch('/api/register', { method: 'POST', headers, body });
-                res = await fetch('/api/login', { method: 'POST', headers, body });
-                data = await res.json();
-            }
-            if (data.ok) {
-                currentUser = as;
-                currentNickname = data.nickname || as;
-                sessionStorage.setItem('wolf_user', as);
-                sessionStorage.setItem('wolf_nick', currentNickname);
-                sessionStorage.setItem('wolf_admin', data.isAdmin ? '1' : '0');
-                if (data.token) {
-                    userToken = data.token;
-                    localStorage.setItem('wolf_token', userToken);
-                }
-                showAdminEntry(!!data.isAdmin);
-                showUpdateNotice();
-            }
-        } catch (e) {
-            console.error('自动登录失败', e);
-        }
-    }
-
     socket.on('connect', function () {
         if (currentUser) socket.emit('identify', { token: userToken, nickname: currentNickname || currentUser });
         if (currentUser && currentRoomId) {
@@ -2620,7 +2580,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             box.innerHTML = '<div class="pm-empty">暂无聊天记录</div>';
             return;
         }
-        box.innerHTML = (pmMore ? '<div class="pm-more" onclick="loadPm(true)">查看更早的记录</div>' : '')
+        box.innerHTML = (pmMore ? '<div class="pm-more" data-act="loadPm" data-arg="1">查看更早的记录</div>' : '')
             + pmLines(pmMsgs);
     }
 
@@ -4001,7 +3961,6 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     window.onload = async function () {
         initSound();
         setInterval(renderPhaseBar, 500);
-        await autoLoginFromUrl();
         restoreAdminEntry();
 
         if (currentUser && !userToken) {
@@ -4710,8 +4669,8 @@ function renderModerationExtras() {
     const total = appeals.length + bugs.length + (admOverview.reports || []).length;
     const badge = $('adm-mod-badge');
     if (badge) { badge.style.display = total ? 'inline-block' : 'none'; badge.innerText = total; }
-    if (apBox) apBox.innerHTML = appeals.length ? appeals.map(a => '<div class="mod-item"><div class="mod-head"><b>#' + a.id + ' ' + admEsc(a.username) + '</b><span>' + new Date(a.created_at).toLocaleString() + '</span></div><p>' + admEsc(a.reason || '') + '</p><div class="adm-ops"><button class="adm-btn" onclick="admAction(\'appeal_ok\',' + a.id + ')">通过并解封</button><button class="adm-btn" onclick="admAction(\'appeal_no\',' + a.id + ')">驳回申诉</button></div></div>').join('') : '<div class="adm-empty">暂无待处理申诉</div>';
-    if (bgBox) bgBox.innerHTML = bugs.length ? bugs.map(b => '<div class="mod-item bug"><div class="mod-head"><b>#' + b.id + ' ' + admEsc(b.username) + ' 房间 ' + admEsc(b.room_id || '-') + '</b><span>' + new Date(b.created_at).toLocaleString() + '</span></div><p>' + admEsc(b.description || '') + '</p><div class="adm-dim small">日志：buglog/' + admEsc(b.log_name || '') + '</div><div class="adm-ops"><button class="adm-btn" onclick="viewBugLog(' + b.id + ',this)">查看附带日志</button><button class="adm-btn ok-btn" onclick="uiConfirm(\'确认问题属实并给 ' + admEsc(b.username) + ' 发放称号「细心的猎人」？\',function(){admAction(\'bug_ok\',' + b.id + ')})">查实并发称号</button><button class="adm-btn" onclick="admAction(\'bug_no\',' + b.id + ')">关闭</button></div></div>').join('') : '<div class="adm-empty">暂无未处理的问题反馈</div>';
+    if (apBox) apBox.innerHTML = appeals.length ? appeals.map(a => '<div class="mod-item"><div class="mod-head"><b>#' + a.id + ' ' + admEsc(a.username) + '</b><span>' + new Date(a.created_at).toLocaleString() + '</span></div><p>' + admEsc(a.reason || '') + '</p><div class="adm-ops"><button class="adm-btn" data-act="admAction" data-arg="appeal_ok" data-id="' + a.id + '">通过并解封</button><button class="adm-btn" data-act="admAction" data-arg="appeal_no" data-id="' + a.id + '">驳回申诉</button></div></div>').join('') : '<div class="adm-empty">暂无待处理申诉</div>';
+    if (bgBox) bgBox.innerHTML = bugs.length ? bugs.map(b => '<div class="mod-item bug"><div class="mod-head"><b>#' + b.id + ' ' + admEsc(b.username) + ' 房间 ' + admEsc(b.room_id || '-') + '</b><span>' + new Date(b.created_at).toLocaleString() + '</span></div><p>' + admEsc(b.description || '') + '</p><div class="adm-dim small">日志：buglog/' + admEsc(b.log_name || '') + '</div><div class="adm-ops"><button class="adm-btn" data-act="viewBugLog" data-id="' + b.id + '">查看附带日志</button><button class="adm-btn ok-btn" data-act="admBugOk" data-id="' + b.id + '" data-user="' + admEsc(b.username) + '">查实并发称号</button><button class="adm-btn" data-act="admAction" data-arg="bug_no" data-id="' + b.id + '">关闭</button></div></div>').join('') : '<div class="adm-empty">暂无未处理的问题反馈</div>';
 }
 async function viewBugLog(id, btn) {
     const d = await admGet('/api/admin/buglog?id=' + id);
@@ -4779,3 +4738,86 @@ window.onload = async function () {
     if (_sLog) { _sLog.onclick = function () { openGameLog(); }; _sLog.innerText = '查看对局日志'; }
     if (userToken) getJson('/api/ban/my').then(d => { if (d && d.ok) applyBanState(d); }).catch(() => {});
 };
+
+/* ── 全局动作分派（取代内联 onclick/onkeydown，CSP 无需 unsafe-inline） ── */
+const UI_ACT_NAMES = new Set([
+    'addFriendByName', 'admBackup', 'admCardUpload', 'admDbAuth',
+    'admLoadDb', 'admLoadLogs', 'admSaveDs', 'admSaveNotice', 'backBindStep1', 'backToLobby',
+    'backToRegForm', 'cancelEmailStep', 'cardFriendAction', 'cardInvite', 'closeAdminPanel', 'closeAppealModal',
+    'closeAuth', 'closeBugModal', 'closeCard', 'closeCardPreview', 'closeForgot', 'closeGameLog',
+    'closePm', 'closeProfile', 'closeReport', 'closeRoleReveal', 'closeUpdateNotice', 'copyRoomCode',
+    'createRoom', 'endDiscussion', 'endGame', 'fillBots', 'forgotBack', 'forgotNext',
+    'forgotReset', 'joinRoom', 'leaveRoom', 'loadAdminOverview', 'loadGameLogsList', 'login',
+    'logout', 'nudgeReady', 'openAdminPanel', 'openAppealModal', 'openAuth', 'openCardShop',
+    'openForgot', 'openProfile', 'openQQ', 'openReport', 'quickJoin', 'readSelectedGameLog',
+    'renderAdminAccountsFiltered', 'resendLoginEmailCode', 'resetNamecard', 'saveMailConfig', 'saveProfile', 'sendBindCode',
+    'sendBindRegCode', 'sendChat', 'sendPm', 'showFriends', 'showRank', 'showSeason',
+    'showShop', 'showUpdateNotice', 'startGame', 'submitAppeal', 'submitBindRegCode', 'submitBugReport',
+    'submitLoginEmailCode', 'submitReport', 'toggleDeepSeek', 'toggleForgotMailMode', 'toggleMic', 'togglePfMailMode',
+    'toggleReady', 'toggleRoomMore', 'toggleSkipLogin', 'toggleSound'
+]);
+
+const UI_ACTS = {
+    setAction: (el) => setAction(el.dataset.arg, el),
+    admSwitchCat: (el) => admSwitchCat(el.dataset.arg),
+    setRoomTab: (el) => setRoomTab(el.dataset.arg),
+    setShopKind: (el) => setShopKind(el.dataset.arg),
+    loadSlider: (el) => loadSlider(el.dataset.arg),
+    uiDialogClose: (el) => uiDialogClose(el.dataset.arg === 'true'),
+    stepMaxPlayers: (el) => stepMaxPlayers(Number(el.dataset.arg)),
+    panelHide: (el) => { const p = $(el.dataset.arg); if (p) p.style.display = 'none'; },
+    openStatusPage: () => window.open('/status/?t=' + encodeURIComponent(adminToken), '_blank'),
+    openPmFromCard: () => openPm(cardTarget, $('card-nick').innerText),
+    bugReportAuto: () => openBugModal(currentRoomId || sessionStorage.getItem('wolf_last_room') || ''),
+    bugReportHere: () => openBugModal(currentRoomId),
+    roomMoreBugReport: () => { uiCall('closeRoomMore'); openBugModal(currentRoomId); },
+    roomMoreGameLog: () => { uiCall('closeRoomMore'); openGameLog(); },
+    admCardPickFile: (el) => admCardPickFile(el.files[0]),
+    backdropClose: (el, e) => { if (e.target === el) uiDispatch(el.dataset.arg, el, e); },
+    loadPm: (el) => loadPm(el.dataset.arg === '1'),
+    admAction: (el) => admAction(el.dataset.arg, Number(el.dataset.id)),
+    viewBugLog: (el) => viewBugLog(Number(el.dataset.id), el),
+    admBugOk: (el) => uiConfirm('确认问题属实并给 ' + (el.dataset.user || '') + ' 发放称号「细心的猎人」？',
+        function () { admAction('bug_ok', Number(el.dataset.id)); })
+};
+
+function uiCall(name, el, e) {
+    const fn = window[name];
+    if (typeof fn === 'function') fn.call(el, e);
+}
+
+function uiDispatch(name, el, e) {
+    if (!name) return;
+    if (Object.prototype.hasOwnProperty.call(UI_ACTS, name)) { UI_ACTS[name](el, e); return; }
+    if (!UI_ACT_NAMES.has(name)) return;
+    uiCall(name, el, e);
+}
+
+document.addEventListener('click', function (e) {
+    const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+    if (el) uiDispatch(el.dataset.act, el, e);
+});
+
+document.addEventListener('input', function (e) {
+    const el = e.target && e.target.closest ? e.target.closest('[data-input]') : null;
+    if (el) uiDispatch(el.dataset.input, el, e);
+});
+
+document.addEventListener('change', function (e) {
+    const el = e.target && e.target.closest ? e.target.closest('[data-change]') : null;
+    if (el) uiDispatch(el.dataset.change, el, e);
+});
+
+document.addEventListener('keydown', function (e) {
+    const el = e.target && e.target.closest ? e.target.closest('[data-key]') : null;
+    if (!el) return;
+    const name = el.dataset.key;
+    if (e.key !== 'Enter' && !(e.key === ' ' && name === 'copyRoomCode')) return;
+    e.preventDefault();
+    uiDispatch(name, el, e);
+});
+
+document.addEventListener('submit', function (e) {
+    const f = e.target && e.target.closest ? e.target.closest('form[data-submit="off"]') : null;
+    if (f) e.preventDefault();
+});

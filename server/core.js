@@ -305,15 +305,6 @@ const __backupTimer = setInterval(function () { backupDatabases(null, false); },
 if (__firstBackupTimer.unref) __firstBackupTimer.unref();
 if (__backupTimer.unref) __backupTimer.unref();
 
-function readAuthArgs(req) {
-    const src = (req.method === 'GET') ? (req.query || {}) : (req.body || {});
-    return {
-        user: String(src.user || '').trim(),
-        pwd: String(src.pwd || ''),
-        nickname: String(src.nickname || '').trim()
-    };
-}
-
 const USER_TOKEN_TTL = 30 * 24 * 3600 * 1000;
 const TOKEN_FILE = path.join(ROOT, '.wolf_token_key');
 
@@ -689,21 +680,8 @@ app.post('/api/auth/resend-code', (req, res) => {
     });
 });
 
-async function doRegister(req, res) {
-    const { user, pwd, nickname: nickRaw } = readAuthArgs(req);
-    const nick = cleanNick(nickRaw, user);
-    if (!/^[A-Za-z0-9_\u4e00-\u9fa5]{2,20}$/.test(user)) return res.status(400).json({ ok: false, msg: '账号需 2–20 位' });
-    if (String(pwd).length < 6 || String(pwd).length > 64) return res.status(400).json({ ok: false, msg: '密码长度需在 6–64 位之间' });
-    db.get('SELECT username FROM users WHERE username = ? COLLATE NOCASE', [user], async (e0, dup) => {
-        if (dup) return res.status(409).json({ ok: false, msg: '账号已存在' });
-        const hash = await bcrypt.hash(pwd, 10);
-        db.run('INSERT INTO users(username, password, nickname) VALUES(?, ?, ?)', [user, hash, nick], (err) => {
-            if (err) return res.status(500).json({ ok: false, msg: '注册失败' });
-            res.json({ ok: true, msg: '注册成功，可直接登录' });
-        });
-    });
-}
-app.post('/api/register', doRegister);
+// 旧注册入口：统一并入 unifiedAuth，必须通过邮箱验证码才能建号
+app.post('/api/register', unifiedAuth);
 
 app.post('/api/forgot/question', (req, res) => res.status(400).json({ ok: false, msg: '密保问题已取消，请用 QQ 邮箱验证码找回' }));
 
