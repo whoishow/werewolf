@@ -137,15 +137,23 @@ function drawBoard(shape, w, h, x, y, decoys) {
     return rgb;
 }
 
-/* 干扰块：与缺口同尺寸同描边，形状取缺口以外的三种（同尺寸让按窗口均值/暗度挑不出来） */
-function buildDecoys(shape, w, h, holeX) {
+/* 干扰块：与缺口同尺寸同描边，形状取缺口以外的三种（同尺寸让按窗口均值/暗度挑不出来）。
+   难度升高时混入与缺口同形状的干扰块：按形状打分时会被这些同形状块骗到 */
+function buildDecoys(shape, w, h, holeX, sameCount) {
     const out = [];
     const count = 5 + crypto.randomInt(3);
     const others = SHAPE_NAMES.filter(function (s) { return s !== shape; });
+    const same = Math.min(count, Number(sameCount) || 0);
+    const flags = [];
+    for (let i = 0; i < count; i++) flags.push(i < same);
+    for (let i = count - 1; i > 0; i--) {
+        const j = crypto.randomInt(i + 1);
+        const t = flags[i]; flags[i] = flags[j]; flags[j] = t;
+    }
     const taken = [{ x: holeX, w: w }];
     for (let i = 0; i < count; i++) {
         for (let attempt = 0; attempt < 200; attempt++) {
-            const dShape = others[crypto.randomInt(others.length)];
+            const dShape = flags[i] ? shape : others[crypto.randomInt(others.length)];
             const dx = 2 + crypto.randomInt(IMG_W - w - 4);
             const clash = taken.some(function (t) { return Math.abs(dx - t.x) < (w + t.w) / 2 + 7; });
             if (clash) continue;
@@ -159,14 +167,31 @@ function buildDecoys(shape, w, h, holeX) {
 
 function createSliderCaptcha() {
     const items = new Map();
+    /* 分级出题：同一会话失败越多，题越难（干扰块更多、判定更严） */
+    const sessions = new Map();
+    const SESS_TTL = 10 * 60 * 1000;
+    const TOL = [3, 2.2, 1.5];
+    const SAME_DECOYS = [0, 2, 99];
+
+    function levelOf(fails) { return fails >= 4 ? 2 : fails >= 2 ? 1 : 0; }
+    function sessionOf(sessKey) {
+        const k = String(sessKey || '').slice(0, 128) || 'anon';
+        const now = Date.now();
+        let s = sessions.get(k);
+        if (!s || s.expires < now) { s = { fails: 0, expires: now + SESS_TTL }; sessions.set(k, s); }
+        return s;
+    }
     function cleanup() {
         const now = Date.now();
         items.forEach((v, k) => { if (v.expires < now) items.delete(k); });
+        sessions.forEach((v, k) => { if (v.expires < now) sessions.delete(k); });
     }
     setInterval(cleanup, 60000).unref();
 
-    function create() {
+    function create(sessKey) {
         cleanup();
+        const sess = sessionOf(sessKey);
+        const lv = levelOf(sess.fails);
         const id = crypto.randomBytes(12).toString('hex');
         const target = Math.round((22 + Math.random() * 62) * 10) / 10;
         const shape = SHAPE_NAMES[crypto.randomInt(SHAPE_NAMES.length)];
@@ -174,10 +199,10 @@ function createSliderCaptcha() {
         const w = 24 + crypto.randomInt(9);
         const h = 18 + crypto.randomInt(7);
         const piece = shapePath(shape, w, h);
-        items.set(id, { target: target, shape: shape, w: w, h: h, created: Date.now(), expires: Date.now() + 180000 });
+        items.set(id, { target: target, shape: shape, w: w, h: h, tol: TOL[lv], created: Date.now(), expires: Date.now() + 180000 });
         const x = Math.round((target / 100 * 300 - w / 2) * 100) / 100;
         const y = Math.round(((44 - h) / 2) * 100) / 100;
-        const bg = 'data:image/png;base64,' + encodePng(IMG_W, IMG_H, drawBoard(shape, w, h, x, y, buildDecoys(shape, w, h, x))).toString('base64');
+        const bg = 'data:image/png;base64,' + encodePng(IMG_W, IMG_H, drawBoard(shape, w, h, x, y, buildDecoys(shape, w, h, x, SAME_DECOYS[lv]))).toString('base64');
         return {
             ok: true, id: id, bg: bg,
             piecePath: piece,
@@ -256,23 +281,27 @@ function createSliderCaptcha() {
         return true;
     }
 
-    function verify(id, pct, dragMs, track) {
+    function fail(sess, msg) { sess.fails++; sess.expires = Date.now() + SESS_TTL; return { ok: false, msg: msg }; }
+
+    function verify(id, pct, dragMs, track, sessKey) {
+        const sess = sessionOf(sessKey);
         const key = String(id || '');
         const rec = items.get(key);
         if (!rec || rec.expires < Date.now()) {
             items.delete(key);
-            return { ok: false, msg: '滑块验证已失效，请重新拖动滑块' };
+            return fail(sess, '滑块验证已失效，请重新拖动滑块');
         }
         /* 一道题只允许提交一次：无论对错都立即作废，脚本无法靠反复试错猜中位置 */
         items.delete(key);
         const p = Number(pct);
         const elapsed = Number(dragMs) || (Date.now() - rec.created);
-        if (!Number.isFinite(p) || Math.abs(p - rec.target) > 3 || elapsed < 160) {
-            return { ok: false, msg: '请把滑块拖到缺口位置' };
+        if (!Number.isFinite(p) || Math.abs(p - rec.target) > rec.tol || elapsed < 160) {
+            return fail(sess, '请把滑块拖到缺口位置');
         }
         if (!checkTrack(track, p, elapsed)) {
-            return { ok: false, msg: '滑动轨迹异常，请重新拖动滑块' };
+            return fail(sess, '滑动轨迹异常，请重新拖动滑块');
         }
+        sess.fails = 0;
         return { ok: true };
     }
 
