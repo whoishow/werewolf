@@ -401,7 +401,7 @@ function prunePendingRegs() {
     pendingRegs.forEach((v, k) => { if (!v || v.expires < now) pendingRegs.delete(k); });
 }
 
-function randCode8() { return String(crypto.randomInt(10000000, 100000000)); }
+function randCode() { return String(crypto.randomInt(100000, 1000000)); }
 function codeHash(code) { return crypto.createHash('sha256').update(String(code) + '|' + TOKEN_SECRET).digest('hex'); }
 function normalizeQq(q) { const s = String(q || '').trim(); return /^[1-9][0-9]{4,11}$/.test(s) ? s : ''; }
 function maskQq(q) { const s = String(q || ''); return s.length >= 5 ? s.slice(0, 2) + '****' + s.slice(-2) : s; }
@@ -457,10 +457,10 @@ async function sendCodeFlow(purpose, user, qq, req, label) {
         return out;
     }
     if (left > 0) return { ok: false, cooldown: left, msg: '发送太频繁，请 ' + left + ' 秒后再发验证码' };
-    const code = randCode8();
+    const code = randCode();
     let mailRes;
     try {
-        mailRes = await mailer.sendCodeMail(address, '【狼人杀】' + (label || '验证码'), code, label || '验证');
+        mailRes = await mailer.sendCodeMail(address, '【狼人杀】' + (label || '') + '验证码', code, label || '邮箱');
     } catch (err) {
         log('Error', '邮件发送失败：' + err.message);
         return { ok: false, msg: '邮件发送失败：' + err.message + '（请检查 data/domian.txt 域名是否已填、服务器出站 25 端口是否放行，或查 data/mail-outbox.log）' };
@@ -568,7 +568,7 @@ function finishPasswordLogin(req, res, row, fp, extra) {
             if (!row.qq) return issue({ needBindQq: true, msg: '登录成功（未绑定邮箱，暂未开启异常邮箱验证）' });
             const challenge = crypto.randomBytes(16).toString('hex');
             pendingLogins.set(challenge, { username: row.username, ip: ip, fp: fp || '', expires: Date.now() + 5 * 60 * 1000, row: row });
-            sendCodeFlow('login', row.username, row.qq, req, '异常登录验证').then(sent => {
+            sendCodeFlow('login', row.username, row.qq, req, '登录').then(sent => {
                 if (!sent.ok) return res.status(429).json({ ok: false, needEmailCode: false, msg: sent.msg });
                 res.json({ ok: true, needEmailCode: true, challenge: challenge, maskedMail: maskMail(row.qq), maskedQq: maskQq(row.qq), reason: reason || '登录环境有变化', expiresIn: 1800, cooldown: sent.cooldown || 300, msg: sent.msg, devCode: sent.devCode });
             });
@@ -642,7 +642,7 @@ app.post('/api/auth/resend-code', (req, res) => {
     if (!p || p.expires < Date.now()) return res.status(400).json({ ok: false, msg: '验证已过期，请重新登录' });
     db.get('SELECT qq FROM users WHERE username = ?', [p.username], (e, row) => {
         if (!row || !row.qq) return res.status(400).json({ ok: false, msg: '账号未绑定 QQ' });
-        sendCodeFlow('login', p.username, row.qq, req, '异常登录验证').then(out => res.json(out));
+        sendCodeFlow('login', p.username, row.qq, req, '登录').then(out => res.json(out));
     });
 });
 
@@ -689,7 +689,7 @@ app.post('/api/forgot/reset', (req, res) => {
     db.get('SELECT * FROM users WHERE username = ? COLLATE NOCASE', [u], (e, row) => {
         if (e || !row) return res.status(404).json({ ok: false, msg: '账号不存在' });
         const okCode = verifyEmailCode('reset', row.username, b.code, qq);
-        if (!okCode) return res.status(400).json({ ok: false, msg: '8 位验证码错误或已过期（有效期 30 分钟）' });
+        if (!okCode) return res.status(400).json({ ok: false, msg: '6 位验证码错误或已过期（有效期 30 分钟）' });
         if (np.length < 6 || np.length > 64) return res.status(400).json({ ok: false, msg: '新密码需要 6–64 位' });
         bcrypt.hash(np, 10).then(hash => {
             db.run('UPDATE users SET password = ?, qq = ? WHERE id = ?', [hash, row.qq || qq, row.id], (e2) => {
@@ -708,10 +708,10 @@ app.post('/api/qq/send-bind-code', rateLimit(60 * 60 * 1000, 20, 'qq-bind'), (re
     const mail = normalizeMail(body.email !== undefined && body.email !== '' ? body.email : body.qq);
     const qq = mail ? mail.contact : '';
     if (!qq) return res.status(400).json({ ok: false, msg: '请填写正确的邮箱地址（或 5–12 位 QQ 号）' });
-    sendCodeFlow('bind', me, qq, req, '账号绑定').then(out => res.json(out));
+    sendCodeFlow('bind', me, qq, req, '绑定邮箱').then(out => res.json(out));
 });
 
-// 注册第一步：凭注册令牌 + 滑块验证，向用户填写的邮箱发送 8 位验证码（邮箱地址或 5–12 位 QQ 号均可）
+// 注册第一步：凭注册令牌 + 滑块验证，向用户填写的邮箱发送 6 位验证码（邮箱地址或 5–12 位 QQ 号均可）
 app.post('/api/qq/reg-send-code', rateLimit(60 * 60 * 1000, 20, 'reg-bind'), (req, res) => {
     const b = req.body || {};
     const token = String(b.regToken || '');
@@ -721,7 +721,7 @@ app.post('/api/qq/reg-send-code', rateLimit(60 * 60 * 1000, 20, 'reg-bind'), (re
     if (!cap.ok) return res.status(400).json({ ok: false, needCaptcha: true, msg: cap.msg });
     const mail = normalizeMail(b.email !== undefined && b.email !== '' ? b.email : b.qq);
     if (!mail) return res.status(400).json({ ok: false, msg: '请填写正确的邮箱地址（或 5–12 位 QQ 号）' });
-    sendCodeFlow('reg', p.user, mail.contact, req, '注册邮箱验证').then(out => res.json(out));
+    sendCodeFlow('reg', p.user, mail.contact, req, '注册').then(out => res.json(out));
 });
 
 // 注册第二步：校验邮箱验证码，通过后才创建账号并绑定该邮箱
@@ -732,7 +732,7 @@ app.post('/api/qq/reg-bind', rateLimit(60 * 60 * 1000, 30, 'reg-bind'), (req, re
     if (!p || p.expires < Date.now()) { pendingRegs.delete(token); return res.status(400).json({ ok: false, msg: '注册已过期，请返回重新填写账号和密码' }); }
     const mail = normalizeMail(b.email !== undefined && b.email !== '' ? b.email : b.qq);
     if (!mail) return res.status(400).json({ ok: false, msg: '请填写正确的邮箱地址（或 5–12 位 QQ 号）' });
-    if (!/^\d{8}$/.test(String(b.code || '').trim())) return res.status(400).json({ ok: false, msg: '请输入 8 位数字验证码' });
+    if (!/^\d{6}$/.test(String(b.code || '').trim())) return res.status(400).json({ ok: false, msg: '请输入 6 位数字验证码' });
     if (!verifyEmailCode('reg', p.user, b.code, mail.contact)) return res.status(400).json({ ok: false, msg: '邮箱验证码错误或已过期（30 分钟有效）' });
     db.get('SELECT username FROM users WHERE username = ? COLLATE NOCASE AND deleted_at = 0', [p.user], (e0, dup) => {
         if (dup) { pendingRegs.delete(token); return res.status(409).json({ ok: false, msg: '账号已被注册，请返回换一个账号名' }); }

@@ -229,10 +229,12 @@ function createMailer(rootDir) {
     const outboxFile = path.join(rootDir, 'data', 'mail-outbox.log');
     const templateFile = path.join(rootDir, 'data', 'emali.txt');
     const templateFileAlt = path.join(rootDir, 'data', 'email.txt');
+    /* 内置模板：data/ 下没有自定义模板时使用，随仓库一起发布 */
+    const templateBuiltin = path.join(__dirname, 'mail-template.html');
     const lastSent = new Map();
 
     function readTemplate() {
-        for (const f of [templateFile, templateFileAlt]) {
+        for (const f of [templateFile, templateFileAlt, templateBuiltin]) {
             try {
                 const t = fs.readFileSync(f, 'utf8');
                 if (t.trim()) return t;
@@ -241,10 +243,10 @@ function createMailer(rootDir) {
         return '';
     }
 
-    // 邮件正文里的 {{cid}} 图片：从 public/mail-scene.png 读取，作为内嵌附件发送
+    // 邮件正文里的 cid 图片：整张场景图、山脊带，作为内嵌附件发送（客户端会屏蔽 CSS 背景图，所以都用 img）
     const inlineAssets = [
-        { cid: 'wolf-scene@mail', file: 'mail-scene.png', type: 'image/png' },
-        { cid: 'wolf-moon@mail', file: 'mail-moon.png', type: 'image/png' }
+        { cid: 'wolf-hero@mail', file: 'mail-hero.jpg', type: 'image/jpeg' },
+        { cid: 'wolf-ridge@mail', file: 'mail-ridge.png', type: 'image/png' }
     ];
     function buildInlineParts(html) {
         if (!html) return [];
@@ -271,14 +273,14 @@ function createMailer(rootDir) {
         return out;
     }
 
-    // 用 data/emali.txt 的 HTML 模板渲染正文（{{scene}} / {{code}} / {{domain}}）
+    // 用 data/emali.txt 的 HTML 模板渲染正文（{{scene}} / {{code}} / {{domain}} / {{from}}）
     function renderTemplate(scene, code) {
         const tpl = readTemplate();
         if (!tpl) return '';
         const c = getConfig();
         const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
         return tpl
-            .replace(/\{\{\s*scene\s*\}\}/g, esc(scene || '验证'))
+            .replace(/\{\{\s*scene\s*\}\}/g, esc(scene || '邮箱'))
             .replace(/\{\{\s*code\s*\}\}/g, esc(code || ''))
             .replace(/\{\{\s*domain\s*\}\}/g, esc(c.domain || ''))
             .replace(/\{\{\s*from\s*\}\}/g, esc(c.from || ''));
@@ -374,7 +376,7 @@ function createMailer(rootDir) {
     async function sendCodeMail(to, subject, code, sceneLabel) {
         fs.mkdirSync(path.dirname(outboxFile), { recursive: true });
         const c = getConfig();
-        const body = '你的' + (sceneLabel || '验证') + '验证码是：' + code + '\n\n验证码 30 分钟内有效，每个用途最多每 2 分钟发送一次。\n如果这不是你的操作，请忽略本邮件。';
+        const body = '你的' + (sceneLabel || '邮箱') + '验证码是：' + code + '\n\n验证码 30 分钟内有效，每个用途最多每 2 分钟发送一次。\n如果这不是你的操作，请忽略本邮件。';
         const html = renderTemplate(sceneLabel || '验证', code);
         if (html) {
             try {
@@ -384,7 +386,7 @@ function createMailer(rootDir) {
             } catch (e) { }
         }
         if (!isConfigured()) {
-            const line = '[' + new Date().toISOString() + '] 收件人=' + to + ' 用途=' + (sceneLabel || '验证码') + ' 8位验证码=' + code + '（未在 data/domian.txt 配置域名，写入本地记录）\n';
+            const line = '[' + new Date().toISOString() + '] 收件人=' + to + ' 用途=' + (sceneLabel || '验证码') + ' 6位验证码=' + code + '（未在 data/domian.txt 配置域名，写入本地记录）\n';
             fs.appendFileSync(outboxFile, line, { mode: 0o600 });
             return { sent: false, outbox: true, msg: '已生成验证码（未在 data/domian.txt 填入网站域名，已暂存到 data/mail-outbox.log）' };
         }

@@ -86,7 +86,20 @@ smtp_user=account@example.com
 smtp_pass=授权码
 ```
 
-验证码为 8 位数字，30 分钟内有效，同一用途每 2 分钟最多发送一次。
+验证码为 6 位数字，30 分钟内有效，同一用途每 2 分钟最多发送一次。
+
+邮件正文模板默认取 `server/mail-template.html`，可直接修改这个文件调整样式。
+如果需要单独定制，把模板复制成 `data/emali.txt`，服务会优先使用它，可用的占位符有
+`{{code}}`、`{{scene}}`、`{{domain}}`、`{{from}}`。其中 `{{scene}}` 是动作词，按用途分别传`注册`、`登录`、`重置密码`、`绑定邮箱`，标题因此显示为「注册验证码」「登录验证码」等，不会再出现重复的「验证」。
+正文结构分三段，都用 `<img src="cid:...">` 而不是 CSS 背景图：
+顶部是场景头图（`cid:wolf-hero@mail`，取自 `public/mail-hero.jpg`：星点、冷月、扁平云、三层山脊、松林剪影，
+下缘渐隐到底色），中间是单栏卡片（小标、标题、有效期、验证码与复制按钮），
+卡片下沿是山脊带（`cid:wolf-ridge@mail`，取自 `public/mail-ridge.png`）。
+手机邮箱会丢弃背景图和事件属性，所以不用背景铺底、也不用脚本。
+邮件里做不到“点一下就复制”，也就不放按钮：验证码整段可长按选中（`user-select:all`），
+下方一行小字提示长按复制，点了不会跳站。
+配色与夜间模式同一套：底色 `#0b0f14`、卡片 `#0e1a28`、页脚 `#0a1420`、强调 `#8fb6e2`。
+图片被邮箱拦截时回退为同色深底，文字仍然可读。
 
 ## 目录结构
 
@@ -100,6 +113,7 @@ server/logs.js     运行日志与对局日志
 server/pages.js    页面模板与 HTTP 状态页
 server/tui.js      终端控制台
 server/mailer.js   验证码邮件发送
+server/mail-template.html  验证码邮件正文模板
 server/captcha.js  滑块验证
 server/store.js    SQLite 封装
 public/            前端页面、样式与交互脚本

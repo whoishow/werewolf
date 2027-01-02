@@ -4221,8 +4221,8 @@ async function login() {
             if ($('auth-main-fields')) $('auth-main-fields').style.display = 'none';
             if ($('auth-email-step')) $('auth-email-step').style.display = 'block';
             const tip = $('auth-code-tip');
-            if (tip) tip.innerText = (data.reason || '登录环境有变化') + '，已向 ' + mailShown(data) + ' 发送 8 位验证码（30 分钟内有效）' + (data.devCode ? '。本机测试码：' + data.devCode : '');
-            codeSentPopup('已向 ' + mailShown(data) + ' 发送 8 位验证码，30 分钟内有效，请查收邮件');
+            if (tip) tip.innerText = (data.reason || '登录环境有变化') + '，已向 ' + mailShown(data) + ' 发送 6 位验证码（30 分钟内有效）' + (data.devCode ? '。本机测试码：' + data.devCode : '');
+            codeSentPopup('已向 ' + mailShown(data) + ' 发送 6 位验证码，30 分钟内有效，请查收邮件');
             wSetMsg('msg-box', '', false);
             if ($('login-email-code')) $('login-email-code').focus();
             return;
@@ -4238,7 +4238,7 @@ async function login() {
 
 async function submitLoginEmailCode() {
     const code = $('login-email-code') ? $('login-email-code').value.trim() : '';
-    if (!/^\d{8}$/.test(code)) return showMsg('请输入 8 位数字验证码', true);
+    if (!/^\d{6}$/.test(code)) return showMsg('请输入 6 位数字验证码', true);
     const btn = $('login-code-submit');
     if (btn) btn.disabled = true;
     try {
@@ -4309,7 +4309,7 @@ async function sendBindRegCode() {
 
 async function submitBindRegCode() {
     const code = $('bind-code') ? $('bind-code').value.trim() : '';
-    if (!/^\d{8}$/.test(code)) return showMsg('请输入 8 位数字验证码', true);
+    if (!/^\d{6}$/.test(code)) return showMsg('请输入 6 位数字验证码', true);
     const mail = $('bind-mail') ? $('bind-mail').value.trim() : '';
     const regToken = (pendingReg && pendingReg.regToken) || '';
     if (!regToken) { showMsg('注册已过期，请返回重新填写账号和密码', true); resetEmailStep(); return; }
@@ -4358,7 +4358,7 @@ async function forgotNext() {
     const d = await postJson('/api/forgot/send-code', Object.assign({ user: u, email: mail }, captchaPayload('fg')));
     if (!d || !d.ok) { wSetMsg('forgot-msg', (d && d.msg) || '发送失败', true); loadSlider('fg'); return; }
     forgotState = { user: u, qq: mail };
-    if ($('forgot-target')) $('forgot-target').innerText = '验证码已发至 ' + mailAddressOf(mail) + '（若账号已绑定其他邮箱会被拦截），30 分钟内有效，5 分钟内最多发一次';
+    if ($('forgot-target')) $('forgot-target').innerText = '验证码已发至 ' + mailAddressOf(mail) + '（若账号已绑定其他邮箱会被拦截），30 分钟内有效，2 分钟内最多发一次';
     if ($('forgot-step1')) $('forgot-step1').style.display = 'none';
     if ($('forgot-step2')) $('forgot-step2').style.display = 'block';
     wSetMsg('forgot-msg', d.outbox ? '服务器未配置 SMTP，验证码已写入服务器 data/mail-outbox.log' + (d.devCode ? '（本机测试码：' + d.devCode + '）' : '') : '验证码已发送到邮箱，请查收邮件', false);
@@ -4368,7 +4368,7 @@ async function forgotNext() {
 async function forgotReset() {
     const code = $('forgot-code') ? $('forgot-code').value.trim() : '';
     const pwd = $('forgot-pwd') ? $('forgot-pwd').value : '';
-    if (!/^\d{8}$/.test(code)) return wSetMsg('forgot-msg', '请填写邮件里的 8 位验证码', true);
+    if (!/^\d{6}$/.test(code)) return wSetMsg('forgot-msg', '请填写邮件里的 6 位验证码', true);
     if (pwd.length < 6) return wSetMsg('forgot-msg', '新密码至少 6 位', true);
     const d = await postJson('/api/forgot/reset', { user: forgotState.user, email: forgotState.qq, code: code, newPwd: pwd });
     if (!d || !d.ok) return wSetMsg('forgot-msg', (d && d.msg) || '重置失败', true);

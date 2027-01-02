@@ -140,7 +140,7 @@
                         </button>
                     </div>
 
-                    <div class="or-line"><span>已存在的房间码</span></div>
+                    <div class="or-line"><span>加入已有房间</span></div>
                     <div class="join-row">
                         <input type="text" id="join-id" class="join-id-input" name="room_code"
                                inputmode="numeric" pattern="[0-9]*" maxlength="6" aria-label="六位房间码"
@@ -583,8 +583,8 @@
                     <div class="pf-field">
                         <label class="pf-label" for="pf-qq-code">邮箱验证码</label>
                         <div class="pf-qq-row">
-                            <input type="text" id="pf-qq-code" inputmode="numeric" autocomplete="off" maxlength="8"
-                                   placeholder="8 位数字">
+                            <input type="text" id="pf-qq-code" inputmode="numeric" autocomplete="off" maxlength="6"
+                                   placeholder="6 位数字">
                             <button type="button" class="btn plain pf-mini-btn" onclick="sendBindCode()">发送验证码</button>
                         </div>
                     </div>
@@ -593,7 +593,7 @@
 
                 <section class="pf-sec">
                     <div class="pf-sec-head"><h3>异常登录邮箱验证</h3><span class="pf-sec-note" id="pf-skip-state">读取中…</span></div>
-                    <div class="pf-sec-hint">当 IP 网段或设备指纹差异较大时，会发 8 位邮箱验证码确认。开启后可在前 5 次自动跳过验证，用完即止</div>
+                    <div class="pf-sec-hint">当 IP 网段或设备指纹差异较大时，会发 6 位邮箱验证码确认。开启后可在前 5 次自动跳过验证，用完即止</div>
                     <button type="button" class="btn plain" id="pf-skip-btn" onclick="toggleSkipLogin()">切换自动跳过</button>
                 </section>
 
@@ -774,8 +774,8 @@
                     <button class="btn" type="button" id="login-submit" onclick="login()">进入对局</button>
                 </div>
                 <div id="auth-email-step" style="display:none;">
-                    <p class="auth-code-tip" id="auth-code-tip">请输入 QQ 邮箱收到的 8 位验证码</p>
-                    <input type="text" id="login-email-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="8位验证码（30分钟内有效）">
+                    <p class="auth-code-tip" id="auth-code-tip">请输入 QQ 邮箱收到的 6 位验证码</p>
+                    <input type="text" id="login-email-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6位验证码（30分钟内有效）">
                     <button class="btn" type="button" id="login-code-submit" onclick="submitLoginEmailCode()">验证并登录</button>
                     <div class="auth-two-links">
                         <button type="button" class="forgot-link" onclick="resendLoginEmailCode()">重新发送</button>
@@ -783,7 +783,7 @@
                     </div>
                 </div>
                 <div id="auth-bind-step" style="display:none;">
-                    <p class="auth-code-tip" id="auth-bind-tip">填写常用 QQ 号并完成滑块验证，我们会向该 QQ 邮箱发送 8 位验证码</p>
+                    <p class="auth-code-tip" id="auth-bind-tip">填写常用 QQ 号并完成滑块验证，我们会向该 QQ 邮箱发送 6 位验证码</p>
                     <div id="auth-bind-step1">
                         <input type="text" id="bind-mail" inputmode="numeric" maxlength="12" enterkeyhint="send"
                                onkeydown="if(event.key==='Enter'){event.preventDefault();sendBindRegCode();}"
@@ -808,8 +808,8 @@
                     </div>
                     <div id="auth-bind-step2" style="display:none;">
                         <p class="auth-code-tip" id="bind-target"></p>
-                        <input type="text" id="bind-code" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="go" maxlength="8"
-                               onkeydown="if(event.key==='Enter'){event.preventDefault();submitBindRegCode();}" placeholder="8位验证码（30分钟内有效）">
+                        <input type="text" id="bind-code" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="go" maxlength="6"
+                               onkeydown="if(event.key==='Enter'){event.preventDefault();submitBindRegCode();}" placeholder="6位验证码（30分钟内有效）">
                         <button class="btn" type="button" id="bind-submit" onclick="submitBindRegCode()">完成注册并进入对局</button>
                         <div class="auth-two-links">
                             <button type="button" class="forgot-link" onclick="backBindStep1()">重新发送</button>
@@ -826,7 +826,7 @@
             <button class="close-btn" type="button" onclick="closeForgot()" aria-label="关闭找回密码">×</button>
             <div class="auth-kicker">找回密码</div>
             <h2>邮箱验证码找回</h2>
-            <p class="auth-sub">密保问题已取消，改由绑定的邮箱接收 8 位验证码</p>
+            <p class="auth-sub">密保问题已取消，改由绑定的邮箱接收 6 位验证码</p>
             <div id="forgot-msg" class="msg"></div>
             <div id="forgot-step1">
                 <input type="text" id="forgot-user" name="forgot_user" autocomplete="username" maxlength="20" placeholder="账号">
@@ -847,12 +847,12 @@
                     </div>
                     <div class="slider-foot"><span id="fg-slider-state">未完成验证</span><button type="button" class="slider-refresh" onclick="loadSlider('fg')">换一张</button></div>
                 </div>
-                <button class="btn" type="button" onclick="forgotNext()">发送 8 位验证码</button>
+                <button class="btn" type="button" onclick="forgotNext()">发送 6 位验证码</button>
                 <div class="auth-two-links"><button type="button" class="forgot-link" onclick="closeForgot()">返回登录</button></div>
             </div>
             <div id="forgot-step2" style="display:none;">
                 <p class="auth-code-tip" id="forgot-target"></p>
-                <input type="text" id="forgot-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="邮件里的 8 位验证码（30 分钟内有效）">
+                <input type="text" id="forgot-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="邮件里的 6 位验证码（30 分钟内有效）">
                 <input type="password" id="forgot-pwd" name="forgot_new_password" autocomplete="new-password" maxlength="64" placeholder="新密码（6-64 位）"
                        onkeydown="if(event.key==='Enter'){event.preventDefault();forgotReset();}">
                 <button class="btn" type="button" onclick="forgotReset()">重置密码</button>
