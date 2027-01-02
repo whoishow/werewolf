@@ -1152,9 +1152,9 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     let sessionExpiredRedirecting = false;
     function isSessionExpiredMsg(status, d) {
         if (status !== 401 || !d || !d.msg) return false;
-        const m = String(d.msg);
-        if (m.indexOf('管理员') >= 0) return false;
-        return m.indexOf('登录状态已失效') >= 0 || m.indexOf('请先登录') === 0;
+        const m = String(d.msg).trim();
+        /* 只认服务端明确的会话失效文案，避免「请先登录并进入该房间后再查看日志」这类权限提示把人踢下线 */
+        return m === '请先登录' || m === '登录状态已失效' || m === '登录状态已失效，请重新登录';
     }
     function handleSessionExpired() {
         if (sessionExpiredRedirecting) return;
