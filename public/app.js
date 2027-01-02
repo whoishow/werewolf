@@ -1156,18 +1156,37 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         /* 只认服务端明确的会话失效文案，避免「请先登录并进入该房间后再查看日志」这类权限提示把人踢下线 */
         return m === '请先登录' || m === '登录状态已失效' || m === '登录状态已失效，请重新登录';
     }
+    /* 失效提示条：当前页先显示，再自动跳转登录界面 */
+    function showSessionExpiredToast() {
+        let el = $('session-expired-toast');
+        if (!el) {
+            el = ce('div');
+            el.id = 'session-expired-toast';
+            el.setAttribute('data-dn', '');
+            el.setAttribute('role', 'alert');
+            el.innerText = '登录状态已失效，请重新登录';
+            document.body.appendChild(el);
+        }
+        el.classList.add('on');
+        setTimeout(function () { el.classList.remove('on'); }, 3000);
+    }
     function handleSessionExpired() {
         if (sessionExpiredRedirecting) return;
-        sessionExpiredRedirecting = true;
+        const hadSession = !!(userToken || localStorage.getItem('wolf_token') || sessionStorage.getItem('wolf_user'));
         localStorage.removeItem('wolf_token');
         sessionStorage.removeItem('wolf_user');
         sessionStorage.removeItem('wolf_nick');
         sessionStorage.removeItem('wolf_admin');
         sessionStorage.removeItem('wolf_admin_token');
-        sessionStorage.setItem('wolf_relogin', '1');
+        sessionStorage.removeItem('wolf_room');
         userToken = '';
         currentUser = '';
-        location.href = location.pathname;
+        /* 本来就没有登录态：不跳转，避免未登录页面被 401 反复刷新 */
+        if (!hadSession) return;
+        sessionExpiredRedirecting = true;
+        sessionStorage.setItem('wolf_relogin', '1');
+        showSessionExpiredToast();
+        setTimeout(function () { location.replace(location.pathname + location.search); }, 1200);
     }
     function logout() {
         sessionStorage.removeItem('wolf_user');
@@ -3825,7 +3844,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     socket.on('serverShutdown', function () { location.href = '/fix/fix.html'; });
 
     socket.on('errorMsg', function (msg) {
-        if (msg && msg.indexOf('登录状态已失效') >= 0) {
+        if (msg && (msg.indexOf('登录状态已失效') >= 0 || String(msg).trim() === '请先登录')) {
             handleSessionExpired();
             return;
         }
