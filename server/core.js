@@ -223,14 +223,8 @@ initDatabases();
 
 const ADMIN_INI_FILE = path.join(ROOT, 'admin.ini');
 
-// 管理员初始口令：每次创建或重置时随机生成，只打印到控制台，不写进代码或磁盘
-const ADMIN_PWD_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-function randomAdminPassword() {
-    const buf = crypto.randomBytes(18);
-    let out = '';
-    for (let i = 0; i < buf.length; i++) out += ADMIN_PWD_CHARS[buf[i] % ADMIN_PWD_CHARS.length];
-    return out;
-}
+// 管理员默认口令：首次创建或删除 admin.ini 重置后使用，登录后请立即修改
+const ADMIN_DEFAULT_PASSWORD = 'werewolfadmin777';
 
 function writeAdminIni(firstrun) {
     const body = 'firstrun=' + (firstrun ? 'true' : 'false') + '\n';
@@ -266,7 +260,7 @@ const ADMIN_FIRST_RUN = readAdminIni();
 
 function ensureAdminAccount() {
     db.run("UPDATE users SET total_games = wins WHERE wins > total_games", () => {});
-    const initial = randomAdminPassword();
+    const initial = ADMIN_DEFAULT_PASSWORD;
     const hash = bcrypt.hashSync(initial, 10);
 
     db.get("SELECT username FROM users WHERE username = 'admin'", [], (err, row) => {
@@ -278,10 +272,10 @@ function ensureAdminAccount() {
                     if (e3) return log('Error', '重置管理员密码失败：' + e3.message);
                     writeAdminIni(false);
                     console.log('\n  管理员口令已重置  账号：admin   新密码：' + initial);
-                    console.log('  该密码为随机生成且只显示这一次，请登录后立即在「账号设置」里修改\n');
+                    console.log('  这是默认口令，请登录后立即在「账号设置」里修改\n');
                     revokeUserTokens('admin');
                     adminTokens.clear();
-                    log('WARN', '管理员口令已按 admin.ini 缺失重置为随机口令，旧会话已失效');
+                    log('WARN', '管理员口令已按 admin.ini 缺失重置为默认口令，旧会话已失效，请立即修改');
                 });
                 return;
             }
@@ -296,8 +290,8 @@ function ensureAdminAccount() {
                 if (e2) return log('Error', '创建管理员账号失败：' + e2.message);
                 writeAdminIni(false);
                 console.log('\n  管理员账号已创建  账号：admin   初始密码：' + initial);
-                console.log('  该密码为随机生成且只显示这一次，请登录后立即在「账号设置」里修改\n');
-                log('WARN', '管理员账号已创建，随机初始口令已输出到控制台，请登录后立即修改');
+                console.log('  这是默认口令，请登录后立即在「账号设置」里修改\n');
+                log('WARN', '管理员账号已创建，使用默认口令，请登录后立即修改');
             });
     });
 }
