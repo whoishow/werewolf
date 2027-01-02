@@ -4084,6 +4084,13 @@ async function loadSlider(prefix) {
         st.id = d.id; st.pct = 10; st.moved = false; st.dragMs = 0;
         const art = $(prefix + '-slider-art');
         if (art) art.innerHTML = d.pieceSvg;
+        const pieceEl = $(prefix + '-slider-piece');
+        if (pieceEl) {
+            const svg = pieceEl.querySelector('svg');
+            const path = pieceEl.querySelector('path');
+            if (svg && d.pieceViewBox) svg.setAttribute('viewBox', d.pieceViewBox);
+            if (path && d.piecePath) path.setAttribute('d', d.piecePath);
+        }
         paintSlider(prefix);
         const state = $(prefix + '-slider-state');
         if (state) { state.innerText = '未完成验证'; state.classList.remove('ok'); }
@@ -4095,7 +4102,7 @@ async function loadSlider(prefix) {
 function paintSlider(prefix) {
     const st = SLIDERS[prefix];
     const piece = $(prefix + '-slider-piece'), fill = $(prefix + '-slider-fill'), handle = $(prefix + '-slider-handle');
-    if (piece) piece.style.left = 'calc(' + st.pct + '% - 4.665%)';
+    if (piece) piece.style.left = 'calc(' + st.pct + '% - 4.6667%)';
     if (fill) fill.style.width = st.pct + '%';
     if (handle) handle.style.left = 'calc(' + st.pct + '% - 20px)';
 }

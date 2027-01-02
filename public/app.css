@@ -2097,7 +2097,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--f
 .slider-widget { margin: 2px 0 14px; user-select: none; -webkit-user-select: none; }
 .slider-track { position: relative; height: 44px; border-radius: 10px; overflow: hidden; background: #e4eefa; border: 1px solid rgba(32,34,31,.1); touch-action: none; }
 .slider-art, .slider-art svg { display: block; width: 100%; height: 100%; }
-.slider-piece { position: absolute; top: 25%; width: 9.33%; height: 54.5%; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.16)); }
+.slider-piece { position: absolute; top: 25%; width: 9.3333%; height: 50%; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.16)); }
 .slider-piece svg { width: 100%; height: 100%; fill: #ffffff; stroke: #2f322d; stroke-width: 1.4px; }
 .slider-bar { position: relative; height: 38px; margin-top: 8px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; touch-action: none; cursor: grab; }
 .slider-bar:active { cursor: grabbing; }
