@@ -65,38 +65,96 @@ function encodePng(w, h, rgb) {
     ]);
 }
 
+/* 缺口与干扰块填充色和背景一致，只有 1px 描边：整块亮度没有差别，按像素均值挑不出来 */
+const BG_RGB = [228, 238, 250];
+const LINE_RGB = [190, 207, 227];
+
+/* 每块描边的总暗量随机（不是深浅随机）：平方、圆、三角的周长不同，只有按总暗量随机才不泄露"哪块是缺口" */
+function edgeColor(contrast) {
+    return [BG_RGB[0] - contrast - 4, BG_RGB[1] - contrast - 2, BG_RGB[2] - contrast];
+}
+
+/* 形状边界像素（1px 描边） */
+function ringPixels(shape, w, h) {
+    const out = [];
+    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+        if (!insideShape(shape, px + 0.5, py + 0.5, w, h)) continue;
+        const isEdge = !insideShape(shape, px - 0.5, py + 0.5, w, h)
+            || !insideShape(shape, px + 1.5, py + 0.5, w, h)
+            || !insideShape(shape, px + 0.5, py - 0.5, w, h)
+            || !insideShape(shape, px + 0.5, py + 1.5, w, h);
+        if (isEdge) out.push([px, py]);
+    }
+    return out;
+}
+
+/* 画一块形状：内部填 fill，边界像素画 edge */
+function drawShapeBlock(put, shape, w, h, dx, dy, fill) {
+    const ring = ringPixels(shape, w, h);
+    const ringSet = new Set(ring.map(function (p) { return p[1] * w + p[0]; }));
+    const totalDark = 1800 + crypto.randomInt(3000);
+    const contrast = Math.max(18, Math.min(96, Math.round(totalDark / Math.max(ring.length, 1))));
+    const edge = edgeColor(contrast);
+    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+        if (!insideShape(shape, px + 0.5, py + 0.5, w, h)) continue;
+        const isEdge = ringSet.has(py * w + px);
+        if (isEdge) put(dx + px, dy + py, edge[0], edge[1], edge[2]);
+        else put(dx + px, dy + py, fill[0], fill[1], fill[2]);
+    }
+}
+
 /* 缺口位置只存在于像素里，接口不再下发坐标 */
-function drawBoard(shape, w, h, x, y) {
+function drawBoard(shape, w, h, x, y, decoys) {
     const rgb = Buffer.alloc(IMG_W * IMG_H * 3);
     const put = function (px, py, r, g, b) {
         if (px < 0 || px >= IMG_W || py < 0 || py >= IMG_H) return;
         const i = (py * IMG_W + px) * 3;
         rgb[i] = r; rgb[i + 1] = g; rgb[i + 2] = b;
     };
-    for (let py = 0; py < IMG_H; py++) for (let px = 0; px < IMG_W; px++) put(px, py, 228, 238, 250);
-    /* 干扰斜线：位置、斜率、长度都随机；颜色与缺口填充相同，脚本没法靠颜色把缺口单独挑出来 */
+    for (let py = 0; py < IMG_H; py++) for (let px = 0; px < IMG_W; px++) put(px, py, BG_RGB[0], BG_RGB[1], BG_RGB[2]);
+    /* 干扰斜线：位置、斜率、长度都随机 */
     for (let k = 0; k < 9; k++) {
         const x0 = crypto.randomInt(IMG_W + 60) - 60;
         const y0 = crypto.randomInt(IMG_H);
         const slope = Math.random() * 2 - 1;
         const len = 30 + crypto.randomInt(50);
-        for (let t = 0; t < len; t++) put(Math.round(x0 + t), Math.round(y0 + t * slope), 190, 207, 227);
+        for (let t = 0; t < len; t++) put(Math.round(x0 + t), Math.round(y0 + t * slope), LINE_RGB[0], LINE_RGB[1], LINE_RGB[2]);
     }
-    /* 缺口：比背景略深的一段色块，无额外描边 */
-    const dx = Math.round(x), dy = Math.round(y);
-    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
-        if (!insideShape(shape, px + 0.5, py + 0.5, w, h)) continue;
-        put(dx + px, dy + py, 190, 207, 227);
-    }
+    /* 干扰块：与缺口同尺寸、同样只有 1px 描边，形状取缺口以外的三种 */
+    (decoys || []).forEach(function (d) {
+        drawShapeBlock(put, d.shape, d.w, d.h, d.x, d.y, BG_RGB);
+    });
+    /* 缺口：填充与背景同色，只有 1px 描边 */
+    drawShapeBlock(put, shape, w, h, Math.round(x), Math.round(y), BG_RGB);
     /* 噪点覆盖整图（含缺口）：人能看清形状，脚本难以按纯色切块 */
     for (let py = 0; py < IMG_H; py++) for (let px = 0; px < IMG_W; px++) {
         const i = (py * IMG_W + px) * 3;
-        const d = Math.round(Math.random() * 44 - 22);
+        const d = Math.round(Math.random() * 32 - 16);
         rgb[i] = Math.max(0, Math.min(255, rgb[i] + d));
         rgb[i + 1] = Math.max(0, Math.min(255, rgb[i + 1] + d));
         rgb[i + 2] = Math.max(0, Math.min(255, rgb[i + 2] + d));
     }
     return rgb;
+}
+
+/* 干扰块：与缺口同尺寸同描边，形状取缺口以外的三种（同尺寸让按窗口均值/暗度挑不出来） */
+function buildDecoys(shape, w, h, holeX) {
+    const out = [];
+    const count = 3 + crypto.randomInt(2);
+    const others = SHAPE_NAMES.filter(function (s) { return s !== shape; });
+    const taken = [{ x: holeX, w: w }];
+    for (let i = 0; i < count; i++) {
+        for (let attempt = 0; attempt < 60; attempt++) {
+            const dShape = others[crypto.randomInt(others.length)];
+            const dx = 2 + crypto.randomInt(IMG_W - w - 4);
+            const clash = taken.some(function (t) { return Math.abs(dx - t.x) < (w + t.w) / 2 + 10; });
+            if (clash) continue;
+            taken.push({ x: dx, w: w });
+            out.push({ shape: dShape, w: w, h: h, x: dx, y: Math.round((44 - h) / 2) });
+            break;
+        }
+    }
+    return out;
 }
 
 function createSliderCaptcha() {
@@ -119,7 +177,7 @@ function createSliderCaptcha() {
         items.set(id, { target: target, shape: shape, w: w, h: h, created: Date.now(), expires: Date.now() + 180000 });
         const x = Math.round((target / 100 * 300 - w / 2) * 100) / 100;
         const y = Math.round(((44 - h) / 2) * 100) / 100;
-        const bg = 'data:image/png;base64,' + encodePng(IMG_W, IMG_H, drawBoard(shape, w, h, x, y)).toString('base64');
+        const bg = 'data:image/png;base64,' + encodePng(IMG_W, IMG_H, drawBoard(shape, w, h, x, y, buildDecoys(shape, w, h, x))).toString('base64');
         return {
             ok: true, id: id, bg: bg,
             piecePath: piece,
