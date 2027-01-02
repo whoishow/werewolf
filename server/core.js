@@ -695,9 +695,11 @@ app.post('/api/forgot/send-code', rateLimit(60 * 60 * 1000, 12, 'forgot-send'), 
     if (!cap.ok) return res.status(400).json({ ok: false, needCaptcha: true, msg: cap.msg });
     if (!mail) return res.status(400).json({ ok: false, msg: '请填写正确的邮箱地址（或 5–12 位 QQ 号）' });
     db.get('SELECT username, qq FROM users WHERE username = ? COLLATE NOCASE', [u], (e, row) => {
-        if (e || !row) return res.status(404).json({ ok: false, msg: '账号不存在' });
+        /* 账号不存在与邮箱不匹配返回同一条错误：避免通过「账号不存在」枚举已注册账号 */
+        const mismatch = { ok: false, msg: '该邮箱与账号绑定的邮箱不一致' };
+        if (e || !row) return res.status(400).json(mismatch);
         const bound = normalizeMail(row.qq);
-        if (row.qq && (!bound || bound.contact !== mail.contact)) return res.status(400).json({ ok: false, msg: '该邮箱与账号绑定的邮箱不一致' });
+        if (row.qq && (!bound || bound.contact !== mail.contact)) return res.status(400).json(mismatch);
         sendCodeFlow('reset', row.username, mail.contact, req, '重置密码').then(out => res.json(out));
     });
 });
