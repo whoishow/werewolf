@@ -245,7 +245,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             if (kill && !usedSave) btns = [['用解药救 ' + kill, 'save']].concat(btns.slice(1));
             if (kill) {
                 tip = '昨晚' + kill + '倒在了血泊中';
-                tipHtml = '昨晚<span style="font-weight:700;color:inherit;">' + escHtml(kill) + '</span>倒在了血泊中';
+                tipHtml = '昨晚<span class="tip-strong">' + escHtml(kill) + '</span>倒在了血泊中';
             } else {
                 tip = '今晚没有人被袭击';
             }
@@ -3201,7 +3201,8 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             return;
         }
         barKey = key;
-        wrap.innerHTML = '<i class="' + (remain <= 6 ? 'urgent' : '') + '" style="animation-duration:' + remain + 's"></i>';
+        wrap.innerHTML = '<i class="' + (remain <= 6 ? 'urgent' : '') + '"></i>';
+        if (wrap.firstChild) wrap.firstChild.style.animationDuration = remain + 's';
     }
 
     function applyRoomUpdate(room) {
@@ -4731,6 +4732,7 @@ async function readSelectedGameLog() {
 
 const _oldWindowOnload = window.onload;
 window.onload = async function () {
+    document.querySelectorAll('[data-dn]').forEach(function (el) { el.style.display = 'none'; el.removeAttribute('data-dn'); });
     bindSlider('lg'); bindSlider('fg'); bindSlider('rg');
     loadSlider('lg');
     await _oldWindowOnload();
@@ -4766,7 +4768,21 @@ const UI_ACTS = {
     uiDialogClose: (el) => uiDialogClose(el.dataset.arg === 'true'),
     stepMaxPlayers: (el) => stepMaxPlayers(Number(el.dataset.arg)),
     panelHide: (el) => { const p = $(el.dataset.arg); if (p) p.style.display = 'none'; },
-    openStatusPage: () => window.open('/status/?t=' + encodeURIComponent(adminToken), '_blank'),
+    openStatusPage: () => {
+        const w = window.open('', '_blank');
+        postJson('/api/admin/status-ticket', {}).then(function (d) {
+            if (d && d.ok && d.ticket) {
+                const url = '/status/?k=' + encodeURIComponent(d.ticket);
+                if (w) w.location.href = url; else window.location.href = url;
+                return;
+            }
+            if (w) w.close();
+            uiAlert((d && d.msg) || '状态页打开失败，请重新登录', null);
+        }).catch(function () {
+            if (w) w.close();
+            uiAlert('状态页打开失败，请检查网络后重试', null);
+        });
+    },
     openPmFromCard: () => openPm(cardTarget, $('card-nick').innerText),
     bugReportAuto: () => openBugModal(currentRoomId || sessionStorage.getItem('wolf_last_room') || ''),
     bugReportHere: () => openBugModal(currentRoomId),

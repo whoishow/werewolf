@@ -80,14 +80,14 @@
 
     <div id="scroll-layer">
     <div id="net-banner"></div>
-    <div id="shutdown-banner" style="display:none;"></div>
+    <div id="shutdown-banner" data-dn></div>
     <div class="top-bar">
         <div class="top-brand" aria-label="狼人杀">
             <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-moon"/></svg></span>
             <span class="brand-word"><b>Werewolf</b><small>多人对局</small></span>
         </div>
         <div class="top-actions">
-            <button class="login-btn" id="admin-btn" type="button" data-act="openAdminPanel" style="display:none">管理</button>
+            <button class="login-btn" id="admin-btn" type="button" data-act="openAdminPanel" data-dn>管理</button>
             <button class="sound-btn on" id="sound-btn" type="button" data-act="toggleSound" aria-label="声音"></button>
             <button class="login-btn" id="top-login-btn" data-act="openAuth">登录 / 注册</button>
         </div>
@@ -183,7 +183,7 @@
             </footer>
         </div>
 
-        <div class="game-card room-card" id="room-view" data-tab="main" style="display:none;">
+        <div class="game-card room-card" id="room-view" data-tab="main" data-dn>
             <div class="header">
                 <div class="room-head-left">
                     <div class="room-kicker">
@@ -196,7 +196,7 @@
                     </div>
                 </div>
                 <div class="header-btns">
-                    <button class="icon-btn ds-head-btn" id="ds-btn" style="display:none;" type="button" data-act="toggleDeepSeek" title="AI 聊天：关" aria-label="AI 聊天" aria-pressed="false"><svg class="nav-ico" aria-hidden="true"><use href="#i-bolt"/></svg></button>
+                    <button class="icon-btn ds-head-btn" id="ds-btn" data-dn type="button" data-act="toggleDeepSeek" title="AI 聊天：关" aria-label="AI 聊天" aria-pressed="false"><svg class="nav-ico" aria-hidden="true"><use href="#i-bolt"/></svg></button>
                     <div class="more-wrap">
                         <button class="icon-btn" id="room-more-btn" type="button" data-act="toggleRoomMore" title="更多" aria-label="更多" aria-haspopup="true" aria-expanded="false"><svg class="nav-ico" aria-hidden="true"><use href="#i-more"/></svg></button>
                         <div class="more-menu" id="room-more-menu" hidden>
@@ -225,7 +225,7 @@
                             </span>
                         </div>
 
-                        <div class="host-settings" id="host-settings" style="display:none;">
+                        <div class="host-settings" id="host-settings" data-dn>
                             <span>对局人数</span>
                             <div class="mp-step">
                                 <button type="button" class="mp-btn" data-act="stepMaxPlayers" data-arg="-1">-</button>
@@ -244,41 +244,41 @@
                     <div class="player-grid" id="player-list"></div>
 
                     <div id="action-panel">
-                        <div class="action-row" id="wolf-actions" style="display:none;">
+                        <div class="action-row" id="wolf-actions" data-dn>
                             <button class="action-btn" data-act="setAction" data-arg="kill">杀</button>
                             <button class="action-btn" data-act="setAction" data-arg="skip">不杀</button>
                         </div>
-                        <div class="action-row" id="guard-actions" style="display:none;">
+                        <div class="action-row" id="guard-actions" data-dn>
                             <button class="action-btn" data-act="setAction" data-arg="guard">守护</button>
                             <button class="action-btn" data-act="setAction" data-arg="skip">跳过</button>
                         </div>
-                        <div class="action-row" id="seer-actions" style="display:none;">
+                        <div class="action-row" id="seer-actions" data-dn>
                             <button class="action-btn" data-act="setAction" data-arg="check">查验</button>
                         </div>
-                        <div class="action-row" id="witch-actions" style="display:none;">
+                        <div class="action-row" id="witch-actions" data-dn>
                             <button class="action-btn" id="witch-save-btn" data-act="setAction" data-arg="save">用解药</button>
                             <button class="action-btn" id="witch-poison-btn" data-act="setAction" data-arg="poison">用毒药</button>
                             <button class="action-btn" data-act="setAction" data-arg="skip">跳过</button>
                         </div>
-                        <div class="action-row" id="hunter-actions" style="display:none;">
+                        <div class="action-row" id="hunter-actions" data-dn>
                             <button class="action-btn" data-act="setAction" data-arg="shoot">开枪</button>
                             <button class="action-btn" data-act="setAction" data-arg="skip">放弃</button>
                         </div>
-                        <div class="action-row" id="day-actions" style="display:none;">
+                        <div class="action-row" id="day-actions" data-dn>
                             <button class="action-btn action-blue" data-act="endDiscussion">结束发言，准备投票</button>
                         </div>
                     </div>
 
-                    <div id="action-dock" style="display:none;"></div>
+                    <div id="action-dock" data-dn></div>
 
                     <div class="room-cta">
-                        <button class="btn btn-blue" id="ready-btn" style="display:none;" data-act="toggleReady">准备就绪</button>
-                        <button class="btn" id="start-btn" style="display:none;" data-act="startGame">开始游戏</button>
+                        <button class="btn btn-blue" id="ready-btn" data-dn data-act="toggleReady">准备就绪</button>
+                        <button class="btn" id="start-btn" data-dn data-act="startGame">开始游戏</button>
                     </div>
                     <div class="room-tools">
-                        <button class="btn btn-quiet" id="nudge-btn" style="display:none;" data-act="nudgeReady">催促准备</button>
-                        <button class="btn btn-quiet" id="fill-btn" style="display:none;" data-act="fillBots">填充机器人</button>
-                        <button class="btn btn-quiet" id="end-btn" style="display:none;" data-act="endGame">强制结束</button>
+                        <button class="btn btn-quiet" id="nudge-btn" data-dn data-act="nudgeReady">催促准备</button>
+                        <button class="btn btn-quiet" id="fill-btn" data-dn data-act="fillBots">填充机器人</button>
+                        <button class="btn btn-quiet" id="end-btn" data-dn data-act="endGame">强制结束</button>
                     </div>
                 </div>
 
@@ -288,11 +288,11 @@
                             <div class="chat-title">聊天</div>
                             <span class="chat-sub">对局内同步</span>
                         </div>
-                        <div id="voice-tip" class="voice-tip" style="display:none;"></div>
+                        <div id="voice-tip" class="voice-tip" data-dn></div>
                         <div class="chat-box" id="chat-box">
                             <div class="chat-empty"><span class="chat-empty-mark" aria-hidden="true">✦</span><b>还没有人说话</b><small>发送消息，等待玩家加入</small></div>
                         </div>
-                        <div id="typing-hint" style="display:none;"></div>
+                        <div id="typing-hint" data-dn></div>
                         <form class="chat-input-area" autocomplete="off" data-submit="off">
                             <button class="sound-btn mic-btn" type="button" id="mic-btn" data-act="toggleMic" aria-label="开麦" title="开麦"></button>
                             <input type="text" id="chat-input" name="chat_message" placeholder="说点什么"
@@ -301,13 +301,13 @@
                                    data-key="sendChat">
                             <button class="btn" type="button" id="send-btn" data-act="sendChat">发送</button>
                         </form>
-                        <div id="voice-audios" style="display:none;"></div>
+                        <div id="voice-audios" data-dn></div>
                     </div>
                 </aside>
             </div>
         </div>
 
-        <div class="game-card" id="rank-view" style="display:none;">
+        <div class="game-card" id="rank-view" data-dn>
             <div class="header">
                 <div>
                     <div class="room-label">荣誉榜</div>
@@ -320,11 +320,11 @@
             <ul class="rank-list" id="rank-list"></ul>
         </div>
 
-        <div class="game-card" id="season-view" style="display:none;">
+        <div class="game-card" id="season-view" data-dn>
             <div class="header">
                 <div>
                     <div class="room-label">赛 季 战 绩</div>
-                    <span class="room-code" id="season-sub" style="font-size:15px;cursor:default">M1</span>
+                    <span class="room-code" id="season-sub">M1</span>
                 </div>
                 <button class="leave-btn" data-act="backToLobby">返回大厅</button>
             </div>
@@ -335,7 +335,7 @@
             <div class="season-tip">每个30天为一个赛季，自服务器首次启动起计算</div>
         </div>
 
-        <div class="game-card" id="shop-view" style="display:none;">
+        <div class="game-card" id="shop-view" data-dn>
             <div class="header">
                 <div>
                     <div class="room-label">装扮与荣誉</div>
@@ -355,7 +355,7 @@
             <div class="shop-tip">对局金币按等级结算：胜利 +等级 × 10，失败 -等级 × 1（余额不够就扣到 0）；经验仍是胜利 +40 / 失败 +15，每 100 经验一级；名片图片放在 img/cards/，购买后可以穿戴</div>
         </div>
 
-        <div class="game-card" id="friends-view" style="display:none;">
+        <div class="game-card" id="friends-view" data-dn>
             <div class="header">
                 <div>
                     <div class="room-label">社交</div>
@@ -372,12 +372,12 @@
                        placeholder="输入对方的账号名">
                 <button class="btn btn-ghost" data-act="addFriendByName">发送好友申请</button>
             </div>
-            <div class="adm-block-title" id="fri-req-title" style="display:none;">好友申请</div>
-            <div id="fri-req-list" style="display:none;"></div>
-            <div class="adm-rooms" id="fri-list" style="margin-top:14px;"></div>
+            <div class="adm-block-title" id="fri-req-title" data-dn>好友申请</div>
+            <div id="fri-req-list" data-dn></div>
+            <div class="adm-rooms mt14" id="fri-list"></div>
         </div>
 
-        <div class="game-card adm-console" id="admin-view" style="display:none;">
+        <div class="game-card adm-console" id="admin-view" data-dn>
             <div class="adm-top">
                 <div>
                     <div class="adm-kicker">ADMIN CONSOLE</div>
@@ -390,13 +390,13 @@
             </div>
             <div class="adm-cats" role="tablist" aria-label="后台功能分类">
                 <button type="button" role="tab" aria-selected="true" class="adm-cat on" data-cat="overview" data-act="admSwitchCat" data-arg="overview">总览</button>
-                <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="moderation" data-act="admSwitchCat" data-arg="moderation">安全与反馈 <span class="adm-cat-badge" id="adm-mod-badge" style="display:none"></span></button>
+                <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="moderation" data-act="admSwitchCat" data-arg="moderation">安全与反馈 <span class="adm-cat-badge" id="adm-mod-badge" data-dn></span></button>
                 <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="accounts" data-act="admSwitchCat" data-arg="accounts">账号管理</button>
                 <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="content" data-act="admSwitchCat" data-arg="content">运营内容</button>
                 <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="system" data-act="admSwitchCat" data-arg="system">系统与数据</button>
             </div>
             <div class="adm-cat-pane active" id="acat-overview">
-                <div class="adm-shutdown" id="adm-shutdown" style="display:none;"></div>
+                <div class="adm-shutdown" id="adm-shutdown" data-dn></div>
                 <div class="adm-pane-bar"><span class="adm-dim">只展示实时概况，详细处理请到对应分类</span><button class="adm-btn" data-act="loadAdminOverview">刷新</button></div>
                 <div class="adm-grid">
                     <section class="adm-panel">
@@ -453,7 +453,7 @@
                         <input class="adm-card-input" type="text" id="adm-card-desc" maxlength="80" placeholder="描述，可不填">
                         <button class="adm-btn" type="button" id="adm-card-upload-btn" data-act="admCardUpload">上传并上架</button>
                     </div>
-                    <img class="adm-card-new-preview" id="adm-card-new-preview" alt="" style="display:none;">
+                    <img class="adm-card-new-preview" id="adm-card-new-preview" alt="" data-dn>
                 </div>
                 <div class="adm-cards" id="adm-cards-list"></div>
             </section>
@@ -483,11 +483,11 @@
                         <button class="adm-btn" data-act="loadGameLogsList">刷新对局日志列表</button>
                     </div>
                 </div>
-                <section class="adm-panel" id="adm-log-panel" style="display:none;">
+                <section class="adm-panel" id="adm-log-panel" data-dn>
                 <div class="adm-h">运行日志 <button class="adm-mini" type="button" data-act="panelHide" data-arg="adm-log-panel">收起</button></div>
                 <div class="adm-log" id="adm-log-box"></div>
             </section>
-                <section class="adm-panel" id="adm-db-panel" style="display:none;">
+                <section class="adm-panel" id="adm-db-panel" data-dn>
                 <div class="adm-h">数据库内容 <button class="adm-mini" type="button" data-act="panelHide" data-arg="adm-db-panel">收起</button></div>
                 <div class="adm-db" id="adm-db-box"></div>
             </section>
@@ -502,7 +502,7 @@
                 <section class="adm-panel">
                     <div class="adm-h">域名邮件发信（适配 Termux + Cloudflare） <span id="mc-state" class="adm-dim"></span></div>
                     <div class="mc-hint">发件地址始终为 <b>admin@你的域名</b>（读 <b>data/domian.txt</b>）。手机流量封 25 端口且 CF 代理下 MX 直发 SPF 对不上，推荐填 Resend API Key 走 443 HTTPS 发信。</div>
-                    <div class="mc-grid" style="grid-template-columns:1fr;margin-top:8px">
+                    <div class="mc-grid mc-one mt8">
                         <input type="text" id="mc-domain" placeholder="网站域名（写入 data/domian.txt），如 wolf.example.com" autocomplete="off">
                         <input type="text" id="mc-from-local" placeholder="发件前缀（默认 admin）" value="admin" autocomplete="off">
                         <input type="text" id="mc-from-name" placeholder="发件人名称（默认 狼人杀）" autocomplete="off">
@@ -510,7 +510,7 @@
                     </div>
                     <details class="mc-relay">
                         <summary>备用：自有域名 SMTP 中继（465 SSL 或 587 STARTTLS，手机 4G/5G 一般能通）</summary>
-                        <div class="mc-grid" style="margin-top:8px">
+                        <div class="mc-grid mt8">
                             <input type="text" id="mc-host" placeholder="中继 SMTP 地址（如 smtp.resend.com）" autocomplete="off">
                             <input type="number" id="mc-port" placeholder="中继端口（465 或 587）" value="465">
                             <input type="text" id="mc-user" placeholder="中继账号（如 resend）" autocomplete="off">
@@ -518,10 +518,10 @@
                             <select id="mc-secure"><option value="true">465 SSL 直连（secure=true）</option><option value="false">587 STARTTLS（secure=false）</option></select>
                         </div>
                     </details>
-                    <div class="adm-ops-wrap" style="margin-top:8px">
+                    <div class="adm-ops-wrap mt8">
                         <button class="adm-btn" type="button" data-act="saveMailConfig">保存邮件设置</button>
                     </div>
-                    <div class="adm-dim small" id="mc-usage" style="margin-top:6px"></div>
+                    <div class="adm-dim small mt6" id="mc-usage"></div>
                 </section>
             </div>
         </div>
@@ -619,7 +619,7 @@
         </div>
     </div>
 
-    <div id="card-preview-modal" style="display:none;" data-act="backdropClose" data-arg="closeCardPreview">
+    <div id="card-preview-modal" data-dn data-act="backdropClose" data-arg="closeCardPreview">
         <div class="card-preview-sheet">
             <button class="close-btn" type="button" data-act="closeCardPreview" aria-label="关闭名片预览">×</button>
             <img id="card-preview-img" alt="名片预览">
@@ -633,11 +633,11 @@
         <div class="auth-card card-sheet" id="card-sheet">
             <button class="close-btn" type="button" data-act="closeCard" aria-label="关闭玩家名片">×</button>
             <div class="card-hero" id="card-hero">
-                <img id="card-art" class="card-art" alt="玩家名片" style="display:none;">
+                <img id="card-art" class="card-art" alt="玩家名片" data-dn>
                 <div class="card-top">
                     <img id="card-avatar" class="avatar-lg" alt="">
                     <div class="card-top-text">
-                        <div class="card-nick-row"><span class="card-nick" id="card-nick">—</span><span class="card-title-tag" id="card-title-tag" style="display:none;"></span></div>
+                        <div class="card-nick-row"><span class="card-nick" id="card-nick">—</span><span class="card-title-tag" id="card-title-tag" data-dn></span></div>
                         <div class="card-sub" id="card-sub">—</div>
                         <div class="card-sign" id="card-sign"></div>
                     </div>
@@ -652,10 +652,10 @@
             <div class="card-hist-title">近 10 场战绩</div>
             <div class="card-history" id="card-history"></div>
             <div class="card-btns">
-                <button class="btn btn-ghost" id="card-pm-btn" style="display:none" data-act="openPmFromCard">聊 天</button>
-                <button class="btn btn-ghost" id="card-invite-btn" style="display:none" data-act="cardInvite">邀请加入</button>
-                <button class="btn" id="card-fri-btn" style="display:none" data-act="cardFriendAction">加好友</button>
-                <button class="btn btn-ghost" id="card-report-btn" style="display:none" data-act="openReport">举 报</button>
+                <button class="btn btn-ghost" id="card-pm-btn" data-dn data-act="openPmFromCard">聊 天</button>
+                <button class="btn btn-ghost" id="card-invite-btn" data-dn data-act="cardInvite">邀请加入</button>
+                <button class="btn" id="card-fri-btn" data-dn data-act="cardFriendAction">加好友</button>
+                <button class="btn btn-ghost" id="card-report-btn" data-dn data-act="openReport">举 报</button>
             </div>
         </div>
     </div>
@@ -729,7 +729,7 @@
         </div>
     </div>
 
-    <div id="role-reveal" style="display:none;" data-act="backdropClose" data-arg="closeRoleReveal">
+    <div id="role-reveal" data-dn data-act="backdropClose" data-arg="closeRoleReveal">
         <div class="role-reveal-card">
             <img id="role-reveal-art" alt="">
             <button class="btn" type="button" id="role-reveal-btn" data-act="closeRoleReveal">知道了</button>
@@ -774,7 +774,7 @@
                 </div>
                     <button class="btn" type="button" id="login-submit" data-act="login">进入对局</button>
                 </div>
-                <div id="auth-email-step" style="display:none;">
+                <div id="auth-email-step" data-dn>
                     <p class="auth-code-tip" id="auth-code-tip">请输入 QQ 邮箱收到的 6 位验证码</p>
                     <input type="text" id="login-email-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6位验证码（30分钟内有效）">
                     <button class="btn" type="button" id="login-code-submit" data-act="submitLoginEmailCode">验证并登录</button>
@@ -783,7 +783,7 @@
                         <button type="button" class="forgot-link" data-act="cancelEmailStep">返回登录</button>
                     </div>
                 </div>
-                <div id="auth-bind-step" style="display:none;">
+                <div id="auth-bind-step" data-dn>
                     <p class="auth-code-tip" id="auth-bind-tip">填写常用 QQ 号并完成滑块验证，我们会向该 QQ 邮箱发送 6 位验证码</p>
                     <div id="auth-bind-step1">
                         <input type="text" id="bind-mail" inputmode="numeric" maxlength="12" enterkeyhint="send"
@@ -807,7 +807,7 @@
                             <button type="button" class="forgot-link" data-act="backToRegForm">返回上一步</button>
                         </div>
                     </div>
-                    <div id="auth-bind-step2" style="display:none;">
+                    <div id="auth-bind-step2" data-dn>
                         <p class="auth-code-tip" id="bind-target"></p>
                         <input type="text" id="bind-code" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="go" maxlength="6"
                                data-key="submitBindRegCode" placeholder="6位验证码（30分钟内有效）">
@@ -851,7 +851,7 @@
                 <button class="btn" type="button" data-act="forgotNext">发送 6 位验证码</button>
                 <div class="auth-two-links"><button type="button" class="forgot-link" data-act="closeForgot">返回登录</button></div>
             </div>
-            <div id="forgot-step2" style="display:none;">
+            <div id="forgot-step2" data-dn>
                 <p class="auth-code-tip" id="forgot-target"></p>
                 <input type="text" id="forgot-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="邮件里的 6 位验证码（30 分钟内有效）">
                 <input type="password" id="forgot-pwd" name="forgot_new_password" autocomplete="new-password" maxlength="64" placeholder="新密码（6-64 位）"
@@ -865,13 +865,13 @@
         </div>
     </div>
 
-    <div id="ban-banner" style="display:none;" role="alert">
+    <div id="ban-banner" data-dn role="alert">
         <div class="ban-banner-main">已封禁</div>
         <div class="ban-banner-sub" id="ban-banner-sub">账号处于封禁状态</div>
         <button type="button" class="ban-appeal-btn" data-act="openAppealModal">我要申诉</button>
     </div>
 
-    <div id="appeal-modal" class="sub-modal" style="display:none;">
+    <div id="appeal-modal" class="sub-modal" data-dn>
         <div class="auth-card auth-clean">
             <button class="close-btn" type="button" data-act="closeAppealModal">×</button>
             <div class="auth-kicker">封禁申诉</div>
@@ -884,7 +884,7 @@
         </div>
     </div>
 
-    <div id="bug-modal" class="sub-modal" style="display:none;">
+    <div id="bug-modal" class="sub-modal" data-dn>
         <div class="auth-card auth-clean">
             <button class="close-btn" type="button" data-act="closeBugModal">×</button>
             <div class="auth-kicker">问题反馈</div>

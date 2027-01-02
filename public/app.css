@@ -2486,3 +2486,12 @@ body.night-mode {
   .slider-foot { margin-top: 4px; }
   #lobby-view .lobby-side .rb-list { max-height: none; }
 }
+
+/* 通用工具类：取代模板里的内联 style，CSP 无需 style-src unsafe-inline */
+[data-dn]{display:none}
+.tip-strong{font-weight:700;color:inherit}
+.mt6{margin-top:6px}
+.mt8{margin-top:8px}
+.mt14{margin-top:14px}
+.mc-grid.mc-one{grid-template-columns:1fr}
+#season-sub{font-size:15px;cursor:default}

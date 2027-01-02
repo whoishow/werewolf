@@ -470,9 +470,11 @@ function verifyEmailCode(purpose, user, code, qq) {
     const key = purpose + ':' + user;
     const rec = emailCodes.get(key);
     if (!rec || rec.expires < Date.now()) { emailCodes.delete(key); return false; }
+    /* 先比对邮箱再做耗尽计数：只有真正针对该邮箱的请求才会作废验证码，第三方无法用别人的用户名把码试废 */
+    if (qq && rec.qq !== String(qq)) return false;
     rec.attempts++;
     if (rec.attempts > 8) { emailCodes.delete(key); return false; }
-    const ok = sameSecret(rec.hash, codeHash(String(code || '').trim())) && (!qq || rec.qq === String(qq));
+    const ok = sameSecret(rec.hash, codeHash(String(code || '').trim()));
     if (ok) emailCodes.delete(key);
     return ok;
 }
@@ -791,7 +793,7 @@ const UPDATE_REPO = GITHUB_REPO;
 app.get('/api/version', (req, res) => res.json({ ok: true, version: VERSION }));
 
 const adminTokens = new Map();
-pages.register(app, { root: ROOT, version: VERSION, githubRepo: GITHUB_REPO, adminTokens: adminTokens, adminTokenOf: adminTokenOf });
+pages.register(app, { root: ROOT, version: VERSION, githubRepo: GITHUB_REPO, adminTokens: adminTokens, adminTokenOf: adminTokenOf, statusTicketCheck: statusTicketCheck, statusSessionValid: statusSessionValid });
 
 app.get('/api/notice', (req, res) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
@@ -1820,6 +1822,41 @@ app.get('/api/roomlog', (req, res) => {
 
 const adminDbTokens = new Map();
 
+// 状态页访问票据：管理端签发一次性票据，状态页换取 HttpOnly Cookie，避免 token 出现在 URL 里
+const statusTickets = new Map();
+const statusSessions = new Map();
+function pruneExpiredMap(map) {
+    const now = Date.now();
+    for (const [k, v] of map) { if (v < now) map.delete(k); }
+}
+function statusTicketNew(adminTok) {
+    const exp = adminTokens.get(adminTok) || 0;
+    if (!exp || exp < Date.now()) return '';
+    pruneExpiredMap(statusTickets);
+    const ticket = crypto.randomBytes(18).toString('hex');
+    statusTickets.set(ticket, Date.now() + 60 * 1000);
+    return ticket;
+}
+function statusTicketCheck(ticket) {
+    const k = String(ticket || '');
+    if (!k) return '';
+    const exp = statusTickets.get(k) || 0;
+    statusTickets.delete(k);
+    if (!exp || exp < Date.now()) return '';
+    pruneExpiredMap(statusSessions);
+    const sid = crypto.randomBytes(18).toString('hex');
+    statusSessions.set(sid, Date.now() + 2 * 3600 * 1000);
+    return sid;
+}
+function statusSessionValid(sid) {
+    const k = String(sid || '');
+    if (!k) return false;
+    const exp = statusSessions.get(k) || 0;
+    if (!exp) return false;
+    if (exp < Date.now()) { statusSessions.delete(k); return false; }
+    return true;
+}
+
 function adminTokenOf(req) {
     const t = req.headers['x-admin-token'] || '';
     return String(t || '');
@@ -2137,6 +2174,13 @@ function maskKey(k) {
 }
 
 app.use('/admin', (req, res) => res.redirect('/'));
+
+app.post('/api/admin/status-ticket', (req, res) => {
+    if (!adminAuthed(req)) return res.status(401).json({ ok: false, msg: '登录状态已失效，请重新登录' });
+    const ticket = statusTicketNew(adminTokenOf(req));
+    if (!ticket) return res.status(401).json({ ok: false, msg: '登录状态已失效，请重新登录' });
+    res.json({ ok: true, ticket: ticket });
+});
 
 app.get('/api/admin/overview', (req, res) => {
     if (!adminAuthed(req)) return res.status(401).json({ ok: false, msg: '登录状态已失效，请重新登录' });

@@ -14,7 +14,7 @@ const SECURITY_HEADERS = {
 const CONTENT_SECURITY_POLICY = [
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self' 'unsafe-inline'",
+    "style-src 'self'",
     "img-src 'self' data: https:",
     "media-src 'self' blob:",
     "font-src 'self' data:",
@@ -216,7 +216,7 @@ function renderStatusPage(code, customDesc) {
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <title>${code} / ${safeTitle} / 狼人杀</title>
-<style>${STATUS_CSS}</style>
+<link rel="stylesheet" href="/status.css">
 </head>
 <body class="tone-${Math.floor(code / 100)}">
 <div class="bg" aria-hidden="true">
@@ -264,7 +264,7 @@ function renderStatusIndex() {
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <title>状态页面 / 狼人杀</title>
-<style>${STATUS_CSS}</style>
+<link rel="stylesheet" href="/status.css">
 </head>
 <body class="idx-page">
 <div class="bg" aria-hidden="true">
@@ -343,6 +343,8 @@ function sendStatusPage(req, res, status, detail) {
     const GITHUB_REPO = options.githubRepo || 'https://github.com/whoishow/werewolf';
     const adminTokens = options.adminTokens;
     const adminTokenOf = options.adminTokenOf;
+    const statusTicketCheck = options.statusTicketCheck || function () { return ''; };
+    const statusSessionValid = options.statusSessionValid || function () { return false; };
 
     const PUBLIC_DIR = path.join(ROOT, 'public');
 const PAGE_HTML = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8').replace(/__VERSION__/g, VERSION);
@@ -376,6 +378,54 @@ app.get('/', (req, res) => {
     app.use('/assets', express.static(path.join(ROOT, 'assets')));
     app.use('/img', express.static(path.join(ROOT, 'img'), { maxAge: '0' }));
 
+const DEPLOY_CSS = `
+    :root{--bg:#e8f1fb;--surface:#f7fafe;--surface-2:#eef4fb;--text:#10243c;--sub:#46596f;--dim:#8e928d;--line:rgba(18,20,18,.09);--line-2:rgba(18,20,18,.14);--accent:#10243c;--accent-text:#f7fafe;--ghost:rgba(18,20,18,.05);--shadow:0 1px 0 rgba(255,255,255,.9) inset,0 30px 60px -40px rgba(18,24,20,.5)}
+    @media (prefers-color-scheme:dark){:root{--bg:#0f1215;--surface:#171b1f;--surface-2:#1e2328;--text:#eceef0;--sub:#a6adb4;--dim:#737b83;--line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.14);--accent:#eceef0;--accent-text:#0e1114;--ghost:rgba(255,255,255,.05);--shadow:0 1px 0 rgba(255,255,255,.06) inset,0 30px 60px -40px rgba(0,0,0,.9)}}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:"SF Pro Display",-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;line-height:1.8}
+    .wrap{width:100%;max-width:840px;margin:0 auto;padding:36px 20px 64px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+    .kicker{font-size:10px;letter-spacing:.32em;color:var(--dim);margin:0;text-transform:uppercase}
+    .gh{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);color:var(--sub);text-decoration:none;font-size:12px;letter-spacing:.04em;white-space:nowrap;transition:color .2s,border-color .2s,transform .2s}
+    .gh:hover{color:var(--text);border-color:var(--text);transform:translateY(-1px)}
+    .gh img{width:18px;height:18px;display:block;opacity:.8}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border:1px solid var(--accent);border-radius:14px;background:var(--accent);color:var(--accent-text);text-decoration:none;font-size:13.5px;letter-spacing:.12em;transition:transform .2s,opacity .2s}
+    .btn:hover{transform:translateY(-1px);opacity:.92}
+    .btn.ghost{background:var(--ghost);color:var(--text);border-color:var(--line-2)}
+    .md{background:var(--surface);border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);padding:40px 38px 44px}
+    .md h1{font-size:27px;line-height:1.35;margin:0 0 18px;letter-spacing:.02em;font-weight:600}
+    .md h2{font-size:17px;margin:34px 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line);letter-spacing:.06em;font-weight:600}
+    .md h3{font-size:15px;margin:24px 0 8px;letter-spacing:.04em}
+    .md h4{font-size:13.5px;margin:18px 0 6px;color:var(--sub)}
+    .md p{margin:0 0 12px;color:var(--sub);font-size:14px}
+    .md li{margin:0 0 7px;color:var(--sub);font-size:14px}
+    .md ul,.md ol{margin:0 0 16px;padding-left:20px}
+    .md a{color:var(--text);text-decoration:none;border-bottom:1px solid var(--line-2)}
+    .md a:hover{border-bottom-color:var(--text)}
+    .md code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
+    .md pre{margin:12px 0 18px;padding:16px 18px;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;overflow-x:auto;line-height:1.8}
+    .md pre code{background:none;border:0;padding:0;font-size:12.5px}
+    .md blockquote{margin:0 0 16px;padding:12px 16px;border-left:2px solid var(--line-2);background:var(--surface-2);border-radius:0 12px 12px 0;color:var(--sub);font-size:13.5px}
+    .md img{display:block;width:100%;max-width:700px;height:auto;margin:16px auto 22px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
+    .md table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:13px}
+    .md th,.md td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+    .md th{background:var(--surface-2);color:var(--text);font-weight:600;letter-spacing:.04em}
+    .md tr:last-child td{border-bottom:0}
+    .md hr{border:0;border-top:1px solid var(--line);margin:28px 0}
+    .foot{margin-top:26px;color:var(--dim);font-size:11px;text-align:center;letter-spacing:.14em}
+    @media(max-width:560px){.wrap{padding:22px 14px 44px}.md{padding:26px 20px 30px;border-radius:20px}.md h1{font-size:21px}.md h2{font-size:16px}.btn{flex:1 1 auto}.actions{gap:8px}.gh{height:34px;padding:0 11px;font-size:11px}}
+`;
+
+    function sendCss(res, body) {
+        res.set('Content-Type', 'text/css; charset=utf-8');
+        res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        res.send(body);
+    }
+
+    app.get('/status.css', (req, res) => sendCss(res, STATUS_CSS));
+    app.get('/deploy.css', (req, res) => sendCss(res, DEPLOY_CSS));
+
     app.get('/status.js', (req, res) => {
         res.set('Content-Type', 'application/javascript; charset=utf-8');
         res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
@@ -384,9 +434,19 @@ app.get('/', (req, res) => {
 
     const STATUS_DIR = path.join(ROOT, 'status');
     ensureStatusPages(STATUS_DIR);
+    const STATUS_COOKIE = 'wolf_status';
+    function statusCookieOf(req) {
+        const raw = String((req.headers && req.headers.cookie) || '');
+        const m = /(?:^|;\s*)wolf_status=([A-Za-z0-9_-]{16,})/.exec(raw);
+        return m ? m[1] : '';
+    }
+    function statusCookieHeader(sid) {
+        return STATUS_COOKIE + '=' + sid + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=7200';
+    }
     function statusViewAllowed(req) {
         const exp = adminTokens.get(adminTokenOf(req));
         if (exp && exp >= Date.now()) return true;
+        if (statusSessionValid(statusCookieOf(req))) return true;
         const viaProxy = req.headers['x-forwarded-for'] || req.headers['x-real-ip']
             || req.headers['cf-connecting-ip'] || req.headers['forwarded'];
         if (viaProxy) return false;
@@ -394,6 +454,14 @@ app.get('/', (req, res) => {
         return remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
     }
     app.use('/status', (req, res, next) => {
+        const ticket = (req.query && req.query.k) ? String(req.query.k) : '';
+        if (ticket) {
+            const sid = statusTicketCheck(ticket);
+            if (!sid) return sendStatusPage(req, res, 404);
+            res.setHeader('Set-Cookie', statusCookieHeader(sid));
+            const rest = req.path === '/' ? '/' : req.path;
+            return res.redirect(302, '/status' + rest);
+        }
         if (statusViewAllowed(req)) return next();
         return sendStatusPage(req, res, 404);
     }, express.static(STATUS_DIR, { index: 'index.html', maxAge: '0' }));
@@ -508,44 +576,7 @@ app.get('/', (req, res) => {
     <html lang="zh-CN"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>狼人杀服务端源码与部署</title>
-    <style>
-    :root{--bg:#e8f1fb;--surface:#f7fafe;--surface-2:#eef4fb;--text:#10243c;--sub:#46596f;--dim:#8e928d;--line:rgba(18,20,18,.09);--line-2:rgba(18,20,18,.14);--accent:#10243c;--accent-text:#f7fafe;--ghost:rgba(18,20,18,.05);--shadow:0 1px 0 rgba(255,255,255,.9) inset,0 30px 60px -40px rgba(18,24,20,.5)}
-    @media (prefers-color-scheme:dark){:root{--bg:#0f1215;--surface:#171b1f;--surface-2:#1e2328;--text:#eceef0;--sub:#a6adb4;--dim:#737b83;--line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.14);--accent:#eceef0;--accent-text:#0e1114;--ghost:rgba(255,255,255,.05);--shadow:0 1px 0 rgba(255,255,255,.06) inset,0 30px 60px -40px rgba(0,0,0,.9)}}
-    *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:var(--text);font-family:"SF Pro Display",-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;line-height:1.8}
-    .wrap{width:100%;max-width:840px;margin:0 auto;padding:36px 20px 64px}
-    .top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px;flex-wrap:wrap}
-    .kicker{font-size:10px;letter-spacing:.32em;color:var(--dim);margin:0;text-transform:uppercase}
-    .gh{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);color:var(--sub);text-decoration:none;font-size:12px;letter-spacing:.04em;white-space:nowrap;transition:color .2s,border-color .2s,transform .2s}
-    .gh:hover{color:var(--text);border-color:var(--text);transform:translateY(-1px)}
-    .gh img{width:18px;height:18px;display:block;opacity:.8}
-    .actions{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}
-    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border:1px solid var(--accent);border-radius:14px;background:var(--accent);color:var(--accent-text);text-decoration:none;font-size:13.5px;letter-spacing:.12em;transition:transform .2s,opacity .2s}
-    .btn:hover{transform:translateY(-1px);opacity:.92}
-    .btn.ghost{background:var(--ghost);color:var(--text);border-color:var(--line-2)}
-    .md{background:var(--surface);border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);padding:40px 38px 44px}
-    .md h1{font-size:27px;line-height:1.35;margin:0 0 18px;letter-spacing:.02em;font-weight:600}
-    .md h2{font-size:17px;margin:34px 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line);letter-spacing:.06em;font-weight:600}
-    .md h3{font-size:15px;margin:24px 0 8px;letter-spacing:.04em}
-    .md h4{font-size:13.5px;margin:18px 0 6px;color:var(--sub)}
-    .md p{margin:0 0 12px;color:var(--sub);font-size:14px}
-    .md li{margin:0 0 7px;color:var(--sub);font-size:14px}
-    .md ul,.md ol{margin:0 0 16px;padding-left:20px}
-    .md a{color:var(--text);text-decoration:none;border-bottom:1px solid var(--line-2)}
-    .md a:hover{border-bottom-color:var(--text)}
-    .md code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
-    .md pre{margin:12px 0 18px;padding:16px 18px;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;overflow-x:auto;line-height:1.8}
-    .md pre code{background:none;border:0;padding:0;font-size:12.5px}
-    .md blockquote{margin:0 0 16px;padding:12px 16px;border-left:2px solid var(--line-2);background:var(--surface-2);border-radius:0 12px 12px 0;color:var(--sub);font-size:13.5px}
-    .md img{display:block;width:100%;max-width:700px;height:auto;margin:16px auto 22px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
-    .md table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:13px}
-    .md th,.md td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
-    .md th{background:var(--surface-2);color:var(--text);font-weight:600;letter-spacing:.04em}
-    .md tr:last-child td{border-bottom:0}
-    .md hr{border:0;border-top:1px solid var(--line);margin:28px 0}
-    .foot{margin-top:26px;color:var(--dim);font-size:11px;text-align:center;letter-spacing:.14em}
-    @media(max-width:560px){.wrap{padding:22px 14px 44px}.md{padding:26px 20px 30px;border-radius:20px}.md h1{font-size:21px}.md h2{font-size:16px}.btn{flex:1 1 auto}.actions{gap:8px}.gh{height:34px;padding:0 11px;font-size:11px}}
-    </style></head><body><div class="wrap">
+    <link rel="stylesheet" href="/deploy.css"></head><body><div class="wrap">
     <div class="top"><p class="kicker">WEREWOLF / DEPLOY</p><a class="gh" href="${GITHUB_REPO}" target="_blank" rel="noopener" title="打开 GitHub 仓库，查看详细部署步骤"><img src="/assets/github.svg" alt="GitHub"><span>去 GitHub 查看详细信息</span></a></div>
     <div class="actions"><a class="btn" href="${GITHUB_REPO}" target="_blank" rel="noopener">前往仓库</a><a class="btn ghost" href="/" rel="noopener">返回游戏</a></div>
     <article class="md">${body}</article>
