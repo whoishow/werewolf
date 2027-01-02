@@ -2319,8 +2319,9 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
     function buildProfileCardHero(c) {
         const hasArt = !!c.bg;
         return '<button type="button" class="pf-card-view" title="点击查看我的名片">'
+            + '<div class="card-sheet">'
             + '<div class="card-hero' + (hasArt ? ' has-art' : '') + '">'
-            + (hasArt ? '<img class="card-hero-art" src="' + escHtml(c.bg) + '" alt="">' : '')
+            + (hasArt ? '<img class="card-art" src="' + escHtml(c.bg) + '" alt="">' : '')
             + '<div class="card-top">'
             + '<img class="avatar-lg" src="' + escHtml(c.avatar || avatarPlaceholder(c.nickname)) + '" alt="">'
             + '<div class="card-top-text">'
@@ -2331,7 +2332,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             + (c.banned ? '　已封禁' : '') + '</div>'
             + '<div class="card-sign' + (c.signature ? '' : ' empty') + '">'
             + escHtml(c.signature || '还没有写个性签名') + '</div>'
-            + '</div></div></div></button>';
+            + '</div></div></div></div></button>';
     }
 
     async function refreshProfileCards() {
@@ -2349,6 +2350,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         const curBox = $('pf-card-current');
         const me = (cd && cd.ok && cd.card) ? cd.card : null;
         if (curBox && me) {
+            applyCardCss(Array.isArray(me.cardCss) ? me.cardCss : []);
             curBox.innerHTML = buildProfileCardHero(me);
             const view = curBox.querySelector('.pf-card-view');
             if (view) view.onclick = function () { openCard(currentUser); };
