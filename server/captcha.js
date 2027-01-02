@@ -29,7 +29,7 @@ function createSliderCaptcha() {
         const w = 24 + crypto.randomInt(9);
         const h = 18 + crypto.randomInt(7);
         const piece = shapePath(shape, w, h);
-        items.set(id, { target: target, shape: shape, w: w, h: h, created: Date.now(), expires: Date.now() + 180000, tries: 0 });
+        items.set(id, { target: target, shape: shape, w: w, h: h, created: Date.now(), expires: Date.now() + 180000 });
         const x = Math.round((target / 100 * 300 - w / 2) * 100) / 100;
         const y = Math.round(((44 - h) / 2) * 100) / 100;
         const bars = [24, 68, 112, 156, 200, 244].map(v => '<line x1="' + v + '" y1="0" x2="' + (v - 16) + '" y2="44"/>').join('');
@@ -52,21 +52,22 @@ function createSliderCaptcha() {
     }
 
     function verify(id, pct, dragMs) {
-        const rec = items.get(String(id || ''));
+        const key = String(id || '');
+        const rec = items.get(key);
         if (!rec || rec.expires < Date.now()) {
-            items.delete(String(id || ''));
+            items.delete(key);
             return { ok: false, msg: '滑块验证已失效，请重新拖动滑块' };
         }
-        rec.tries++;
-        if (rec.tries > 8) { items.delete(String(id || '')); return { ok: false, msg: '滑块验证次数过多，请重试' }; }
+        /* 一道题只允许提交一次：无论对错都立即作废，脚本无法靠反复试错猜中位置 */
+        items.delete(key);
         const p = Number(pct);
         const elapsed = Number(dragMs) || (Date.now() - rec.created);
-        if (!Number.isFinite(p) || Math.abs(p - rec.target) > 5 || elapsed < 160) {
+        if (!Number.isFinite(p) || Math.abs(p - rec.target) > 3 || elapsed < 160) {
             return { ok: false, msg: '请把滑块拖到缺口位置' };
         }
-        items.delete(String(id || ''));
         return { ok: true };
     }
+
     return { create, verify };
 }
 
