@@ -4475,6 +4475,7 @@ async function saveProfile() {
     if (qq && !mailContactValid(qq)) return pfMsg(pfMailUseQq ? 'QQ 号需为 5-12 位数字' : '请填写正确的邮箱地址', true);
     const data = await postJson('/api/profile', { user: currentUser, oldPwd: oldPwd, nickname: nick, newPwd: newPwd, signature: sign, email: qq, qqCode: qqCode });
     if (!data || !data.ok) return pfMsg((data && data.msg) || '保存失败', true);
+    if (data.token) { userToken = data.token; localStorage.setItem('wolf_token', userToken); }
     currentNickname = data.nickname;
     sessionStorage.setItem('wolf_nick', currentNickname);
     if ($('cur-user')) $('cur-user').innerText = currentNickname;

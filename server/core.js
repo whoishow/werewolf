@@ -112,10 +112,21 @@ setInterval(function () {
 const QUIET_API = ['/api/rooms', '/api/version', '/api/notice'];
 const LOG_QUIET = process.env.LOG_QUIET === '1';
 
+/* 代理转发头只在可信来源生效：TRUST_PROXY=1 或请求来自本机（cloudflared/nginx 等本地反代）。
+   直连的远程请求带来的 cf-connecting-ip / x-forwarded-for 一律忽略，避免伪造 IP 绕过限流。 */
+function isLoopbackPeer(req) {
+    const a = String((req.socket && req.socket.remoteAddress) || '').replace('::ffff:', '');
+    return a === '' || a === '127.0.0.1' || a === '::1';
+}
 function clientIp(req) {
-    const fwd = req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'];
-    if (fwd) return String(fwd).split(',')[0].trim();
-    return (req.ip || '').replace('::ffff:', '') || '本地';
+    if (process.env.TRUST_PROXY === '1' || isLoopbackPeer(req)) {
+        const fwd = req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'];
+        if (fwd) {
+            const v = String(fwd).split(',')[0].trim().slice(0, 64);
+            if (v) return v;
+        }
+    }
+    return String((req.socket && req.socket.remoteAddress) || req.ip || '').replace('::ffff:', '').slice(0, 64) || '本地';
 }
 
 app.use('/api/', (req, res, next) => {
@@ -212,8 +223,14 @@ initDatabases();
 
 const ADMIN_INI_FILE = path.join(ROOT, 'admin.ini');
 
-// 管理员默认口令：首次创建或删除 admin.ini 重置后使用，登录后请立即修改
-const ADMIN_DEFAULT_PASSWORD = 'werewolfadmin777';
+// 管理员初始口令：每次创建或重置时随机生成，只打印到控制台，不写进代码或磁盘
+const ADMIN_PWD_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+function randomAdminPassword() {
+    const buf = crypto.randomBytes(18);
+    let out = '';
+    for (let i = 0; i < buf.length; i++) out += ADMIN_PWD_CHARS[buf[i] % ADMIN_PWD_CHARS.length];
+    return out;
+}
 
 function writeAdminIni(firstrun) {
     const body = 'firstrun=' + (firstrun ? 'true' : 'false') + '\n';
@@ -249,7 +266,7 @@ const ADMIN_FIRST_RUN = readAdminIni();
 
 function ensureAdminAccount() {
     db.run("UPDATE users SET total_games = wins WHERE wins > total_games", () => {});
-    const initial = ADMIN_DEFAULT_PASSWORD;
+    const initial = randomAdminPassword();
     const hash = bcrypt.hashSync(initial, 10);
 
     db.get("SELECT username FROM users WHERE username = 'admin'", [], (err, row) => {
@@ -260,9 +277,11 @@ function ensureAdminAccount() {
                 db.run("UPDATE users SET password = ?, is_admin = 1 WHERE username = 'admin'", [hash], (e3) => {
                     if (e3) return log('Error', '重置管理员密码失败：' + e3.message);
                     writeAdminIni(false);
-                    console.log('\n  管理员口令已重置  账号：admin   默认密码：' + initial);
-                    console.log('  这是默认口令，请登录后立即在「账号设置」里修改\n');
-                    log('WARN', '管理员口令已按 admin.ini 缺失重置为默认口令，请登录后立即修改');
+                    console.log('\n  管理员口令已重置  账号：admin   新密码：' + initial);
+                    console.log('  该密码为随机生成且只显示这一次，请登录后立即在「账号设置」里修改\n');
+                    revokeUserTokens('admin');
+                    adminTokens.clear();
+                    log('WARN', '管理员口令已按 admin.ini 缺失重置为随机口令，旧会话已失效');
                 });
                 return;
             }
@@ -276,9 +295,9 @@ function ensureAdminAccount() {
             [hash], (e2) => {
                 if (e2) return log('Error', '创建管理员账号失败：' + e2.message);
                 writeAdminIni(false);
-                console.log('\n  管理员账号已创建  账号：admin   默认密码：' + initial);
-                console.log('  这是默认口令，请登录后立即在「账号设置」里修改\n');
-                log('WARN', '管理员账号已创建，默认口令已输出到控制台，请登录后立即修改');
+                console.log('\n  管理员账号已创建  账号：admin   初始密码：' + initial);
+                console.log('  该密码为随机生成且只显示这一次，请登录后立即在「账号设置」里修改\n');
+                log('WARN', '管理员账号已创建，随机初始口令已输出到控制台，请登录后立即修改');
             });
     });
 }
@@ -317,8 +336,35 @@ function tokenSig(payload) {
     return crypto.createHmac('sha256', TOKEN_SECRET).update(payload).digest('hex');
 }
 
+/* 令牌吊销表：记录每个账号「在此时间之前签发的令牌全部作废」，改密码 / 重置 / 封禁时写入 */
+const TOKEN_REVOKED_FILE = path.join(ROOT, 'data', 'token_revoked.json');
+let tokenRevoked = {};
+try {
+    const raw = JSON.parse(fs.readFileSync(TOKEN_REVOKED_FILE, 'utf8'));
+    if (raw && typeof raw === 'object') tokenRevoked = raw;
+} catch (e) { tokenRevoked = {}; }
+
+function saveTokenRevoked() {
+    const now = Date.now();
+    Object.keys(tokenRevoked).forEach(function (k) {
+        if (!(now - tokenRevoked[k] < USER_TOKEN_TTL)) delete tokenRevoked[k];
+    });
+    try {
+        fs.mkdirSync(path.dirname(TOKEN_REVOKED_FILE), { recursive: true });
+        fs.writeFileSync(TOKEN_REVOKED_FILE, JSON.stringify(tokenRevoked));
+    } catch (e) { log('Error', '写入令牌吊销表失败：' + e.message); }
+}
+
+function revokeUserTokens(username) {
+    const key = String(username || '').toLowerCase();
+    if (!key) return;
+    tokenRevoked[key] = Date.now();
+    saveTokenRevoked();
+}
+
 function issueUserToken(user) {
-    const payload = Buffer.from(JSON.stringify({ u: user, e: Date.now() + USER_TOKEN_TTL }), 'utf8').toString('base64url');
+    const now = Date.now();
+    const payload = Buffer.from(JSON.stringify({ u: user, e: now + USER_TOKEN_TTL, i: now }), 'utf8').toString('base64url');
     return payload + '.' + tokenSig(payload);
 }
 
@@ -336,6 +382,8 @@ function tokenUserOf(token) {
     let o = null;
     try { o = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')); } catch (e) { return ''; }
     if (!o || !o.u || !o.e || o.e < Date.now()) return '';
+    const rv = tokenRevoked[String(o.u).toLowerCase()];
+    if (rv && !(Number(o.i || 0) > rv)) return '';
     return String(o.u);
 }
 
@@ -344,7 +392,8 @@ function tokenUser(req) {
     const q = req.query || {};
     const h = req.headers || {};
     const bearer = String(h.authorization || h.Authorization || '').replace(/^Bearer\s+/i, '');
-    return tokenUserOf(b.token || q.token || h['x-auth-token'] || h['x-token'] || bearer);
+    // 只接受请求头 / 请求体里的令牌，不接受 URL 查询串，避免令牌进访问日志与 Referer
+    return tokenUserOf(h['x-auth-token'] || h['x-token'] || bearer || b.token);
 }
 
 const loginFails = new Map();
@@ -463,7 +512,7 @@ async function sendCodeFlow(purpose, user, qq, req, label) {
         mailRes = await mailer.sendCodeMail(address, '【狼人杀】' + (label || '') + '验证码', code, label || '邮箱');
     } catch (err) {
         log('Error', '邮件发送失败：' + err.message);
-        return { ok: false, msg: '邮件发送失败：' + err.message + '（请检查 data/domian.txt 域名是否已填、服务器出站 25 端口是否放行，或查 data/mail-outbox.log）' };
+        return { ok: false, msg: '邮件发送失败，请稍后重试或联系管理员' };
     }
     mailer.touch(coolKey);
     storeEmailCode(purpose, user, qq, code);
@@ -694,7 +743,8 @@ app.post('/api/forgot/reset', (req, res) => {
         bcrypt.hash(np, 10).then(hash => {
             db.run('UPDATE users SET password = ?, qq = ? WHERE id = ?', [hash, row.qq || qq, row.id], (e2) => {
                 if (e2) return res.status(500).json({ ok: false, msg: '密码重置失败' });
-                log('SIGN', row.username + ' 通过 QQ 邮箱验证码重置了密码');
+                revokeUserTokens(row.username);
+                log('SIGN', row.username + ' 通过 QQ 邮箱验证码重置了密码（旧令牌已作废）');
                 res.json({ ok: true, msg: '密码已重置，请用新密码登录' });
             });
         }).catch(() => res.status(500).json({ ok: false, msg: '密码加密失败' }));
@@ -739,7 +789,7 @@ app.post('/api/qq/reg-bind', rateLimit(60 * 60 * 1000, 30, 'reg-bind'), (req, re
         bcrypt.hash(p.pwd, 10).then(hash => {
             db.run('INSERT INTO users(username, password, nickname, qq, login_skip_left, auto_skip_login) VALUES(?, ?, ?, ?, 5, 0)',
                 [p.user, hash, p.nick, mail.contact], function (err) {
-                    if (err) return res.status(500).json({ ok: false, msg: '注册失败：' + err.message });
+                    if (err) { log('Error', '注册失败：' + (err.stack || err.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
                     pendingRegs.delete(token);
                     db.get('SELECT * FROM users WHERE username = ? COLLATE NOCASE', [p.user], (e3, fresh) => {
                         if (e3 || !fresh) return res.status(500).json({ ok: false, msg: '注册后读取账号失败' });
@@ -820,14 +870,16 @@ app.get('/api/leaderboard', (req, res) => {
     );
 });
 
-app.post('/api/profile', (req, res) => {
+app.post('/api/profile', rateLimit(60 * 1000, 20, 'profile'), (req, res) => {
     const b = req.body || {};
     const { user, oldPwd, newPwd } = b;
     const nickname = b.nickname;
     const signature = clipText(b.signature, 60);
     if (!user || !oldPwd) return res.status(400).json({ ok: false, msg: '请输入当前密码' });
+    const me = tokenUser(req);
+    if (!me || String(me).toLowerCase() !== String(user).toLowerCase()) return res.status(401).json({ ok: false, msg: '请先登录本人账号后再修改资料' });
     db.get('SELECT * FROM users WHERE username = ?', [user], (err, row) => {
-        if (err) { log('Error', 'profile 查询失败：' + (err.stack || err.message)); return res.status(500).json({ ok: false, msg: '查询失败：' + err.message }); }
+        if (err) { log('Error', 'profile 查询失败：' + (err.stack || err.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
         if (!row) return res.status(404).json({ ok: false, msg: '账号不存在' });
         verifyPwdHash(oldPwd, row.password, (e, okOld) => {
             if (e || !okOld) return res.status(400).json({ ok: false, msg: '当前密码错误' });
@@ -847,10 +899,13 @@ app.post('/api/profile', (req, res) => {
             }
             const apply = (hash) => {
                 db.run('UPDATE users SET nickname = ?, password = ?, signature = ?, qq = ? WHERE username = ?', [nick, hash, sign, nextQq, user], (e2) => {
-                    if (e2) return res.status(500).json({ ok: false, msg: '保存失败：' + e2.message });
-                    log('INFO', user + ' 更新了账号资料' + (qqChanged ? '并绑定 QQ ' + maskQq(nextQq) : ''));
+                    if (e2) { log('Error', 'profile 保存失败：' + (e2.stack || e2.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
+                    if (changingPwd) revokeUserTokens(user);
+                    log('INFO', user + ' 更新了账号资料' + (qqChanged ? '并绑定 QQ ' + maskQq(nextQq) : '') + (changingPwd ? '（已改密码，旧令牌作废）' : ''));
                     db.get('SELECT login_skip_left, auto_skip_login FROM users WHERE username = ?', [user], (e3, r3) => {
-                        res.json({ ok: true, msg: '已保存', nickname: nick, signature: sign, qq: nextQq, hasQq: !!nextQq, loginSkipLeft: r3 ? r3.login_skip_left : 5, autoSkipLogin: r3 ? !!r3.auto_skip_login : false });
+                        const out = { ok: true, msg: '已保存', nickname: nick, signature: sign, qq: nextQq, hasQq: !!nextQq, loginSkipLeft: r3 ? r3.login_skip_left : 5, autoSkipLogin: r3 ? !!r3.auto_skip_login : false };
+                        if (changingPwd) out.token = issueUserToken(user);
+                        res.json(out);
                     });
                 });
             };
@@ -1204,9 +1259,23 @@ app.get('/api/season', (req, res) => {
         });
 });
 
+/* 房间日志访问权：管理员 / 房间日志密钥 / 正在该房间内的登录用户本人 */
+function canReadRoomLog(req, roomId) {
+    if (adminAuthed(req)) return true;
+    if (sameSecret(String(req.query.key || ''), LOG_KEY)) return true;
+    const me = tokenUser(req);
+    if (!me) return false;
+    const live = rooms[roomId];
+    if (live && (live.players || []).some(p => String(p.name || '').toLowerCase() === me.toLowerCase())) return true;
+    let inside = false;
+    try { io.sockets.sockets.forEach(s => { if (s.userName === me && String(s.roomId || '') === roomId) inside = true; }); } catch (e) { }
+    return inside;
+}
+
 app.get('/api/gamelog', (req, res) => {
     const roomId = String(req.query.room || '').replace(/[^0-9A-Za-z_-]/g, '');
     if (!roomId) return res.status(400).json({ ok: false, msg: '缺少房间号' });
+    if (!canReadRoomLog(req, roomId)) return res.status(401).json({ ok: false, msg: '请先登录并进入该房间后再查看日志' });
     const live = rooms[roomId];
     if (live && live.events && live.events.length) {
         return res.json({ ok: true, live: true, roomId: roomId, events: live.events });
@@ -1242,7 +1311,7 @@ app.post('/api/report', (req, res) => {
         db.get("SELECT nickname FROM users WHERE username = ?", [me], (e2, myrow) => {
             sdb.run("INSERT INTO reports(reporter, reporter_nick, target, target_nick, room_id, reason, created_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'open')",
                 [me, (myrow && myrow.nickname) || me, row.username, row.nickname || row.username, roomId, reason, Date.now()], (e3) => {
-                    if (e3) return res.status(500).json({ ok: false, msg: '提交失败：' + e3.message });
+                    if (e3) { log('Error', '提交失败：' + (e3.stack || e3.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
                     log('WARN', `${me} 举报了 ${row.username}：${reason}`);
                     res.json({ ok: true, msg: '举报已提交，管理员会尽快处理' });
                 });
@@ -1280,7 +1349,7 @@ function resolveBugReport(id, grant, cb) {
         if (row.status !== 'open') return cb(false, '这条反馈已经处理过了');
         const st = grant ? 'resolved' : 'closed';
         sdb.run('UPDATE bug_reports SET status = ?, handled_at = ? WHERE id = ?', [st, Date.now(), row.id], (e2) => {
-            if (e2) return cb(false, '处理失败：' + e2.message);
+            if (e2) { log('Error', '写库失败：' + (e2.stack || e2.message)); return cb(false, '处理失败，请稍后重试'); }
             if (grant) grantHunterTitle(row.username);
             log('INFO', '管理员' + (grant ? '查实了' : '关闭了') + ' 问题反馈 #' + row.id + '（提交人 ' + row.username + '）');
             cb(true, grant ? '已标记查实并发放称号「细心的猎人」' : '该反馈已关闭');
@@ -1364,7 +1433,7 @@ app.post('/api/bug/report', rateLimit(10 * 60 * 1000, 15, 'bug-report'), (req, r
     }
     sdb.run('INSERT INTO bug_reports(username, nickname, room_id, description, log_name, status, created_at) VALUES (?, ?, ?, ?, ?, \'open\', ?)',
         [me, liveRoom && (dn(roomId, me)) || me, roomId, description, fileName, ts], function (e2) {
-            if (e2) return res.status(500).json({ ok: false, msg: '提交失败：' + e2.message });
+            if (e2) { log('Error', '提交失败：' + (e2.stack || e2.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
             TUI.bugFlash = Date.now();
             TUI.bugCount = (TUI.bugCount || 0) + 1;
             if (TUI.active) { TUI.dirty = true; TUI.schedule && TUI.schedule(); }
@@ -1412,7 +1481,7 @@ app.post('/api/admin/mail', (req, res) => {
         const c = mailer.getConfig();
         log('INFO', '管理员更新了域名邮件设置：' + (c.domain || '(未填域名)') + ' 发件人 ' + (c.from || '-'));
         res.json({ ok: true, msg: c.domain ? ('已保存，发件地址 ' + c.from + '，当前通道：' + (c.apiKey ? '443 HTTPS 邮件接口' : c.relayHost ? ('SMTP 中继 ' + c.relayHost) : '域名 MX 25 端口直发（手机流量易被拦截）')) : '已保存（域名仍为空，请填写 data/domian.txt）' });
-    } catch (e) { res.status(400).json({ ok: false, msg: '保存失败：' + e.message }); }
+    } catch (e) { log('Error', '保存失败：' + (e.stack || e.message)); res.status(400).json({ ok: false, msg: '保存失败失败，请稍后重试' }); }
 });
 
 app.get('/api/admin/gamelogs', (req, res) => {
@@ -1470,10 +1539,10 @@ app.post('/api/shop/buy', (req, res) => {
             if (have) return res.status(409).json({ ok: false, msg: '已经拥有这件物品' });
             if ((u.gold || 0) < item.price) return res.status(400).json({ ok: false, msg: '金币不足，还差 ' + (item.price - (u.gold || 0)) });
             db.run("UPDATE users SET gold = gold - ? WHERE username = ? AND gold >= ?", [item.price, me, item.price], function (e2) {
-                if (e2) return res.status(500).json({ ok: false, msg: '购买失败：' + e2.message });
+                if (e2) { log('Error', '购买失败：' + (e2.stack || e2.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
                 if (!this || this.changes === 0) return res.status(400).json({ ok: false, msg: '金币不足' });
                 db.run("INSERT INTO user_items(username, item_id, bought_at) VALUES (?, ?, ?)", [me, item.id, Date.now()], (e3) => {
-                    if (e3) return res.status(500).json({ ok: false, msg: '购买失败：' + e3.message });
+                    if (e3) { log('Error', '购买失败：' + (e3.stack || e3.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
                     log('INFO', `${me} 在商城购买了「${item.name}」[${item.price} 金币]`);
                     refreshAchievements(me);
                     db.get("SELECT gold FROM users WHERE username = ?", [me], (e4, u2) => {
@@ -1506,7 +1575,7 @@ app.post('/api/shop/equip', (req, res) => {
         if (!row) return res.status(400).json({ ok: false, msg: '还没有购买这件物品' });
         const col = item.kind === 'title' ? 'title' : 'namecard';
         db.run("UPDATE users SET " + col + " = ? WHERE username = ?", [itemId, me], (e2) => {
-            if (e2) return res.status(500).json({ ok: false, msg: '设置失败：' + e2.message });
+            if (e2) { log('Error', '设置失败：' + (e2.stack || e2.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
             res.json({ ok: true, msg: '已使用「' + item.name + '」' });
         });
     });
@@ -1543,7 +1612,7 @@ app.post('/api/friend/add', (req, res) => {
                 sdb.run("INSERT INTO friend_req(from_user, to_user, created_at, status, seen) VALUES (?, ?, ?, 'pending', 0) " +
                         "ON CONFLICT(from_user, to_user) DO UPDATE SET created_at = excluded.created_at, status = 'pending', seen = 0",
                     [user, target, Date.now()], (e2) => {
-                        if (e2) return res.status(500).json({ ok: false, msg: '申请失败：' + e2.message });
+                        if (e2) { log('Error', '申请失败：' + (e2.stack || e2.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
                         log('INFO', `${user} 向 ${target} 发送了好友申请`);
                         notifyFriend(target, { type: 'request', from: user });
                         res.json({ ok: true, msg: '好友申请已发送，等待对方确认', friend: false });
@@ -1596,7 +1665,7 @@ app.post('/api/friend/accept', (req, res) => {
         sdb.run("INSERT OR IGNORE INTO friends(owner, friend, created_at) VALUES (?, ?, ?)", [me, from, Date.now()]);
         sdb.run("INSERT OR IGNORE INTO friends(owner, friend, created_at) VALUES (?, ?, ?)", [from, me, Date.now()]);
         sdb.run("UPDATE friend_req SET status = 'accepted' WHERE id = ?", [id], (e2) => {
-            if (e2) return res.status(500).json({ ok: false, msg: '确认失败：' + e2.message });
+            if (e2) { log('Error', '确认失败：' + (e2.stack || e2.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
             log('INFO', `${me} 同意了好友申请，与 ${from} 成为好友`);
             notifyFriend(from, { type: 'accepted', from: me });
             res.json({ ok: true, msg: '已同意，你们现在是好友' });
@@ -1612,7 +1681,7 @@ app.post('/api/friend/reject', (req, res) => {
     sdb.get("SELECT id, from_user, to_user, status FROM friend_req WHERE id = ? AND to_user = ?", [id, me], (e, row) => {
         if (e || !row) return res.status(404).json({ ok: false, msg: '没有这条好友申请' });
         sdb.run("UPDATE friend_req SET status = 'rejected' WHERE id = ?", [id], (e2) => {
-            if (e2) return res.status(500).json({ ok: false, msg: '操作失败：' + e2.message });
+            if (e2) { log('Error', '操作失败：' + (e2.stack || e2.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
             log('INFO', `${me} 拒绝了 ${row.from_user} 的好友申请`);
             res.json({ ok: true, msg: '已拒绝这条申请' });
         });
@@ -1628,7 +1697,7 @@ app.post('/api/friend/remove', (req, res) => {
     if (!user || !target) return res.status(400).json({ ok: false, msg: '参数不全' });
     sdb.run("DELETE FROM friends WHERE (owner = ? AND friend = ?) OR (owner = ? AND friend = ?)",
         [user, target, target, user], (e) => {
-            if (e) return res.status(500).json({ ok: false, msg: '删除失败：' + e.message });
+            if (e) { log('Error', '删除失败：' + (e.stack || e.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
             log('INFO', `${user} 把 ${target} 移出了好友`);
             res.json({ ok: true, msg: '已移除好友' });
         });
@@ -1684,7 +1753,7 @@ app.post('/api/pm/send', (req, res) => {
         const now = Date.now();
         sdb.run("INSERT INTO pm(from_user, to_user, text, created_at, read_flag) VALUES (?, ?, ?, ?, 0)",
             [user, to, text, now], (e2) => {
-                if (e2) return res.status(500).json({ ok: false, msg: '发送失败：' + e2.message });
+                if (e2) { log('Error', '发送失败：' + (e2.stack || e2.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
                 io.sockets.sockets.forEach(sc => {
                     if (sc.userName === to) sc.emit('pmAlert', { from: user, text: text });
                 });
@@ -1761,11 +1830,9 @@ app.get('/api/rooms', (req, res) => {
 });
 
 app.get('/api/roomlog', (req, res) => {
-    const key = String(req.query.key || '');
-    const me = tokenUser(req);
-    if (!sameSecret(key, LOG_KEY) && !adminAuthed(req) && !me) return res.status(401).json({ ok: false, msg: '请先登录后再导出日志' });
     const roomId = String(req.query.room || '').replace(/[^0-9A-Za-z_-]/g, '');
     if (!roomId) return res.status(400).json({ ok: false, msg: '缺少房间号' });
+    if (!canReadRoomLog(req, roomId)) return res.status(401).json({ ok: false, msg: '请先登录并进入该房间后再导出日志' });
     const live = rooms[roomId];
     const fp = findRoomLogFile(roomId, live && live.logName);
     let text = '';
@@ -1780,7 +1847,7 @@ app.get('/api/roomlog', (req, res) => {
 const adminDbTokens = new Map();
 
 function adminTokenOf(req) {
-    const t = req.headers['x-admin-token'] || (req.query && req.query.t) || '';
+    const t = req.headers['x-admin-token'] || '';
     return String(t || '');
 }
 function adminAuthed(req) {
@@ -2100,7 +2167,7 @@ app.use('/admin', (req, res) => res.redirect('/'));
 app.get('/api/admin/overview', (req, res) => {
     if (!adminAuthed(req)) return res.status(401).json({ ok: false, msg: '登录状态已失效，请重新登录' });
     db.all("SELECT id, username, nickname, wins, total_games, is_admin, banned, ban_until, ban_reason, qq, exp, gold, play_seconds, title, namecard, achievements, signature FROM users ORDER BY is_admin DESC, id ASC", [], (err, rows) => {
-        if (err) return res.status(500).json({ ok: false, msg: '读取账号失败：' + err.message });
+        if (err) { log('Error', '读取账号失败：' + (err.stack || err.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
         const accounts = (rows || []).map(r => {
             const lvl = levelOf(r.exp);
             return {
@@ -2194,7 +2261,7 @@ app.post('/api/admin/action', (req, res) => {
             const signature = b.signature === undefined ? (row.signature || '') : clipText(b.signature, 60).replace(/\r?\n/g, ' ');
             db.run("UPDATE users SET nickname = ?, wins = ?, total_games = ?, exp = ?, gold = ?, play_seconds = ?, signature = ? WHERE id = ?",
                 [nick, wins, total, exp, gold, playSeconds, signature, id], (e) => {
-                    if (e) return res.status(500).json({ ok: false, msg: '保存失败：' + e.message });
+                    if (e) { log('Error', '保存失败：' + (e.stack || e.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
                     log('INFO', `管理员修改账号 id=${id}：昵称=${nick} 胜=${wins} 总场=${total} 经验=${exp} 金币=${gold}`);
                     res.json({ ok: true, msg: '已保存' });
                 });
@@ -2226,7 +2293,7 @@ app.post('/api/admin/action', (req, res) => {
     if (op === 'reset_all') {
         if (!requireDbToken(req, res)) return;
         db.run("UPDATE users SET wins = 0, total_games = 0, exp = 0, gold = 0, play_seconds = 0", (e) => {
-            if (e) return res.status(500).json({ ok: false, msg: '清零失败：' + e.message });
+            if (e) { log('Error', '清零失败：' + (e.stack || e.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
             db.run("DELETE FROM match_history", () => { });
             log('INFO', '管理员清零了所有账号的战绩');
             res.json({ ok: true, msg: '所有战绩已清零' });
@@ -2276,7 +2343,7 @@ app.post('/api/admin/action', (req, res) => {
 
     if (op === 'report_done' && !isNaN(id)) {
         sdb.run("UPDATE reports SET status = 'closed' WHERE id = ?", [id], (e) => {
-            if (e) return res.status(500).json({ ok: false, msg: '操作失败：' + e.message });
+            if (e) { log('Error', '操作失败：' + (e.stack || e.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
             log('INFO', '管理员处理了举报 #' + id);
             res.json({ ok: true, msg: '举报已标记处理' });
         });
@@ -2414,7 +2481,7 @@ app.post('/api/admin/cards/delete', (req, res) => {
     if (!item) return res.status(404).json({ ok: false, msg: '找不到这张名片图片' });
     db.get("SELECT (SELECT COUNT(*) FROM user_items WHERE item_id = ?) + (SELECT COUNT(*) FROM users WHERE namecard = ?) AS n",
         [item.id, item.id], (e, row) => {
-            if (e) return res.status(500).json({ ok: false, msg: '检查购买记录失败：' + e.message });
+            if (e) { log('Error', '检查购买记录失败：' + (e.stack || e.message)); return res.status(500).json({ ok: false, msg: '服务器内部错误' }); }
             if (row && row.n > 0) return res.status(409).json({ ok: false, msg: '已经有人拥有或正在使用这张名片，不能删除，可以改名称或价格' });
             try { fs.unlinkSync(path.join(CARD_SUB_DIR, file)); }
             catch (e2) { if (e2.code !== 'ENOENT') return res.status(500).json({ ok: false, msg: '删除图片失败：' + e2.message }); }
