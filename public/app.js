@@ -4490,8 +4490,39 @@ function fmtDur(ms) {
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
     return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
 }
+const BAN_BANNER_RESHOW_MS = 10000;
+let banBannerHideTimer = null;
+let banBannerHiddenUntil = 0;
+function banBannerDismissed() { return banBannerHiddenUntil > Date.now(); }
+function resetBanBannerDismiss() {
+    banBannerHiddenUntil = 0;
+    if (banBannerHideTimer) { clearTimeout(banBannerHideTimer); banBannerHideTimer = null; }
+}
+function dismissBanBanner() {
+    if (!banUiState.banned) return;
+    const box = $('ban-banner');
+    if (!box || box.style.display === 'none') return;
+    box.style.display = 'none';
+    banBannerHiddenUntil = Date.now() + BAN_BANNER_RESHOW_MS;
+    if (banBannerHideTimer) clearTimeout(banBannerHideTimer);
+    banBannerHideTimer = setTimeout(function () {
+        banBannerHideTimer = null;
+        banBannerHiddenUntil = 0;
+        renderBanBanner();
+    }, BAN_BANNER_RESHOW_MS);
+}
+document.addEventListener('click', function (e) {
+    if (!banUiState.banned || banBannerDismissed()) return;
+    const t = e.target;
+    if (t && t.closest && t.closest('#ban-banner')) return;
+    dismissBanBanner();
+}, true);
+
 function applyBanState(d) {
     if (!d || typeof d.banned !== 'boolean') return;
+    const wasBanned = banUiState.banned;
+    if (!d.banned) resetBanBannerDismiss();
+    else if (!wasBanned) resetBanBannerDismiss();
     banUiState = {
         banned: d.banned,
         banUntil: d.banUntil || 0,
@@ -4503,7 +4534,7 @@ function applyBanState(d) {
 function renderBanBanner() {
     const box = $('ban-banner');
     if (!box) return;
-    box.style.display = banUiState.banned ? 'flex' : 'none';
+    box.style.display = (banUiState.banned && !banBannerDismissed()) ? 'flex' : 'none';
     document.body.classList.toggle('account-banned', !!banUiState.banned);
     if (banUiState.banned) {
         const left = effectiveBanLeft();
