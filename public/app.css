@@ -2520,3 +2520,32 @@ body.night-mode {
 .mt14{margin-top:14px}
 .mc-grid.mc-one{grid-template-columns:1fr}
 #season-sub{font-size:15px;cursor:default}
+
+/* ===== 后台移动端简化 20270102：折叠分区 + 紧凑排版 ===== */
+.adm-fold{display:block;margin-top:10px}
+.adm-fold > summary{list-style:none;display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;user-select:none;-webkit-user-select:none}
+.adm-fold > summary::-webkit-details-marker{display:none}
+.adm-fold > summary::after{content:'[+]';flex:none;margin-left:auto;font-size:11px;letter-spacing:.06em;color:var(--text-dim)}
+.adm-fold[open] > summary::after{content:'[-]'}
+.adm-fold > summary:hover{border-color:var(--border-strong)}
+.adm-fold > summary:focus-visible{outline:none;border-color:var(--field-border-focus)}
+.adm-fold .adm-dim{margin-left:auto}
+.adm-fold-body{padding:12px 2px 2px;min-width:0}
+.adm-fold .adm-game-log{margin-top:8px}
+
+@media (max-width:640px){
+  #admin-view.adm-console{padding:16px 12px 22px;border-radius:18px}
+  #admin-view .adm-top{padding-bottom:11px}
+  #admin-view .adm-title{font-size:19px}
+  #admin-view .adm-panel{padding:12px}
+  #admin-view .adm-h{margin-bottom:8px}
+  #admin-view .adm-grid{gap:10px}
+  #admin-view .adm-top-right .leave-btn{height:32px;border-radius:9px !important}
+  .adm-cats{position:sticky;top:0;z-index:6;margin:10px 0 12px;padding:6px 0 8px;gap:5px;background:var(--surface);border-bottom:1px solid var(--hairline)}
+  .adm-cat{height:32px;padding:0 11px;font-size:11.5px}
+  .adm-fold{margin-top:8px}
+  .adm-fold > summary{padding:11px 12px;font-size:12.5px;border-radius:11px}
+  .adm-fold-body{padding:10px 0 2px}
+  .adm-ops-wrap{gap:6px}
+  #admin-view .adm-ops-wrap .adm-btn{flex:1 1 calc(50% - 3px);height:36px;font-size:12px}
+}

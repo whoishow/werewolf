@@ -473,16 +473,16 @@
                 </div>
             </div>
             <div class="adm-cat-pane" id="acat-system">
-                <div class="adm-panel">
-                    <div class="adm-h">数据与维护</div>
-                    <div class="adm-ops-wrap">
+                <details class="adm-fold adm-fold-auto" open id="adm-fold-ops">
+                    <summary>数据与维护</summary>
+                    <div class="adm-fold-body adm-ops-wrap">
                         <button class="adm-btn" data-act="admBackup">备份数据库</button>
                         <button class="adm-btn" data-act="admLoadLogs">读取运行日志</button>
                         <button class="adm-btn" data-act="admLoadDb">查看数据库内容</button>
                         <button class="adm-btn" data-act="openStatusPage">HTTP 状态页</button>
                         <button class="adm-btn" data-act="loadGameLogsList">刷新对局日志列表</button>
                     </div>
-                </div>
+                </details>
                 <section class="adm-panel" id="adm-log-panel" data-dn>
                 <div class="adm-h">运行日志 <button class="adm-mini" type="button" data-act="panelHide" data-arg="adm-log-panel">收起</button></div>
                 <div class="adm-log" id="adm-log-box"></div>
@@ -491,16 +491,19 @@
                 <div class="adm-h">数据库内容 <button class="adm-mini" type="button" data-act="panelHide" data-arg="adm-db-panel">收起</button></div>
                 <div class="adm-db" id="adm-db-box"></div>
             </section>
-                <section class="adm-panel">
-                    <div class="adm-h">对局日志（log/）</div>
-                    <div class="adm-inline">
-                        <select id="adm-game-file" class="adm-select" data-change="readSelectedGameLog"></select>
-                        <button class="adm-btn" type="button" data-act="loadGameLogsList">刷新列表</button>
+                <details class="adm-fold adm-fold-auto" open id="adm-fold-gamelog">
+                    <summary>对局日志</summary>
+                    <div class="adm-fold-body">
+                        <div class="adm-inline">
+                            <select id="adm-game-file" class="adm-select" data-change="readSelectedGameLog"></select>
+                            <button class="adm-btn" type="button" data-act="loadGameLogsList">刷新列表</button>
+                        </div>
+                        <pre class="adm-game-log" id="adm-game-log-box">选择房间日志文件即可查看可读文本</pre>
                     </div>
-                    <pre class="adm-game-log" id="adm-game-log-box">选择房间日志文件即可查看可读文本</pre>
-                </section>
-                <section class="adm-panel">
-                    <div class="adm-h">域名邮件发信（适配 Termux + Cloudflare） <span id="mc-state" class="adm-dim"></span></div>
+                </details>
+                <details class="adm-fold adm-fold-auto" open id="adm-fold-mail">
+                    <summary>域名邮件发信 <span id="mc-state" class="adm-dim"></span></summary>
+                    <div class="adm-fold-body">
                     <div class="mc-hint">发件地址始终为 <b>admin@你的域名</b>（读 <b>data/domian.txt</b>）。手机流量封 25 端口且 CF 代理下 MX 直发 SPF 对不上，推荐填 Resend API Key 走 443 HTTPS 发信。</div>
                     <div class="mc-grid mc-one mt8">
                         <input type="text" id="mc-domain" placeholder="网站域名（写入 data/domian.txt），如 wolf.example.com" autocomplete="off">
@@ -522,7 +525,8 @@
                         <button class="adm-btn" type="button" data-act="saveMailConfig">保存邮件设置</button>
                     </div>
                     <div class="adm-dim small mt6" id="mc-usage"></div>
-                </section>
+                    </div>
+                </details>
             </div>
         </div>
     </div>

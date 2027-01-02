@@ -4636,6 +4636,9 @@ async function openAdminPanel() {
     let cat = 'overview';
     try { cat = sessionStorage.getItem('wolf_adm_cat') || 'overview'; } catch (e) { }
     admSwitchCat(cat);
+    if (window.innerWidth <= 640) {
+        document.querySelectorAll('details.adm-fold-auto').forEach(function (d) { d.open = false; });
+    }
     if (admPollTimer) clearInterval(admPollTimer);
     admPollTimer = setInterval(function () { const v = $('admin-view'); if (v && v.style.display !== 'none') loadAdminOverview(true); }, 4000);
 }
