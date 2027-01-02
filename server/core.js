@@ -5004,6 +5004,9 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = options.port || parseInt(process.env.PORT, 10) || 8080;
+/* 默认只监听本机回环：公网入口统一走 cloudflared/nginx 反代（HTTPS），
+   避免 8080 被直连绕过 TLS 与代理限流。需要局域网/直连调试时设 WOLF_HOST=0.0.0.0 */
+const HOST = options.host || process.env.WOLF_HOST || '127.0.0.1';
 const tui = createTui({
     TUI: TUI, db: db, sdb: sdb, rooms: rooms, io: io, NOTICE_FILE: NOTICE_FILE,
     UPDATE_REPO: UPDATE_REPO, VERSION: VERSION, ROOT: ROOT, PORT: PORT, bcrypt: bcrypt,
@@ -5019,7 +5022,7 @@ return new Promise(function (resolve, reject) {
     server.once('error', onListenErr);
 /* ==================== 四、启动与退出 ==================== */
 
-    server.listen(PORT, function () {
+    server.listen(PORT, HOST, function () {
         server.removeListener('error', onListenErr);
         setTimeout(function () { try { migrateAvatarFiles(); } catch (e) { } }, 2000);
         const ck = setInterval(function () {
