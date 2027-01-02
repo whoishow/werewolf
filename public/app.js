@@ -2316,23 +2316,42 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         if (d && d.ok) { await loadShop(); loadLobbyProgress(); }
     }
 
+    function buildProfileCardHero(c) {
+        const hasArt = !!c.bg;
+        return '<button type="button" class="pf-card-view" title="点击查看我的名片">'
+            + '<div class="card-hero' + (hasArt ? ' has-art' : '') + '">'
+            + (hasArt ? '<img class="card-hero-art" src="' + escHtml(c.bg) + '" alt="">' : '')
+            + '<div class="card-top">'
+            + '<img class="avatar-lg" src="' + escHtml(c.avatar || avatarPlaceholder(c.nickname)) + '" alt="">'
+            + '<div class="card-top-text">'
+            + '<div class="card-nick-row"><span class="card-nick">' + escHtml(c.nickname || '') + '</span>'
+            + (c.title ? '<span class="card-title-tag">' + escHtml(c.title) + '</span>' : '')
+            + '</div>'
+            + '<div class="card-sub">' + (c.isAdmin ? '管理员' : '玩家') + '（' + (c.online ? '在线' : '离线') + '）'
+            + (c.banned ? '　已封禁' : '') + '</div>'
+            + '<div class="card-sign' + (c.signature ? '' : ' empty') + '">'
+            + escHtml(c.signature || '还没有写个性签名') + '</div>'
+            + '</div></div></div></button>';
+    }
+
     async function refreshProfileCards() {
-        const d = await getJson('/api/shop');
+        const res = await Promise.all([
+            getJson('/api/shop'),
+            getJson('/api/card?user=' + encodeURIComponent(currentUser))
+        ]);
+        const d = res[0], cd = res[1];
         if (!d || !d.ok) return;
         profileCards = (d.items || []).filter(function (x) { return x.kind === 'card'; });
         const owned = profileCards.filter(function (x) { return x.owned; });
         const cur = profileCards.find(function (x) { return x.equipped; }) || null;
-        const curBox = $('pf-card-current');
         const curName = $('pf-card-cur');
         if (curName) curName.innerText = cur ? cur.name : '默认文字名片';
-        if (curBox) {
-            curBox.innerHTML = cur && cur.image
-                ? '<button type="button" class="pf-card-view" title="点击查看我的名片"><img src="' + escHtml(cur.image) + '" alt="' + escHtml(cur.name) + ' 名片预览"></button>'
-                : '<div class="pf-card-default">当前使用默认文字名片</div>';
+        const curBox = $('pf-card-current');
+        const me = (cd && cd.ok && cd.card) ? cd.card : null;
+        if (curBox && me) {
+            curBox.innerHTML = buildProfileCardHero(me);
             const view = curBox.querySelector('.pf-card-view');
             if (view) view.onclick = function () { openCard(currentUser); };
-            const defBox = curBox.querySelector('.pf-card-default');
-            if (defBox) defBox.onclick = function () { openCard(currentUser); };
         }
         const list = $('pf-card-list');
         if (!list) return;
