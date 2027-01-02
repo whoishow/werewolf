@@ -1103,6 +1103,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             let parsed = null;
             try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
             if (!res.ok) {
+                if (isSessionExpiredMsg(res.status, parsed)) { handleSessionExpired(); return parsed || { ok: false, msg: '登录状态已失效' }; }
                 if (parsed && parsed.msg) return parsed;
                 throw new Error('HTTP ' + res.status);
             }
@@ -1120,6 +1121,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             let parsed = null;
             try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
             if (!res.ok) {
+                if (isSessionExpiredMsg(res.status, parsed)) { handleSessionExpired(); return parsed || { ok: false, msg: '登录状态已失效' }; }
                 if (parsed && parsed.msg) return parsed;
                 throw new Error('HTTP ' + res.status);
             }
@@ -1139,6 +1141,27 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         box.className = 'msg ' + (isErr ? 'err' : 'ok');
         box.style.display = 'block';
         setTimeout(function () { box.style.display = 'none'; }, 3000);
+    }
+    /* 登录状态失效：清掉本地登录态并回到登录入口，由用户主动重新登录 */
+    let sessionExpiredRedirecting = false;
+    function isSessionExpiredMsg(status, d) {
+        if (status !== 401 || !d || !d.msg) return false;
+        const m = String(d.msg);
+        if (m.indexOf('管理员') >= 0) return false;
+        return m.indexOf('登录状态已失效') >= 0 || m.indexOf('请先登录') === 0;
+    }
+    function handleSessionExpired() {
+        if (sessionExpiredRedirecting) return;
+        sessionExpiredRedirecting = true;
+        localStorage.removeItem('wolf_token');
+        sessionStorage.removeItem('wolf_user');
+        sessionStorage.removeItem('wolf_nick');
+        sessionStorage.removeItem('wolf_admin');
+        sessionStorage.removeItem('wolf_admin_token');
+        sessionStorage.setItem('wolf_relogin', '1');
+        userToken = '';
+        currentUser = '';
+        location.href = location.pathname;
     }
     function logout() {
         sessionStorage.removeItem('wolf_user');
@@ -3797,12 +3820,7 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
 
     socket.on('errorMsg', function (msg) {
         if (msg && msg.indexOf('登录状态已失效') >= 0) {
-            localStorage.removeItem('wolf_token');
-            sessionStorage.removeItem('wolf_user');
-            userToken = '';
-            currentUser = '';
-            uiAlert('登录状态已失效，请重新登录');
-            setTimeout(function () { location.href = location.pathname; }, 1200);
+            handleSessionExpired();
             return;
         }
         uiAlert('系统消息：' + msg);
@@ -3968,6 +3986,12 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
             sessionStorage.removeItem('wolf_user');
             currentUser = '';
             currentNickname = '';
+        }
+
+        if (sessionStorage.getItem('wolf_relogin') === '1') {
+            sessionStorage.removeItem('wolf_relogin');
+            openAuth();
+            showMsg('登录状态已失效，请重新登录', true);
         }
 
         const joinId = new URLSearchParams(location.search).get('join');
