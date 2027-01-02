@@ -369,9 +369,10 @@ body.night-mode .chat-box{background:var(--surface);border-color:var(--border)}
 .pm-input input{flex:1 1 auto;margin:0}
 .pm-input .btn{flex:0 0 76px;margin:0;padding:10px 0}
 .adm-block-title{font-size:11px;letter-spacing:.16em;color:var(--text-sub);margin:14px 0 6px}
-.adm-tag{line-height:15px;border-radius:6px !important;display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid var(--border);font-size:10.5px;color:var(--text-sub)}
+.adm-tag{line-height:16px;border-radius:6px !important;display:inline-flex;align-items:center;height:22px;padding:0 8px;border:1px solid var(--border);font-size:11px;color:var(--text-sub)}
 .adm-ops{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.adm-ops button{flex:1;height:28px;border-radius:2px;font-size:12px;border:1px solid var(--border);background:transparent;color:var(--text-sub);font-family:inherit;cursor:pointer}
+.adm-ops button{flex:1;height:34px;padding:0 12px;border-radius:10px;font-size:11.5px;border:1px solid var(--border);background:var(--surface);color:var(--text-sub);font-family:inherit;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.adm-ops button:hover{border-color:var(--border-strong);background:var(--surface-2);color:var(--text)}
 .adm-edit{display:none;margin-top:10px;padding:12px;border-radius:8px;border:1px dashed var(--border-strong);background:var(--surface-2)}
 .adm-edit input{height:30px;margin-bottom:6px;width:100%;box-sizing:border-box;border-radius:6px !important;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font-family:inherit;font-size:12px;padding:8px 10px}
 .adm-edit input:focus{outline:none;border-color:var(--field-border-focus)}
@@ -724,6 +725,8 @@ body.night-mode .room-tab.on{background:var(--accent);color:var(--accent-text)}
   --ui-gold-bright: #e8c47c;
   --ui-red: #b3483d;
   --ui-red-soft: rgba(179,72,61,.10);
+  --ui-red-line: rgba(179,72,61,.22);
+  --ui-on-red: #fff;
   --ui-focus: #2d6fbd;
   --ui-shadow-sm: 0 12px 26px -20px rgba(16,38,74,.36);
 }
@@ -774,6 +777,8 @@ body.night-mode {
   --ui-gold-bright: #f4d69a;
   --ui-red: #ef9b8e;
   --ui-red-soft: rgba(239,155,142,.14);
+  --ui-red-line: rgba(239,155,142,.28);
+  --ui-on-red: #14180f;
   --ui-focus: #8ec5ff;
   --ui-shadow-sm: 0 14px 30px -22px rgba(0,0,0,.9);
 }
@@ -1657,7 +1662,7 @@ body.night-mode #room-view .room-cta #ready-btn:not(.is-ready),body.night-mode #
 .voice-tip{color:var(--text-dim)}
 #admin-view.adm-console{max-width:980px;padding:30px 32px 28px;border-radius:26px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--glass-shadow);font-family:var(--font-ui)}
 #admin-view .adm-top{align-items:center;padding-bottom:17px;border-bottom:1px solid var(--hairline)}
-#admin-view .adm-kicker{margin-bottom:5px;color:var(--ui-accent);font-size:9px;font-weight:700;letter-spacing:.18em}
+#admin-view .adm-kicker{margin-bottom:5px;color:var(--ui-accent);font-size:10px;font-weight:700;letter-spacing:.18em}
 #admin-view .adm-title{color:var(--text);font-family:var(--font-display);font-size:25px;font-weight:700;letter-spacing:.04em}
 #admin-view .adm-toolbar{gap:7px;padding:14px 0;border-bottom:1px solid var(--hairline)}
 #admin-view .adm-btn{height:34px;padding:0 12px;border:1px solid var(--border);border-radius:10px !important;background:var(--surface-2);color:var(--text-sub);font-size:11px}
@@ -1670,7 +1675,8 @@ body.night-mode #room-view .room-cta #ready-btn:not(.is-ready),body.night-mode #
 #admin-view .adm-body,#admin-view .adm-log,#admin-view .adm-db{max-height:300px}
 #admin-view .adm-log{border:1px solid var(--border);border-radius:10px;background:var(--surface)}
 #admin-view .adm-edit,#admin-view .adm-shutdown{border-color:var(--border-strong);border-radius:12px;background:var(--surface)}
-#admin-view .adm-mini{border-radius:8px !important;border-color:var(--border);background:var(--surface);color:var(--text-sub);font-size:10px}
+#admin-view .adm-mini{border-radius:8px !important;border-color:var(--border);background:var(--surface);color:var(--text-sub);font-size:11px}
+#admin-view .adm-mini:hover{border-color:var(--border-strong);background:var(--surface-2);color:var(--text)}
 #admin-view .adm-acc{border-top-color:var(--hairline)}
 #admin-view .adm-line{font-size:11.5px}
 #admin-view .adm-top-right .leave-btn{height:34px;border-radius:10px !important}
@@ -2026,7 +2032,7 @@ body.night-mode #room-view .room-cta #ready-btn:not(.is-ready),body.night-mode #
 /* ===== 管理控制台 · 商城名片管理 ===== */
 #adm-card-panel .adm-card-tip { margin: -2px 0 10px; color: var(--text-dim); font-size: 11.5px; line-height: 1.65; }
 .adm-card-ratio-tip { display: flex; gap: 8px; align-items: flex-start; }
-.adm-ratio-tag { flex: none; padding: 1px 7px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-2); color: var(--ui-accent); font-family: var(--font-ui); font-size: 10.5px; font-weight: 600; letter-spacing: .02em; line-height: 1.7; }
+.adm-ratio-tag { flex: none; padding: 1px 8px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface-2); color: var(--ui-accent); font-family: var(--font-ui); font-size: 11px; font-weight: 600; letter-spacing: .02em; line-height: 1.7; }
 .adm-card-form { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; }
 .adm-card-new-fields { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; flex: 1; min-width: 0; }
 .adm-card-file-label { position: relative; overflow: hidden; cursor: pointer; }
@@ -2045,7 +2051,7 @@ body.night-mode #room-view .room-cta #ready-btn:not(.is-ready),body.night-mode #
 .adm-card-rprice { flex: 0 0 82px; width: 82px; }
 .adm-card-rdesc { flex: 1 1 140px; min-width: 110px; }
 .adm-card-row-acts { display: flex; gap: 6px; flex: none; }
-.adm-card-row-acts .adm-btn { height: 30px; padding: 0 9px; font-size: 11px; }
+.adm-card-row-acts .adm-btn { height: 34px; padding: 0 10px; font-size: 11.5px; }
 @media (max-width: 640px) {
   .adm-card-form { flex-direction: column; }
   .adm-card-new-preview { width: 100%; height: auto; aspect-ratio: 2.1 / 1; object-fit: cover; flex-basis: auto; }
@@ -2126,9 +2132,8 @@ body.account-banned #room-view .chat-box input, body.account-banned #room-view .
 .adm-cats::-webkit-scrollbar { display: none; }
 .adm-cat { flex: 0 0 auto; white-space: nowrap; }
 .adm-cat { border: 1px solid transparent; background: transparent; color: var(--muted); padding: 8px 14px; border-radius: 10px; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-.adm-cat.on { background: var(--btn-bg); color: #fff; font-weight: 600; }
-@media (prefers-color-scheme: dark) { .adm-cat.on { color: #181a18; } }
-.adm-cat-badge { background: #c62828; color: #fff; border-radius: 9px; min-width: 18px; height: 18px; line-height: 18px; text-align: center; font-size: 11px; padding: 0 5px; }
+.adm-cat.on { background: var(--btn-bg); color: var(--btn-text); font-weight: 600; }
+.adm-cat-badge { background: var(--ui-red); color: var(--ui-on-red); border-radius: 9px; min-width: 18px; height: 18px; line-height: 18px; text-align: center; font-size: 11px; padding: 0 5px; }
 .adm-cat-pane { display: none; }
 .adm-cat-pane.active { display: block; animation: admFade .16s ease-out; }
 @keyframes admFade { from { opacity: .4; } to { opacity: 1; } }
@@ -2137,12 +2142,12 @@ body.account-banned #room-view .chat-box input, body.account-banned #room-view .
 .adm-ops-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
 .adm-select { padding: 8px 10px; min-width: 200px; font-size: 13px; }
 .adm-ban-sel { border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; background: var(--field-bg); color: var(--text); font-size: 12px; }
-.adm-ban-left { color: #c62828; font-size: 12px; font-weight: 600; }
-.is-banned-row { border-left: 3px solid #c62828; background: rgba(198, 40, 40, .06); }
+.adm-ban-left { color: var(--ui-red); font-size: 12px; font-weight: 600; }
+.is-banned-row { border-left: 3px solid var(--ui-red); background: var(--ui-red-soft); }
 .adm-panel-red .adm-h { color: var(--text); }
-.adm-danger-zone { border-color: rgba(198, 40, 40, .22); }
+.adm-danger-zone { border-color: var(--ui-red-line); }
 .mod-item { border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; margin-bottom: 10px; background: var(--surface); }
-.mod-item.bug { border-left: 3px solid #c62828; }
+.mod-item.bug { border-left: 3px solid var(--ui-red); }
 .mod-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; flex-wrap: wrap; }
 .mod-head span { color: var(--muted); font-size: 12px; }
 .mod-item p { margin: 8px 0; font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
@@ -2204,7 +2209,9 @@ body.account-banned #room-view .chat-box input, body.account-banned #room-view .
 
 /* 2. 触屏设备：把过小的点击区域放大到可稳定点按的尺寸 */
 @media (hover: none) and (pointer: coarse) {
-  .adm-ops button { min-height: 36px; }
+  .adm-ops button { min-height: 38px; }
+  #admin-view .adm-btn, #admin-view .adm-mini, #admin-view .adm-card-row-acts .adm-btn { height: 38px; }
+  #admin-view .adm-mini.chip, .adm-card-file-label { height: 38px; }
   .adm-cat { min-height: 40px; }
   .room-tab { height: 44px; }
   .forgot-link { padding: 8px 0; }

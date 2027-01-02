@@ -4580,7 +4580,11 @@ let admLastAcc = [];
 function admSwitchCat(cat) {
     const cats = ['overview', 'moderation', 'accounts', 'content', 'system'];
     if (cats.indexOf(cat) < 0) cat = 'overview';
-    document.querySelectorAll('.adm-cat').forEach(b => b.classList.toggle('on', b.getAttribute('data-cat') === cat));
+    document.querySelectorAll('.adm-cat').forEach(b => {
+        const on = b.getAttribute('data-cat') === cat;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
     cats.forEach(c => { const p = $('acat-' + c); if (p) p.classList.toggle('active', c === cat); });
     try { sessionStorage.setItem('wolf_adm_cat', cat); } catch (e) { }
     if (cat === 'system') { loadMailConfig(); loadGameLogsList(); }

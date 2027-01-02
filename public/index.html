@@ -389,11 +389,11 @@
                 </div>
             </div>
             <div class="adm-cats" role="tablist" aria-label="后台功能分类">
-                <button type="button" class="adm-cat on" data-cat="overview" onclick="admSwitchCat('overview')">总览</button>
-                <button type="button" class="adm-cat" data-cat="moderation" onclick="admSwitchCat('moderation')">安全与反馈 <span class="adm-cat-badge" id="adm-mod-badge" style="display:none"></span></button>
-                <button type="button" class="adm-cat" data-cat="accounts" onclick="admSwitchCat('accounts')">账号管理</button>
-                <button type="button" class="adm-cat" data-cat="content" onclick="admSwitchCat('content')">运营内容</button>
-                <button type="button" class="adm-cat" data-cat="system" onclick="admSwitchCat('system')">系统与数据</button>
+                <button type="button" role="tab" aria-selected="true" class="adm-cat on" data-cat="overview" onclick="admSwitchCat('overview')">总览</button>
+                <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="moderation" onclick="admSwitchCat('moderation')">安全与反馈 <span class="adm-cat-badge" id="adm-mod-badge" style="display:none"></span></button>
+                <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="accounts" onclick="admSwitchCat('accounts')">账号管理</button>
+                <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="content" onclick="admSwitchCat('content')">运营内容</button>
+                <button type="button" role="tab" aria-selected="false" class="adm-cat" data-cat="system" onclick="admSwitchCat('system')">系统与数据</button>
             </div>
             <div class="adm-cat-pane active" id="acat-overview">
                 <div class="adm-shutdown" id="adm-shutdown" style="display:none;"></div>
@@ -421,7 +421,7 @@
                     </section>
                 </div>
                 <section class="adm-panel">
-                <div class="adm-h">举报信息 <span id="adm-report-count"></span></div>
+                <div class="adm-h">举报信息 <span id="adm-report-count">[0]</span></div>
                 <div class="adm-body" id="adm-reports"></div>
             </section>
             </div>
