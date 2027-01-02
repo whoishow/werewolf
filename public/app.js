@@ -1156,19 +1156,17 @@ const $ = (id) => document.getElementById(id), ce = (t) => document.createElemen
         /* 只认服务端明确的会话失效文案，避免「请先登录并进入该房间后再查看日志」这类权限提示把人踢下线 */
         return m === '请先登录' || m === '登录状态已失效' || m === '登录状态已失效，请重新登录';
     }
-    /* 失效提示条：当前页先显示，再自动跳转登录界面 */
+    /* 失效提示：复用站点统一 .toast 组件（app.css），不另写样式、不用浏览器默认外观 */
     function showSessionExpiredToast() {
-        let el = $('session-expired-toast');
-        if (!el) {
-            el = ce('div');
-            el.id = 'session-expired-toast';
-            el.setAttribute('data-dn', '');
-            el.setAttribute('role', 'alert');
-            el.innerText = '登录状态已失效，请重新登录';
-            document.body.appendChild(el);
-        }
-        el.classList.add('on');
-        setTimeout(function () { el.classList.remove('on'); }, 3000);
+        const old = document.getElementById('session-expired-toast');
+        if (old) old.remove();
+        const el = ce('div');
+        el.id = 'session-expired-toast';
+        el.className = 'toast';
+        el.setAttribute('role', 'alert');
+        el.innerText = '登录状态已失效，请重新登录';
+        document.body.appendChild(el);
+        setTimeout(function () { el.remove(); }, 1600);
     }
     function handleSessionExpired() {
         if (sessionExpiredRedirecting) return;
